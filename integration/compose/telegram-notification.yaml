@@ -11,7 +11,7 @@ x-ratatoskr-inputs:
 
 services:
   network:
-    image: nats@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da
+    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
     entrypoint: [/bin/sh, -c]
     command: [sleep infinity]
     ports:
@@ -42,7 +42,7 @@ services:
       - ../fixtures/telegram-notification-init.sql:/docker-entrypoint-initdb.d/10-telegram.sql:ro
 
   nats:
-    image: nats@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da
+    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
     network_mode: service:network
     depends_on:
       network:
@@ -58,7 +58,7 @@ services:
       - nats-data:/data
 
   fake-bot:
-    image: python@sha256:540c7d91f98ff6880174c40e99067bf5941eb54d818a7a5e094d188b196a934d
+    image: python@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
     network_mode: service:network
     depends_on:
       network:
@@ -183,7 +183,7 @@ services:
       - ${RATATOSKR_TG010_RUNTIME_DIR:?set the runtime directory}:/run/tg010:ro
 
   tools:
-    image: natsio/nats-box@sha256:9d5f35d286c3dcfca18bb2339b51345f9f89b580b237ab16ddfe609bdca9c72d
+    image: natsio/nats-box@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f
     network_mode: service:network
     command: [sleep, infinity]
     depends_on:

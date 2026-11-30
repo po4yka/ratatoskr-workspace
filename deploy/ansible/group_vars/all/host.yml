@@ -23,7 +23,7 @@ ratatoskr_secrets_file: "{{ lookup('env', 'HOME') }}/.config/ratatoskr/secrets.v
 ratatoskr_state_dir: /var/lib/ratatoskr-deploy
 
 ratatoskr_postgres_container: shared-postgres
-ratatoskr_nats_box_image: "natsio/nats-box:0.19.7@sha256:ffce8bd103383f179f8c7f11cf645726acf5d17280706c530c3b342dbe16334c"
+ratatoskr_nats_box_image: "natsio/nats-box:0.20.2@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f"
 
 # The monitoring bridge subnet and the operator ports opened to it (DEPLOYMENT_TARGET.md, Metrics).
 ratatoskr_monitoring_subnet: 172.19.0.0/16
