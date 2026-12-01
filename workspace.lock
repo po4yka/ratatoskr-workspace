@@ -73,7 +73,7 @@ id = "extractor"
 path = "repos/extractor"
 remote = "https://github.com/po4yka/ratatoskr-extractor.git"
 default_branch = "main"
-commit = "ffa94fdbe6d86b6dda70ab63301da137735794e5"
+commit = "4fdf2e826d436df88bbb560380b9b6a7e62f6830"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "c2f6049a0c2def8a3d62e4b0002782654520f462e51665ee6e86bc2c84ce84d5" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "ed487bde93ea6cc5d7fb26abe62db0498b67ebb9dd0c6d54d7d9902696c79bd5" },

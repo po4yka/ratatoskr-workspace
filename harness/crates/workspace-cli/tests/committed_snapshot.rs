@@ -44,7 +44,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "extractor",
         "repos/extractor",
-        "ffa94fdbe6d86b6dda70ab63301da137735794e5",
+        "4fdf2e826d436df88bbb560380b9b6a7e62f6830",
     ),
     (
         "github",
