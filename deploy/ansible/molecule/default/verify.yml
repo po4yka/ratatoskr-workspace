@@ -898,6 +898,46 @@
       loop_control:
         label: "{{ item.item.identity }}"
 
+    # The converge only takes the `nk -gen user -pubout` branch of ratatoskr_nkey. A throwaway pair
+    # whose public key is removed takes the `nk -inkey /seed -pubout` branch with the pinned image.
+    - name: "nkey_inkey: a throwaway directory for a probe pair"
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: nkey-probe
+      register: nkey_probe
+
+    - name: "nkey_inkey: generate the probe pair"
+      ratatoskr_nkey:
+        seed_path: "{{ nkey_probe.path }}/probe.nkey"
+        pub_path: "{{ nkey_probe.path }}/probe.pub"
+        image: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/host.yml') | from_yaml).ratatoskr_nats_box_image }}"
+      register: nkey_generated
+
+    - name: "nkey_inkey: remove the probe public key"
+      ansible.builtin.file:
+        path: "{{ nkey_probe.path }}/probe.pub"
+        state: absent
+
+    - name: "nkey_inkey: derive the public key again from the probe seed"
+      ratatoskr_nkey:
+        seed_path: "{{ nkey_probe.path }}/probe.nkey"
+        pub_path: "{{ nkey_probe.path }}/probe.pub"
+        image: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/host.yml') | from_yaml).ratatoskr_nats_box_image }}"
+      register: nkey_derived
+
+    - name: "nkey_inkey: the derived public key equals the generated one"
+      ansible.builtin.assert:
+        that:
+          - nkey_generated.changed
+          - nkey_derived.changed
+          - nkey_generated.public_key is match('^U[A-Z2-7]{55}$')
+          - nkey_derived.public_key == nkey_generated.public_key
+
+    - name: "nkey_inkey: remove the probe pair"
+      ansible.builtin.file:
+        path: "{{ nkey_probe.path }}"
+        state: absent
+
     # --- edge_sites_gateway_peer ---------------------------------------------------------------------
     # SITE-026: Edge trusts X-Ratatoskr-Client-IP only on a connection from the loopback source address
     # of the sites gateway. The rendered configuration names it, as services.json sets it.
