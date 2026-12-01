@@ -25,7 +25,8 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
   nats:
-    image: nats:2.15-alpine
+    # nats:2.15.3-alpine, digest resolved on 2026-12-01.
+    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
     command: [-c, /etc/nats/ratatoskr.conf]
     healthcheck:
       test: [CMD-SHELL, "wget -q -O- http://127.0.0.1:8222/healthz | grep -q ok"]
@@ -92,14 +93,15 @@ services:
     build:
       context: ${RATATOSKR_WEB_CONTEXT:?set the Web checkout}
       dockerfile_inline: |
-        FROM node:26-bookworm-slim AS builder
+        # Digests resolved on 2026-12-01: node 26.14.0-bookworm-slim, nginx 1.30.8-alpine.
+        FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS builder
         WORKDIR /app
         COPY package.json package-lock.json ./
         RUN npm ci --legacy-peer-deps
         COPY . .
         RUN npm run build
 
-        FROM nginx:1.30-alpine
+        FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
         COPY --from=builder /app/dist /usr/share/nginx/html
     depends_on:
       platform:

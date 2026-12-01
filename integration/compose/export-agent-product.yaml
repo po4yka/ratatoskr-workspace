@@ -20,7 +20,8 @@ services:
   # makes the fixed 127.0.0.1 receipt boundaries real without publishing a provider listener on a
   # Docker bridge. Only dynamically allocated host ports below escape the namespace.
   network:
-    image: alpine:3.24
+    # Digests resolved on 2026-12-01: alpine 3.24, nats 2.15.3-alpine, nginx 1.30.8-alpine.
+    image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
     command: [sh, -euc, "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $!; done"]
     ports:
       - 127.0.0.1::8080
@@ -46,7 +47,7 @@ services:
       - ../fixtures/export-agent-product-init.sql:/docker-entrypoint-initdb.d/10-xpa020.sql:ro
 
   nats:
-    image: nats:2.15-alpine
+    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
     command: [-c, /etc/nats/ratatoskr.conf]
     healthcheck:
       test: [CMD-SHELL, "wget -q -O- http://127.0.0.1:8222/healthz | grep -q ok"]
@@ -202,7 +203,7 @@ services:
       - ../fixtures/export-agent-product-runtime.sql:/seed/runtime.sql:ro
 
   tls-edge:
-    image: nginx:1.30-alpine
+    image: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     network_mode: service:network
     depends_on:
       platform:
