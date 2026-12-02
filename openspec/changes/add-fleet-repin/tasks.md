@@ -42,9 +42,9 @@ The review of groups 1 to 5 found one major and several minor defects. Each fix 
 
 The owner authorized direct signed commits to `main` for this work, so each item links the pushed commit instead of a pull request, and closes only after that commit's CI is green.
 
-- [ ] 6.1 `ratatoskr-workspace`: groups 1 to 5 pushed to `main`; `drift.yml` dispatched after step 6.2 and green. Link: <commit>
-- [ ] 6.2 `ratatoskr-platform`, `ratatoskr-extractor`, `ratatoskr-telegram`, `ratatoskr-knowledge`, `ratatoskr-sites`: one commit each made by `./ws fleet repin` in a task worktree from `origin/main`, changing only the `reusable-release-artifact.yml` pin in `ci.yml`; CI green, including `linux/arm64 artifact` and `release-artifact`. Links: <commits>
-- [ ] 6.3 `ratatoskr-workspace`: submodule pins and `workspace.lock` refreshed, snapshot test pins updated, `workspace snapshot` green. Link: <commit>
+- [x] 6.1 `ratatoskr-workspace`: groups 1 to 5 pushed to `main`; `drift.yml` dispatched after step 6.2 and green. Links: [379c0a4](https://github.com/po4yka/ratatoskr-workspace/commit/379c0a4), drift run [46851349693](https://github.com/po4yka/ratatoskr-workspace/actions/runs/46851349693) ("every shared file is identical across the fleet").
+- [x] 6.2 `ratatoskr-platform`, `ratatoskr-extractor`, `ratatoskr-telegram`, `ratatoskr-knowledge`, `ratatoskr-sites`: one commit each made by `./ws fleet repin` in a task worktree from `origin/main`, changing only the `reusable-release-artifact.yml` pin in `ci.yml`; CI green, including `linux/arm64 artifact` and `release-artifact`. Links: [platform 498a386](https://github.com/po4yka/ratatoskr-platform/commit/498a386), [extractor 772775b](https://github.com/po4yka/ratatoskr-extractor/commit/772775b), [telegram 8ada81b](https://github.com/po4yka/ratatoskr-telegram/commit/8ada81b), [knowledge adab8b0](https://github.com/po4yka/ratatoskr-knowledge/commit/adab8b0), [sites b2181d3](https://github.com/po4yka/ratatoskr-sites/commit/b2181d3). The telegram `gate` failed once in `sender_delivers_one_chat_fifo_under_concurrency` (chat A out of order) and passed on the re-run; the pin change cannot reach that test.
+- [x] 6.3 `ratatoskr-workspace`: submodule pins and `workspace.lock` refreshed, snapshot test pins updated, `workspace snapshot` green. Link: [6dbe3a7](https://github.com/po4yka/ratatoskr-workspace/commit/6dbe3a7).
 
 ## Workflow follow-up
 
