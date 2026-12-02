@@ -60,6 +60,34 @@ copied.
 - Relative paths resolve against the workspace root, as for `ws lock generate --output`. The
   command never commits, and never touches `repos/`.
 
+## Rolling out a change to a reusable workflow
+
+```bash
+./ws fleet repin [--to <rev>] <checkout>...
+```
+
+Every fleet repository calls the workspace's reusable workflows at a pinned commit, in its wrappers
+(`fleet.yml`, `zizmor.yml`, `openspec.yml`, `advisories.yml`, `dependabot-automerge.yml`) and in the
+`ci.yml` callers of `reusable-release-artifact.yml`. A change to a `reusable-*.yml` reaches a
+repository only when that pin is raised, and `drift.yml` fails until every pin is raised. The
+command rewrites the 40 SHA bytes of each such reference in the given checkouts and changes nothing
+else. It reports each change as old pin and new pin, and it never commits or pushes.
+
+A rollout is two runs, because the workspace cannot pin the commit that holds its own wrappers:
+
+1. In the workspace, after the commit that changed the reusable workflow is on `origin/main`:
+   `./ws fleet repin --to HEAD .`, then commit and push the five raised wrappers.
+2. For each product repository, in a task worktree started from its `origin/main`:
+   `./ws fleet repin <worktree>` with no `--to`. The target is the commit the workspace's wrappers
+   now pin, so every wrapper stays byte-identical to the workspace copy. Commit and push each one.
+
+Relative checkout paths resolve against the workspace root, as for `ws fleet init`. The command
+refuses, and writes nothing in any checkout, when a checkout is a pinned baseline under `repos/`;
+when the target is not on the workspace's `origin/main`; when a called reusable workflow is absent at the target or differs there from the
+workspace `HEAD`; when a checkout has uncommitted changes under `.github/workflows/`; and when a
+shared wrapper would still differ from the workspace copy after the re-pin (bring it back with
+`ws fleet init --force` first).
+
 ## Workflow
 
 1. Read `AGENTS.md` and identify the changeset.

@@ -110,10 +110,13 @@ ws lock check
 ws status
 ws doctor
 ws fleet init <target-dir> [--from <fleet-repo-dir>] [--force]
+ws fleet repin [--to <rev>] <checkout>...
 ```
 
 `ws fleet init` gives a repository joining the fleet the files every fleet repository carries
-identically; `DEVELOPMENT.md` describes what it copies and what it leaves to you.
+identically; `DEVELOPMENT.md` describes what it copies and what it leaves to you. `ws fleet repin`
+raises every pin of a workspace reusable workflow in the given checkouts after that workflow
+changed; `DEVELOPMENT.md` describes the two-run rollout.
 
 Later harness milestones are planned to add:
 

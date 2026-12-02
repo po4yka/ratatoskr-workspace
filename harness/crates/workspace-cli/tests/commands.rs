@@ -8,7 +8,11 @@ mod support;
 #[path = "../../workspace-core/tests/support/fleet.rs"]
 mod fleet_support;
 
+#[path = "../../workspace-core/tests/support/repin.rs"]
+mod repin_support;
+
 use fleet_support::{FleetFixture, SourceLayout, content, write};
+use repin_support::{Fleet, OLD_PIN, ci};
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -181,6 +185,52 @@ fn fleet_init_conflict_exits_with_validation_status() {
     assert_eq!(
         fs::read_to_string(target.join("LICENSE")).expect("licence is replaced"),
         content("LICENSE")
+    );
+}
+
+#[test]
+fn fleet_repin_reports_changes_and_exits_zero() {
+    let fleet = Fleet::new();
+    let product = fleet.product("product", OLD_PIN);
+
+    let output = ws_at(&fleet.workspace, &["fleet", "repin", path_arg(&product)]);
+
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(&format!("fleet: re-pin target {}", fleet.pinned)),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains(&format!(
+            ".github/workflows/ci.yml calls .github/workflows/reusable-release-artifact.yml: \
+             {OLD_PIN} -> {}",
+            fleet.pinned
+        )),
+        "{stdout}"
+    );
+    assert_eq!(
+        fs::read_to_string(product.join(".github/workflows/ci.yml")).expect("ci.yml"),
+        ci(&fleet.pinned)
+    );
+}
+
+#[test]
+fn fleet_repin_refusal_exits_with_validation_status() {
+    let fleet = Fleet::new();
+    let product = fleet.product("product", OLD_PIN);
+    let edited = format!("{}# a local edit\n", ci(OLD_PIN));
+    fs::write(product.join(".github/workflows/ci.yml"), &edited).expect("edit ci.yml");
+
+    let refused = ws_at(&fleet.workspace, &["fleet", "repin", path_arg(&product)]);
+
+    assert_eq!(refused.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("fleet.repin-dirty"), "{stderr}");
+    assert_eq!(
+        fs::read_to_string(product.join(".github/workflows/ci.yml")).expect("ci.yml"),
+        edited,
+        "a refused run writes nothing"
     );
 }
 

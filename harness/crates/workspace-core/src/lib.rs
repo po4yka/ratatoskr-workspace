@@ -13,8 +13,10 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 mod fleet;
+mod repin;
 
 pub use fleet::{FleetClass, FleetInitReport, fleet_init};
+pub use repin::{CheckoutRepin, RepinChange, RepinReport, fleet_repin};
 
 static NEXT_LOCK_WRITE: AtomicU64 = AtomicU64::new(1);
 

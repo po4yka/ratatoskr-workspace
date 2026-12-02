@@ -737,8 +737,9 @@ The pin is a full commit SHA, like every action pin in the fleet. `sha_pinning_r
 apply to a reusable workflow reference, so the drift check is what holds the wrappers to it.
 Dependabot does not raise these SHAs either: it proposes a new release tag, and the workspace commits
 carry none. A rolled-out change to a check is therefore two steps — the change merges in the
-workspace, then every wrapper's SHA is raised, a scripted one-line change per repository — and the
-drift check fails for as long as the second step is outstanding.
+workspace, then every wrapper's SHA is raised with `ws fleet repin` (`DEVELOPMENT.md`, "Rolling out
+a change to a reusable workflow"), one commit per repository — and the drift check fails for as long
+as the second step is outstanding.
 
 Eight steps, and each one fails only when something is really wrong:
 
@@ -941,8 +942,8 @@ two failed, and a network fault reddens `openspec / specs` and never `fleet / in
 Dependabot moves an action SHA and does not move this input. Stores — the mechanism the fleet plans
 with — are a beta feature whose flags, file formats and JSON keys may change between releases, so an
 unpinned CLI could change the meaning of the gate without a commit here. Raising it is one commit to
-`reusable-openspec.yml` here and a raised wrapper SHA in each repository, and the drift check fails
-until every wrapper carries it.
+`reusable-openspec.yml` here and a wrapper SHA raised by `ws fleet repin` in each repository, and
+the drift check fails until every wrapper carries it.
 
 ### What it does not do
 
@@ -1118,16 +1119,21 @@ They are identical because they were copied there, not because anything keeps th
 lands in whichever repository its author happened to be working in, and the other 17 keep the
 defect with every gate green.
 
-`ratatoskr-workspace/.github/workflows/drift.yml` runs weekly and on demand. It compares git blob
-names rather than text, so the comparison is exactly git's own notion of identity, and the same tree
-read carries the file mode — which is how a `pre-commit` that has lost its executable bit is caught
-in the same pass. One `git/trees?recursive=1` call per repository, 18 calls, plus one `contents`
-call for each reusable workflow the wrappers pin, to read that file's blob at the pinned commit.
+`ratatoskr-workspace/.github/workflows/drift.yml` runs weekly, on demand, and on every push to
+`main` that changes a `reusable-*.yml` — the one commit that creates drift on purpose, so the
+rollout it owes is reported the same day. It compares git blob names rather than text, so the
+comparison is exactly git's own notion of identity, and the same tree read carries the file mode —
+which is how a `pre-commit` that has lost its executable bit is caught in the same pass. One
+`git/trees?recursive=1` call per repository, one `git/blobs` call per workflow file (about 140) to
+find every reference to a workspace reusable workflow, and one `contents` call per distinct pinned
+revision, to read the called file's blob at the pinned commit. The pin comparison is the block
+between `# BEGIN drift-pins` and `# END drift-pins`, and
+`harness/crates/workspace-core/tests/drift_pins.rs` runs it against synthetic inputs.
 
 | Assertion | The failure it catches |
 |---|---|
 | `fleet.yml`, `zizmor.yml`, `openspec.yml`, `dependabot-automerge.yml`, `.githooks/pre-commit` and `CLAUDE.md` are one blob across the fleet | A fix applied in one repository and not the other seventeen, including a wrapper whose pin was raised in one repository only |
-| Each reusable workflow the wrappers pin is, at the pinned commit, the same blob as on this workspace's `main`, and all five are pinned | A check fixed in the workspace and rolled out nowhere. The comparison is by the called file's blob, so a workspace commit that leaves the checks alone needs no re-pin |
+| Every reference to a workspace reusable workflow, in every repository's workflow files — the five wrappers and the `ci.yml` callers of `reusable-release-artifact.yml` — is, at the pinned commit, the same blob as on this workspace's `main`, and the workspace's wrappers pin all five shared checks | A check fixed in the workspace and rolled out nowhere, and a release-artifact caller left on an old revision, which the wrapper-only version of this check could not see: five did so from October to December 2026. The comparison is by the called file's blob, so a workspace commit that leaves the checks alone needs no re-pin. Each finding names `./ws fleet repin`, which makes the fix |
 | Every discovered `ratatoskr-*` repository except this workspace is declared in `workspace.toml` | A repository in the fleet with no pinned commit and no place in the snapshot. `ratatoskr-channel-digests` was outside the manifest for a month and nothing said so |
 | The 31 files `openspec init` generates are one blob each, and the SET of their paths is the same everywhere | A partial `openspec update`: the CLI raised in the repository its author was in, forgotten in the other seventeen. A release that adds a seventh command arrives as a missing path rather than a changed one |
 | `openspec/config.yaml` is PRESENT in every repository | The planning root deleted from one. Sameness is not asserted: `context:` names one repository's role, stack and tests |

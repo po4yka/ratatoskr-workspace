@@ -9,10 +9,10 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process;
 use workspace_core::{
-    FleetClass, FleetInitReport, GitTopologyReport, ManifestDiagnostic, ValidatedManifest,
-    compare_workspace_lock, dependency_order, fleet_init, generate_workspace_lock,
-    inspect_baseline, inspect_git_topology, render_workspace_lock, validate_manifest,
-    write_workspace_lock_atomic,
+    FleetClass, FleetInitReport, GitTopologyReport, ManifestDiagnostic, RepinReport,
+    ValidatedManifest, compare_workspace_lock, dependency_order, fleet_init, fleet_repin,
+    generate_workspace_lock, inspect_baseline, inspect_git_topology, render_workspace_lock,
+    validate_manifest, write_workspace_lock_atomic,
 };
 
 const EXIT_VALIDATION: u8 = 2;
@@ -23,6 +23,11 @@ struct FleetInitArguments<'a> {
     target: &'a str,
     from: Option<&'a str>,
     force: bool,
+}
+
+struct FleetRepinArguments<'a> {
+    to: Option<&'a str>,
+    checkouts: Vec<&'a str>,
 }
 
 struct SnapshotContext {
@@ -58,6 +63,9 @@ fn run() -> u8 {
         [group, command, rest @ ..] if group == "fleet" && command == "init" => {
             parse_fleet_init(rest).map_or_else(usage, |arguments| fleet(&root, &arguments))
         }
+        [group, command, rest @ ..] if group == "fleet" && command == "repin" => {
+            parse_fleet_repin(rest).map_or_else(usage, |arguments| repin(&root, &arguments))
+        }
         _ => usage(),
     }
 }
@@ -66,7 +74,8 @@ fn usage() -> u8 {
     let message = concat!(
         "usage: ws manifest check | ws lock generate --output PATH | ",
         "ws lock check | ws status | ws doctor | ",
-        "ws fleet init TARGET [--from SOURCE] [--force]\n"
+        "ws fleet init TARGET [--from SOURCE] [--force] | ",
+        "ws fleet repin [--to REV] CHECKOUT...\n"
     );
     write_stderr(message).map_or(EXIT_IO, |()| EXIT_USAGE)
 }
@@ -99,18 +108,64 @@ fn fleet(root: &Path, arguments: &FleetInitArguments<'_>) -> u8 {
     );
     match fleet_init(&source, &target, arguments.force) {
         Ok(report) => write_stdout(&render_fleet_report(&report)).map_or(EXIT_IO, |()| 0),
-        Err(diagnostics) => {
-            let status = if diagnostics
-                .iter()
-                .any(|diagnostic| diagnostic.code == "fleet.io")
-            {
-                EXIT_IO
-            } else {
-                EXIT_VALIDATION
-            };
-            emit_diagnostics(&diagnostics, OutputStream::Stderr).map_or(EXIT_IO, |()| status)
+        Err(diagnostics) => emit_fleet_diagnostics(&diagnostics),
+    }
+}
+
+/// `fleet.io` is an I/O failure; every other fleet diagnostic is a validation refusal.
+fn emit_fleet_diagnostics(diagnostics: &[ManifestDiagnostic]) -> u8 {
+    let status = if diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.code == "fleet.io")
+    {
+        EXIT_IO
+    } else {
+        EXIT_VALIDATION
+    };
+    emit_diagnostics(diagnostics, OutputStream::Stderr).map_or(EXIT_IO, |()| status)
+}
+
+fn parse_fleet_repin(arguments: &[String]) -> Option<FleetRepinArguments<'_>> {
+    let mut to = None;
+    let mut checkouts = Vec::new();
+    let mut arguments = arguments.iter();
+    while let Some(argument) = arguments.next() {
+        match argument.as_str() {
+            "--to" if to.is_none() => to = Some(arguments.next()?.as_str()),
+            value if !value.starts_with("--") => checkouts.push(value),
+            _ => return None,
         }
     }
+    (!checkouts.is_empty()).then_some(FleetRepinArguments { to, checkouts })
+}
+
+fn repin(root: &Path, arguments: &FleetRepinArguments<'_>) -> u8 {
+    let checkouts = arguments
+        .checkouts
+        .iter()
+        .map(|checkout| workspace_relative_path(root, checkout))
+        .collect::<Vec<_>>();
+    match fleet_repin(root, &checkouts, arguments.to) {
+        Ok(report) => write_stdout(&render_repin_report(&report)).map_or(EXIT_IO, |()| 0),
+        Err(diagnostics) => emit_fleet_diagnostics(&diagnostics),
+    }
+}
+
+fn render_repin_report(report: &RepinReport) -> String {
+    let mut lines = vec![format!("fleet: re-pin target {}", report.target)];
+    for checkout in &report.checkouts {
+        let name = checkout.checkout.display();
+        if checkout.changes.is_empty() {
+            lines.push(format!("fleet: {name}: current"));
+        }
+        for change in &checkout.changes {
+            lines.push(format!(
+                "fleet: {name}: {} calls {}: {} -> {}",
+                change.file, change.workflow, change.old, change.new
+            ));
+        }
+    }
+    lines.join("\n") + "\n"
 }
 
 fn render_fleet_report(report: &FleetInitReport) -> String {

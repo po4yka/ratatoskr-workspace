@@ -29,6 +29,12 @@ on:
     # is the backstop for the case where every repository is individually green and they no longer
     # agree with each other. That does not need a daily answer.
     - cron: "23 5 * * 1"
+  # A change to a reusable workflow is the one commit that creates drift on purpose: no repository
+  # pins it yet. Running then reports the rollout on the day it is owed, not at the next Monday.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/reusable-*.yml"
   workflow_dispatch:
 
 permissions:
@@ -116,25 +122,84 @@ jobs:
             printf '%s\t%s\n' "$r" "$digest" >> locks.tsv
           done
 
-          # The wrappers call the reusable workflows at a pinned commit. For each pin, read the
+          # Every repository calls the reusable workflows at a pinned commit: the five wrappers, and
+          # `ci.yml` callers of `reusable-release-artifact.yml`. Read every workflow file of every
+          # repository from `main` (its blob name is already in trees.tsv) and list each reference
+          # as repository, file, reusable path, pinned SHA. Then read, once per distinct pin, the
           # blob the called file had AT that commit, so the next step can compare it with `main`'s.
-          # The wrappers are read from this checkout; `one_of` below asserts every repository
-          # carries the same bytes, so the fleet's pins are these pins.
+          : > refs.tsv
+          awk -F'\t' '$2 ~ /^\.github\/workflows\/[^\/]+\.ya?ml$/ { print $1 "\t" $2 "\t" $4 }' trees.tsv \
+            | while IFS=$'\t' read -r r file blob; do
+            gh api "repos/po4yka/$r/git/blobs/$blob" --jq .content | base64 -d \
+              | { grep -oE 'po4yka/ratatoskr-workspace/\.github/workflows/reusable-[a-z-]+\.yml@[0-9A-Za-z._-]+' \
+                  || [ "$?" -eq 1 ]; } \
+              | while IFS=@ read -r ref sha; do
+                printf '%s\t%s\t%s\t%s\n' "$r" "$file" "${ref#po4yka/ratatoskr-workspace/}" "$sha"
+              done
+          done >> refs.tsv
           : > pins.tsv
-          # grep's 1 is "no pin found", which the next step reports; anything above 1 is an error.
-          { grep -hoE 'po4yka/ratatoskr-workspace/(\.github/workflows/reusable-[a-z-]+\.yml)@[0-9a-f]{40}' \
-              .github/workflows/*.yml || [ "$?" -eq 1 ]; } | sort -u | while IFS=@ read -r ref sha; do
-            path=${ref#po4yka/ratatoskr-workspace/}
-            blob=$(gh api "repos/po4yka/ratatoskr-workspace/contents/$path?ref=$sha" --jq .sha)
+          cut -f3,4 refs.tsv | sort -u | while IFS=$'\t' read -r path sha; do
+            # A ref that is not a full SHA is reported by the next step; there is nothing to read.
+            [[ $sha =~ ^[0-9a-f]{40}$ ]] || continue
+            # A commit or file GitHub does not have, or a failed call, is recorded as unreadable
+            # and reported by the next step, never a crash of this one. gh may print an error body
+            # on stdout, so only a 40-hex answer counts as a blob.
+            if blob=$(gh api "repos/po4yka/ratatoskr-workspace/contents/$path?ref=$sha" --jq .sha \
+                        2>/dev/null) && [[ $blob =~ ^[0-9a-f]{40}$ ]]; then
+              :
+            else
+              blob=unreadable
+            fi
             printf '%s\t%s\t%s\n' "$path" "$sha" "$blob" >> pins.tsv
           done
-          echo "wrappers pin $(wc -l < pins.tsv) reusable workflows"
+          echo "$(wc -l < refs.tsv) references pin $(wc -l < pins.tsv) distinct reusable workflow revisions"
 
       - name: The shared files are still one file
         id: compare
         continue-on-error: true
         run: |
           set -euo pipefail
+          # The pin check is its own block, so `harness/crates/workspace-core/tests/drift_pins.rs`
+          # can run it against synthetic inputs. It prints one problem per line.
+          python3 - <<'PY' > pin-problems.txt
+          # BEGIN drift-pins
+          import pathlib, re
+
+          WS = "ratatoskr-workspace"
+          WRAPPERS = {f".github/workflows/{name}.yml" for name in
+                      ("fleet", "zizmor", "openspec", "advisories", "dependabot-automerge")}
+          rows = [l.split("\t") for l in pathlib.Path("trees.tsv").read_text().splitlines()]
+          main = {path: sha for repository, path, _mode, sha in rows if repository == WS}
+          refs = [l.split("\t") for l in pathlib.Path("refs.tsv").read_text().splitlines()]
+          pins = {(path, sha): blob for path, sha, blob in
+                  (l.split("\t") for l in pathlib.Path("pins.tsv").read_text().splitlines())}
+
+          # The workspace's own wrappers must call all five shared checks.
+          called = {path for repository, file, path, _sha in refs
+                    if repository == WS and file in WRAPPERS}
+          if len(called) < 5:
+              print(f"only {len(called)} reusable workflows are pinned by the workspace's wrappers, "
+                    f"expected 5: fleet, zizmor, openspec, advisories, automerge")
+
+          # Compared by the called file's blob, so a workspace commit that does not touch the
+          # checks needs no re-pin, and two repositories pinning different commits of the same
+          # blob are both current.
+          for repository, file, path, sha in refs:
+              if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                  print(f"{repository}: {file} calls {path} at `{sha}`, which is not a full 40-hex "
+                        f"commit; pin the full SHA by hand")
+                  continue
+              blob = pins.get((path, sha), "unreadable")
+              if blob == "unreadable":
+                  print(f"{repository}: {file} pins {path} at {sha[:12]}, which could not be read "
+                        f"on GitHub (no such commit or file, or the API failed); check it by hand")
+              elif blob != main.get(path):
+                  fix = ("`./ws fleet repin --to HEAD .` in the workspace" if repository == WS
+                         else f"`./ws fleet repin` on a checkout of {repository}")
+                  print(f"{repository}: {file} pins {path} at {sha[:12]}, which is not the "
+                        f"revision on main; run {fix}")
+          # END drift-pins
+          PY
           python3 - <<'PY' | tee drift.log
           import collections, pathlib, sys
 
@@ -275,19 +340,10 @@ jobs:
               # from a repository that already had it.
               present([".github/workflows/ci.yml"], rust, "the repositories with Rust")
 
-          # A wrapper that pins an older revision of a reusable workflow than `main` holds is a fix
-          # that has landed in the workspace and reached no repository. Compared by the called
-          # file's blob, so a workspace commit that does not touch the checks needs no re-pin.
+          # A pin of an older revision of a reusable workflow than `main` holds is a fix that has
+          # landed in the workspace and not reached that repository. The block above found them.
           ws_repo = "ratatoskr-workspace"
-          pins = [l.split("\t") for l in pathlib.Path("pins.tsv").read_text().splitlines()]
-          if len(pins) < 5:
-              problems.append(f"only {len(pins)} reusable workflows are pinned by this checkout's "
-                              f"wrappers, expected 5: fleet, zizmor, openspec, advisories, automerge")
-          for path, sha, blob in pins:
-              current = tree.get((ws_repo, path), ("absent", "absent"))[1]
-              if blob != current:
-                  problems.append(f"the wrappers pin {path} at {sha[:12]}, which is not the revision "
-                                  f"on main; raise the SHA in every wrapper")
+          problems += [l for l in pathlib.Path("pin-problems.txt").read_text().splitlines() if l]
 
           # Every repository in the fleet is also a repository of the workspace. One that exists on
           # GitHub and not in workspace.toml has no pinned commit, no profile and no place in the
