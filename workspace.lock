@@ -188,7 +188,7 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "8ada81be3fdba94aba5abba7a2519e7641d080e1"
+commit = "b7504d8fdbe1f21c3e5f0411acd6108ba5b67fca"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "c23359e4b39c772acb59541ac50eef59ae4309ef99946ff2b0c197dda65b7cb9" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "93b2ed4dab096988e788d20547f3fd84f7a074779075cde2340e115e3655ae4e" },
