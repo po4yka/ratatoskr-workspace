@@ -19,22 +19,22 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "channel-digests",
         "repos/integrations/channel-digests",
-        "043e55bf72d49f3986d62a563da2514bb1c10146",
+        "d0d0e3101e6ed49649f0c4fc740f9b7169206a20",
     ),
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "35c35e3dcf5660dd75b08e1601eba99331acf2c9",
+        "2be8abe2653d0556fb506921466212514d569c1b",
     ),
     (
         "claude",
         "repos/ai-archive/claude",
-        "4d4fe32fbc199adf0cdb39ae00cf6b962f50e16d",
+        "6a87ab7123d2ceefb9bd39d067c582f542ea1816",
     ),
     (
         "contracts",
         "repos/contracts",
-        "10032a5d1b347644fbdb370fc30e3c3ad4d6a8db",
+        "daa0d9ff6ce855e4f041c30508fe6fd3e76acca5",
     ),
     (
         "export-agent",
@@ -44,22 +44,22 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "extractor",
         "repos/extractor",
-        "772775b81abe471b12f512ec1c78ca4499266981",
+        "1cf6de21723f0a0adba19f971d6a1ff0059cca16",
     ),
     (
         "github",
         "repos/github",
-        "d8daeb854cd3dbe92f1f645ce9d36bed93c69a50",
+        "f938d47aab802554b25c6368c2a9005ca492b73d",
     ),
     (
         "instagram",
         "repos/social/instagram",
-        "2ebb9ae73336862e70cbcd87413a570bd91bb0ad",
+        "451449f249be97e7d273ff389de45ebd3c039976",
     ),
     (
         "knowledge",
         "repos/knowledge",
-        "adab8b042ad32dc029c9e12a9c609fceaff28381",
+        "141c4a0a558b94833c6e2b3afa7e365d9621e285",
     ),
     (
         "mobile",
@@ -69,7 +69,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "notes",
         "repos/notes",
-        "f66fb90e8edca1b6b3190def01194d901352ed59",
+        "0a5795af73eb6196246cf99a738829265da58e72",
     ),
     (
         "obsidian-plugin",
@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "498a386f2a2203605f940662797299039feca37b",
+        "bf9382693c3e5f542bcc299525d9219f9a55ab24",
     ),
     (
         "site-sdk",
@@ -89,22 +89,22 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "sites",
         "repos/sites",
-        "b2181d3bdb431f36bef9a04691f802d6a7c6a9bf",
+        "105e702f3c59123990fecebcb4650e1cf0d7f482",
     ),
     (
         "telegram",
         "repos/integrations/telegram",
-        "b7504d8fdbe1f21c3e5f0411acd6108ba5b67fca",
+        "eb41a361535f320173dc8553158d03cea9c82dd9",
     ),
     (
         "threads",
         "repos/social/threads",
-        "b462793dcd474cbbccfb08a692a925b5bdb97bba",
+        "258530e2daf4cc9d8bbf1e9dd4395147d262a4c0",
     ),
     (
         "vault",
         "repos/vault",
-        "29e786f8e3f7e18b50f73504d7e140cb7b7f7e03",
+        "8811c6bf1cc27e4cb7e00d01928e400827a7f8c0",
     ),
     (
         "web",
@@ -114,7 +114,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "x",
         "repos/social/x",
-        "ce0f19778411c1c60a06f159c3952ea4023b1217",
+        "da777a94341d5460d46931531488beeceb228286",
     ),
 ];
 
