@@ -24,12 +24,12 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "2be8abe2653d0556fb506921466212514d569c1b",
+        "ba347e3ccf3bcd0a0ffc12e295fbab617f55f301",
     ),
     (
         "claude",
         "repos/ai-archive/claude",
-        "6a87ab7123d2ceefb9bd39d067c582f542ea1816",
+        "04a2533279242e4b3ce84d2771a6bcc9375e876e",
     ),
     (
         "contracts",
@@ -99,7 +99,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "threads",
         "repos/social/threads",
-        "258530e2daf4cc9d8bbf1e9dd4395147d262a4c0",
+        "dfe14e1598ec4b76c8bdc3bc5beda347dbc2238b",
     ),
     (
         "vault",

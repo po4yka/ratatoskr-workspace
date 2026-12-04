@@ -29,7 +29,7 @@ id = "chatgpt"
 path = "repos/ai-archive/chatgpt"
 remote = "https://github.com/po4yka/ratatoskr-chatgpt.git"
 default_branch = "main"
-commit = "2be8abe2653d0556fb506921466212514d569c1b"
+commit = "ba347e3ccf3bcd0a0ffc12e295fbab617f55f301"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "1d12d506380992eabb402622bc512eb15836030159319e2dae81d58b7b2bf937" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "12a659560bd47d1ba137e16e9427d68cdb2d2b8c4a149e85e4ae23186542170e" },
@@ -40,7 +40,7 @@ id = "claude"
 path = "repos/ai-archive/claude"
 remote = "https://github.com/po4yka/ratatoskr-claude.git"
 default_branch = "main"
-commit = "6a87ab7123d2ceefb9bd39d067c582f542ea1816"
+commit = "04a2533279242e4b3ce84d2771a6bcc9375e876e"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "a8c292e56e1246dc6f0dcdb99f1c10b239ba2d6898ce056e496e875d418eee35" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "80144579822a96857231e66b65af7881fa1f50c529cf7fe490661af9588acabb" },
@@ -199,7 +199,7 @@ id = "threads"
 path = "repos/social/threads"
 remote = "https://github.com/po4yka/ratatoskr-threads.git"
 default_branch = "main"
-commit = "258530e2daf4cc9d8bbf1e9dd4395147d262a4c0"
+commit = "dfe14e1598ec4b76c8bdc3bc5beda347dbc2238b"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "2717c504f1c114a5dbea5708666f0660b9afd6d767c4e7029069bf47ecbc7946" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "bdca335689d6a5206a4579864fad0ff12798f2d4fb8fdfe9f368a1678dc499d1" },
