@@ -7,10 +7,10 @@ id = "browser-extension"
 path = "repos/clients/browser-extension"
 remote = "https://github.com/po4yka/ratatoskr-browser-extension.git"
 default_branch = "main"
-commit = "086826c144c92e38df3c5d68fdabd835d2fc034f"
+commit = "f846fc9a16cd545dc3d9643fa26db22bf1623cce"
 digests = [
   { path = "openspec/config.yaml", kind = "file", sha256 = "1b16530a25a6253ff24642649b512415c2ca413f8ac81a6740337fc3b0fd8dc0" },
-  { path = "package-lock.json", kind = "file", sha256 = "8ad6e23cd4e06ede9ea7594120c90dcbc82786de91874df1733cef20c1cfa64b" },
+  { path = "package-lock.json", kind = "file", sha256 = "798eae55524aac196ee5c78de57cf2ab5513f191fafe4ed630b2fc9978fa9632" },
 ]
 
 [[repositories]]
@@ -18,9 +18,9 @@ id = "channel-digests"
 path = "repos/integrations/channel-digests"
 remote = "https://github.com/po4yka/ratatoskr-channel-digests.git"
 default_branch = "main"
-commit = "9d2822932d1f3adf9db70c0732f65ea1dad0583b"
+commit = "58ca0fcee21281a22124665d1ecfc86f3bf14c93"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "c67a0f64c47cffaace53dee29ae12b8034c8f4706a0d9d092e8e3e27b6e93ab7" },
+  { path = "Cargo.lock", kind = "file", sha256 = "946c14389d941070339577412b0d2689cdcff4076df9d57520c1f65149099a8f" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "0c7443340bf5effe32168c64be6414c22df6ea2bad236e9f59809b50f62db7b5" },
 ]
 
@@ -29,9 +29,9 @@ id = "chatgpt"
 path = "repos/ai-archive/chatgpt"
 remote = "https://github.com/po4yka/ratatoskr-chatgpt.git"
 default_branch = "main"
-commit = "8e83206e08c8f14d9002baaaee1a71bae5110ef6"
+commit = "f30b96a4a9ed3622baca90e96830c0aca9b8b4bc"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "eceab39b099b809a5982ee77afcfe56463084a0e0d64917617a82aa04039b567" },
+  { path = "Cargo.lock", kind = "file", sha256 = "f4332f356a4863e5324439bf9a254efbd4f8fd3c09f1fc4a4529b5967d9b6d37" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "12a659560bd47d1ba137e16e9427d68cdb2d2b8c4a149e85e4ae23186542170e" },
 ]
 
@@ -40,9 +40,9 @@ id = "claude"
 path = "repos/ai-archive/claude"
 remote = "https://github.com/po4yka/ratatoskr-claude.git"
 default_branch = "main"
-commit = "8e0b54800d525d8833a6d6346b2b3994cc6fbbbe"
+commit = "1283addba48066ecce09d334d8dfdbea84951807"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "3a6cbf4f90b282bf83c5d01161c6d529f030f8769ab927a0973fdd0d2b703bd4" },
+  { path = "Cargo.lock", kind = "file", sha256 = "56dcb92ac2dc8a4bcf0a3be0027b2d895c648fd8b324eafc20fcf329fd2c3c6e" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "80144579822a96857231e66b65af7881fa1f50c529cf7fe490661af9588acabb" },
 ]
 
@@ -51,10 +51,10 @@ id = "contracts"
 path = "repos/contracts"
 remote = "https://github.com/po4yka/ratatoskr-contracts.git"
 default_branch = "main"
-commit = "6d0c927a2c21e54f93b2d293c809460d7119320f"
+commit = "a742aed1a60762d87cd07be516c56dd34564e0d2"
 digests = [
   { path = "contracts.toml", kind = "file", sha256 = "025ed100e520292cb9e696d855290304aa83b3e5cd6e24a812576e2c5ba4b8ce" },
-  { path = "schemas", kind = "tree", sha256 = "0d741c503af2ff91a7c007289c33698a8606583376a91b89df0c3e22800ee0ad" },
+  { path = "schemas", kind = "tree", sha256 = "cc3f5a5de16946bdcd42d04381eeff53ff95d88df04a29058a83e5534e114fa6" },
 ]
 
 [[repositories]]
@@ -73,9 +73,9 @@ id = "extractor"
 path = "repos/extractor"
 remote = "https://github.com/po4yka/ratatoskr-extractor.git"
 default_branch = "main"
-commit = "786e307f04df15c80d3df01a42d5682cd20ecad6"
+commit = "755ff3be827dbe10a33ddabe6462602adbeedb92"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "791604a1d79d59b6c806a4d05e1d38bb531d22fd317b0eb4cde4c8eed5baef5c" },
+  { path = "Cargo.lock", kind = "file", sha256 = "9f477ce8802678f83feab5b742a9a2ae52749eccba4dea5aba9e0e1976b88ce8" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "ed487bde93ea6cc5d7fb26abe62db0498b67ebb9dd0c6d54d7d9902696c79bd5" },
 ]
 
@@ -84,9 +84,9 @@ id = "github"
 path = "repos/github"
 remote = "https://github.com/po4yka/ratatoskr-github.git"
 default_branch = "main"
-commit = "00d7c47a39429f9305a73c1bb125698e83b3b3f0"
+commit = "dc1a60707554ac83b6aea17966a1ea37763b0fbd"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "f270c17633456907a3e333409d196c0e1701a1100070c2e4c1b07bdcab5b3154" },
+  { path = "Cargo.lock", kind = "file", sha256 = "a1ff30c8616432bf7feb9442ef0031eb3b548230a08b415e53d1641fdaf6f29a" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "8acb859c5279564da43399a9065dae1e8e1c5391f03c04e2d13e1a0755daa27b" },
 ]
 
@@ -95,9 +95,9 @@ id = "instagram"
 path = "repos/social/instagram"
 remote = "https://github.com/po4yka/ratatoskr-instagram.git"
 default_branch = "main"
-commit = "9c2fd16d9b9687ceb7e9ea3c35a3708c2412d9ba"
+commit = "57aa1c9513ad5d7b8049b805e9da66c6e10cde48"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "5e5155ec2b43a1c45df163c8aad0a186a1ffec8822decec0983ad8db306b901b" },
+  { path = "Cargo.lock", kind = "file", sha256 = "cfefcec2c252b099ff0dd115ac5e2b891612e2774d381100a26c14990ea1008f" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "0ecf413adef6195fc6f405e01d696e3b77eaf008f355a3b1199c5ee4a2ba030d" },
 ]
 
@@ -106,7 +106,7 @@ id = "knowledge"
 path = "repos/knowledge"
 remote = "https://github.com/po4yka/ratatoskr-knowledge.git"
 default_branch = "main"
-commit = "7ca2763981e5cb8e431f37ca260e167185e3383b"
+commit = "0fcb4d69ba8e2c2a91896f3724a5ef530e1571dd"
 digests = [
   { path = "openspec/config.yaml", kind = "file", sha256 = "17d40af640a0876042a9ec0a050de01c14bff0c75547e5ba49d00044e69d46d3" },
   { path = "schemas/article-analysis.v1.schema.json", kind = "file", sha256 = "503d5e81bdd331dba3429372462165e7fc8c34482959f252638da99b5bc43233" },
@@ -117,7 +117,7 @@ id = "mobile"
 path = "repos/clients/mobile"
 remote = "https://github.com/po4yka/ratatoskr-mobile.git"
 default_branch = "main"
-commit = "812320f9940d00e0f02ab83af53bf60db6983536"
+commit = "7c72ae90afbc116994cd90988538f0e572b1efdf"
 digests = [
   { path = "contracts/github/ratatoskr-contracts.lock.json", kind = "file", sha256 = "15287b9db430dd261700d1c59d5343c8ea6f9dc32f2ca4ad875aba569ac9e891" },
   { path = "contracts/platform-openapi.lock.json", kind = "file", sha256 = "bcd6c4b6595b0124b8d160d12fcebf5ce6c1e8b1b3cb80617a4af59ba3ac5de7" },
@@ -129,9 +129,9 @@ id = "notes"
 path = "repos/notes"
 remote = "https://github.com/po4yka/ratatoskr-notes.git"
 default_branch = "main"
-commit = "b618685eea2ba6023a58f7c34600ab6bd6bfd710"
+commit = "b0201d9e7236b0c37f972568f2e81522b157c40a"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "f5f49b1fbceced399bd3061d66daa5cf580d4e10bb804905f84642c445fadc1f" },
+  { path = "Cargo.lock", kind = "file", sha256 = "3782712dc4e059bc38828cd65f6a3ff11861538ef250e92d394c16b3d5d0dafa" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "1393a3f18882941a3334e4a1111e88e9588f58fecc59922190ab0a857afcc9a9" },
   { path = "schema.sql", kind = "file", sha256 = "cd00fa364332350c234c301abb4f159e780262b9f18fbce700b2a982863cc876" },
 ]
@@ -141,11 +141,11 @@ id = "obsidian-plugin"
 path = "repos/clients/obsidian-plugin"
 remote = "https://github.com/po4yka/ratatoskr-obsidian-plugin.git"
 default_branch = "main"
-commit = "e0dec9cd645a8564b04035194c9a6bc88c87ddd3"
+commit = "a91c346cb4fcc23eef59002935ca8c44dc1813b4"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "f5d8724a24d7dee679f44edb7f5425b87a30c0c9d09acaa49c2ab3eeb9678d1b" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "037d9a3c8acf0dcc0b87bf8de4362fdb9f5f619eddb9a4140269d9821a24f7ab" },
-  { path = "package-lock.json", kind = "file", sha256 = "43ac87082ccbd1c74d34d88ca7a22dd826745f8ebfa8ab9aebeceb41eed52fdf" },
+  { path = "package-lock.json", kind = "file", sha256 = "3944fb222e5e337223c58ad6944360fe76aebf8ca342f1e9e39435d30efbb359" },
 ]
 
 [[repositories]]
@@ -153,7 +153,7 @@ id = "platform"
 path = "repos/platform"
 remote = "https://github.com/po4yka/ratatoskr-platform.git"
 default_branch = "main"
-commit = "f001c809f86e6ef3b19963b706bb914a86aa61df"
+commit = "1247862ff053e2438ed21489db624de063eef75b"
 digests = [
   { path = "openapi/openapi.json", kind = "file", sha256 = "f9eeee567f4a05b4d8413e7ca3f1fefe7dfff0cd2182008ebdf8b62a1260e1cb" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "eb76e54cf5e2ba9fbfb17af3019cddd85d3354274d38a24dcf9c998473224b05" },
@@ -164,11 +164,11 @@ id = "site-sdk"
 path = "repos/clients/site-sdk"
 remote = "https://github.com/po4yka/ratatoskr-site-sdk.git"
 default_branch = "main"
-commit = "25c80bea3e3a1b3f08c758b5951700cf03728fe6"
+commit = "f7f3749840963a25e29a5f0a81c609f0861ed15b"
 digests = [
   { path = "contracts/contracts.lock.json", kind = "file", sha256 = "87058e6a117852e77bc1d30d8925d83e98fee9d01438b4663cdf2b99eb186865" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "d20554a8f04d4e48a08febca981a8504ead09e38dacbc5807597898c5e34af9d" },
-  { path = "package-lock.json", kind = "file", sha256 = "4567ffa83b3dd6ad65bed35e959d6352af061c40c12371e1786194cbb908456d" },
+  { path = "package-lock.json", kind = "file", sha256 = "d5451457bdc147596e180e708bef9746830c8d9e120c07a8380c0ec3f603ac59" },
 ]
 
 [[repositories]]
@@ -176,9 +176,9 @@ id = "sites"
 path = "repos/sites"
 remote = "https://github.com/po4yka/ratatoskr-sites.git"
 default_branch = "main"
-commit = "7c9a189bbab473814917b3188930f64a64ef22a8"
+commit = "320732e0f701a3e1212e88744baa1d4eb8ec17f3"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "04f35bdd21a4ab312a89c659d335b9772329f86ab461fbc5f0456428fdcb499b" },
+  { path = "Cargo.lock", kind = "file", sha256 = "b165bf381b8b02198f9ab327fb44dd78aa44ddfe4f0fbf1da043f1b7a71c3dd7" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "bca12d4423084fb55a560a48eb70718c69662f8833e7717f23f7d45e79be3127" },
   { path = "schema.sql", kind = "file", sha256 = "973511e790806c7134b89810db6c02ddf6f4e4089ab93c28dad8e1130e48dca5" },
 ]
@@ -188,9 +188,9 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "f7266fdfa6ca1e318f643d366e173cb76ebecbec"
+commit = "5a0ec6c497d72e37969f25104c8679a4929db1af"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "536b98031fe4562a35ecf91981f51ff5b9ce2258072c86964005ec3ec583b091" },
+  { path = "Cargo.lock", kind = "file", sha256 = "e234c10725c39c2b6e27773e9577f26b36567615e954fca024c20bd0bbcd83bd" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "93b2ed4dab096988e788d20547f3fd84f7a074779075cde2340e115e3655ae4e" },
 ]
 
@@ -199,9 +199,9 @@ id = "threads"
 path = "repos/social/threads"
 remote = "https://github.com/po4yka/ratatoskr-threads.git"
 default_branch = "main"
-commit = "744f8c9ab0f26f5eb9881c607d46303d08394a9e"
+commit = "c579f905ebcc750e52d5ea282ae685baf747183e"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "e43581b1f382a9dc53711ffce5877caa544240b2a9e22505a6fefb64b2978b90" },
+  { path = "Cargo.lock", kind = "file", sha256 = "304534a4f14c913e0a01816e174c3f04f2c1922d15489654154f6110fce6e0e6" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "bdca335689d6a5206a4579864fad0ff12798f2d4fb8fdfe9f368a1678dc499d1" },
 ]
 
@@ -210,9 +210,9 @@ id = "vault"
 path = "repos/vault"
 remote = "https://github.com/po4yka/ratatoskr-vault.git"
 default_branch = "main"
-commit = "75f564710dfe21bbab29271db32d0d1b9fb899cb"
+commit = "03c328d4abf9f67f8bb815ecd4df5b21c68d8266"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "3647c6ee2ea5a3f9d5ec44609778767c6e233230457a461ff7b4bedc30cd7210" },
+  { path = "Cargo.lock", kind = "file", sha256 = "3fd900bd0b679cf44d8bd0211fec3fa879bbed3216b4a664e4dafec882f294a9" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "85877dff9fcad62f9d015e40c633c1fa07e32ec97f0f42a04a5570d39a06e3aa" },
 ]
 
@@ -221,11 +221,11 @@ id = "web"
 path = "repos/clients/web"
 remote = "https://github.com/po4yka/ratatoskr-web.git"
 default_branch = "main"
-commit = "901497971f55a5c800278071238ff127c6793d95"
+commit = "34afd6d8e8e7ed26173539a073350e577eabc503"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "7c3ec22c9a8c905e2bf46bc14638cc9baf452f428810fed00c2520e12c771a80" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "fb6ab0888f3cc431a9f8d573c6a2edc8a1aab1c3d27d6cec609151ba9ae3f8a3" },
-  { path = "package-lock.json", kind = "file", sha256 = "67a52e35cff0d9df939e01ad0f4d80ab64b4e56079b2464a0e12de411e9ca1af" },
+  { path = "package-lock.json", kind = "file", sha256 = "029267e7cc899488075c5e84d741c752abc125a785b904d35804fbf1c50fe7f7" },
 ]
 
 [[repositories]]
@@ -233,8 +233,8 @@ id = "x"
 path = "repos/social/x"
 remote = "https://github.com/po4yka/ratatoskr-x.git"
 default_branch = "main"
-commit = "04a7ebd80e4467747e1d7232e9c2ac078562f644"
+commit = "f79e4e9bf4a736864a379f87c02a605a99667f9d"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "c65744fb2d7fbbc35b954bed170049d95ba143d7f4a1232593f467274493f737" },
+  { path = "Cargo.lock", kind = "file", sha256 = "fc5c2ea83ccb68da8c131429b43f2721756f83aa4444f18c4202a7df8b3651a7" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "8d41fd46cfcb9df9c69763f767012fc3a4224adfa543e475df8aa4f1740cb55f" },
 ]

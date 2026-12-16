@@ -14,27 +14,27 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "browser-extension",
         "repos/clients/browser-extension",
-        "086826c144c92e38df3c5d68fdabd835d2fc034f",
+        "f846fc9a16cd545dc3d9643fa26db22bf1623cce",
     ),
     (
         "channel-digests",
         "repos/integrations/channel-digests",
-        "9d2822932d1f3adf9db70c0732f65ea1dad0583b",
+        "58ca0fcee21281a22124665d1ecfc86f3bf14c93",
     ),
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "8e83206e08c8f14d9002baaaee1a71bae5110ef6",
+        "f30b96a4a9ed3622baca90e96830c0aca9b8b4bc",
     ),
     (
         "claude",
         "repos/ai-archive/claude",
-        "8e0b54800d525d8833a6d6346b2b3994cc6fbbbe",
+        "1283addba48066ecce09d334d8dfdbea84951807",
     ),
     (
         "contracts",
         "repos/contracts",
-        "6d0c927a2c21e54f93b2d293c809460d7119320f",
+        "a742aed1a60762d87cd07be516c56dd34564e0d2",
     ),
     (
         "export-agent",
@@ -44,77 +44,77 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "extractor",
         "repos/extractor",
-        "786e307f04df15c80d3df01a42d5682cd20ecad6",
+        "755ff3be827dbe10a33ddabe6462602adbeedb92",
     ),
     (
         "github",
         "repos/github",
-        "00d7c47a39429f9305a73c1bb125698e83b3b3f0",
+        "dc1a60707554ac83b6aea17966a1ea37763b0fbd",
     ),
     (
         "instagram",
         "repos/social/instagram",
-        "9c2fd16d9b9687ceb7e9ea3c35a3708c2412d9ba",
+        "57aa1c9513ad5d7b8049b805e9da66c6e10cde48",
     ),
     (
         "knowledge",
         "repos/knowledge",
-        "7ca2763981e5cb8e431f37ca260e167185e3383b",
+        "0fcb4d69ba8e2c2a91896f3724a5ef530e1571dd",
     ),
     (
         "mobile",
         "repos/clients/mobile",
-        "812320f9940d00e0f02ab83af53bf60db6983536",
+        "7c72ae90afbc116994cd90988538f0e572b1efdf",
     ),
     (
         "notes",
         "repos/notes",
-        "b618685eea2ba6023a58f7c34600ab6bd6bfd710",
+        "b0201d9e7236b0c37f972568f2e81522b157c40a",
     ),
     (
         "obsidian-plugin",
         "repos/clients/obsidian-plugin",
-        "e0dec9cd645a8564b04035194c9a6bc88c87ddd3",
+        "a91c346cb4fcc23eef59002935ca8c44dc1813b4",
     ),
     (
         "platform",
         "repos/platform",
-        "f001c809f86e6ef3b19963b706bb914a86aa61df",
+        "1247862ff053e2438ed21489db624de063eef75b",
     ),
     (
         "site-sdk",
         "repos/clients/site-sdk",
-        "25c80bea3e3a1b3f08c758b5951700cf03728fe6",
+        "f7f3749840963a25e29a5f0a81c609f0861ed15b",
     ),
     (
         "sites",
         "repos/sites",
-        "7c9a189bbab473814917b3188930f64a64ef22a8",
+        "320732e0f701a3e1212e88744baa1d4eb8ec17f3",
     ),
     (
         "telegram",
         "repos/integrations/telegram",
-        "f7266fdfa6ca1e318f643d366e173cb76ebecbec",
+        "5a0ec6c497d72e37969f25104c8679a4929db1af",
     ),
     (
         "threads",
         "repos/social/threads",
-        "744f8c9ab0f26f5eb9881c607d46303d08394a9e",
+        "c579f905ebcc750e52d5ea282ae685baf747183e",
     ),
     (
         "vault",
         "repos/vault",
-        "75f564710dfe21bbab29271db32d0d1b9fb899cb",
+        "03c328d4abf9f67f8bb815ecd4df5b21c68d8266",
     ),
     (
         "web",
         "repos/clients/web",
-        "901497971f55a5c800278071238ff127c6793d95",
+        "34afd6d8e8e7ed26173539a073350e577eabc503",
     ),
     (
         "x",
         "repos/social/x",
-        "04a7ebd80e4467747e1d7232e9c2ac078562f644",
+        "f79e4e9bf4a736864a379f87c02a605a99667f9d",
     ),
 ];
 
