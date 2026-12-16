@@ -1,0 +1,86 @@
+id: deps-refresh-2026-12
+state: complete
+goal: Update every dependency in every fleet repository to its latest release and adapt the code to the breaking changes.
+non_goals:
+  - GitHub Actions versions and reusable workflow refs, which are managed fleet-wide.
+  - Language runtime majors pinned by a repository (Node 24, JDK 17, the Rust toolchain).
+repositories:
+  - path: repos/ai-archive/chatgpt
+    merged_commit: f30b96a4a9ed3622baca90e96830c0aca9b8b4bc
+    pull_request: "#21, #22"
+  - path: repos/ai-archive/claude
+    merged_commit: 1283addba48066ecce09d334d8dfdbea84951807
+    pull_request: "#18"
+  - path: repos/clients/browser-extension
+    merged_commit: f846fc9a16cd545dc3d9643fa26db22bf1623cce
+    pull_request: "#21"
+  - path: repos/clients/mobile
+    merged_commit: 7c72ae90afbc116994cd90988538f0e572b1efdf
+    pull_request: "#15"
+  - path: repos/clients/obsidian-plugin
+    merged_commit: a91c346cb4fcc23eef59002935ca8c44dc1813b4
+    pull_request: "#6"
+  - path: repos/clients/site-sdk
+    merged_commit: f7f3749840963a25e29a5f0a81c609f0861ed15b
+    pull_request: "#9"
+  - path: repos/clients/web
+    merged_commit: 34afd6d8e8e7ed26173539a073350e577eabc503
+    pull_request: "#22"
+  - path: repos/contracts
+    merged_commit: a742aed1a60762d87cd07be516c56dd34564e0d2
+    pull_request: "#25"
+  - path: repos/extractor
+    merged_commit: 755ff3be827dbe10a33ddabe6462602adbeedb92
+    pull_request: "#18, #19"
+  - path: repos/github
+    merged_commit: dc1a60707554ac83b6aea17966a1ea37763b0fbd
+    pull_request: "#19"
+  - path: repos/integrations/channel-digests
+    merged_commit: 58ca0fcee21281a22124665d1ecfc86f3bf14c93
+    pull_request: "#14"
+  - path: repos/integrations/telegram
+    merged_commit: 5a0ec6c497d72e37969f25104c8679a4929db1af
+    pull_request: "#21"
+  - path: repos/knowledge
+    merged_commit: 0fcb4d69ba8e2c2a91896f3724a5ef530e1571dd
+    pull_request: "#19"
+  - path: repos/notes
+    merged_commit: b0201d9e7236b0c37f972568f2e81522b157c40a
+    pull_request: "#9"
+  - path: repos/platform
+    merged_commit: 1247862ff053e2438ed21489db624de063eef75b
+    pull_request: "#19"
+  - path: repos/sites
+    merged_commit: 320732e0f701a3e1212e88744baa1d4eb8ec17f3
+    pull_request: "#7"
+  - path: repos/social/instagram
+    merged_commit: 57aa1c9513ad5d7b8049b805e9da66c6e10cde48
+    pull_request: "#20"
+  - path: repos/social/threads
+    merged_commit: c579f905ebcc750e52d5ea282ae685baf747183e
+    pull_request: "#19"
+  - path: repos/social/x
+    merged_commit: f79e4e9bf4a736864a379f87c02a605a99667f9d
+    pull_request: "#19"
+  - path: repos/vault
+    merged_commit: 03c328d4abf9f67f8bb815ecd4df5b21c68d8266
+    pull_request: "#19"
+  - path: repos/clients/export-agent
+    change: none (no external dependencies)
+dependency_order:
+  - ratatoskr-contracts (jiff 1.1.1 in the public WireTimestamp API, schemars =1.2.3; wire format unchanged)
+  - every Rust service, each moved to contracts a742aed1a60762d87cd07be516c56dd34564e0d2 together with jiff 1.x
+  - clients, independent of the contracts move
+  - ratatoskr-workspace pins
+compatibility:
+  strategy: Contracts changed dependencies only; schemas and fixtures are byte-identical except the schemars provenance version. Services pin contracts by rev, so each moved independently.
+held_back:
+  - rustls =0.23.47 in knowledge, github, vault, instagram and threads: 0.23.48 deprecates the ring crypto provider; moving to aws-lc-rs is an owner decision.
+  - typescript 6.0.3 in the npm clients: typescript-eslint 8.76.0 (latest) requires typescript below 6.1.0.
+  - reqwest 0.12 in telegram: teloxide 0.17 (latest) builds against reqwest 0.12.
+  - lopdf 0.42 in extractor: pdf-extract 0.12.1 (latest) exposes lopdf 0.42 types.
+  - jiff 0.2 beside 1.x in platform (jiff-cron 0.3) and channel-digests (grammers-client 0.12), each bridged in one place.
+  - nkeys 0.4 beside 0.6 fleet-wide: async-nats 0.53 (latest) still depends on nkeys 0.4.
+rollout: Child pull requests merged after green CI; the workspace pins land after them.
+rollback: Revert the workspace pin commit to restore the previous snapshot; each child change is one squash commit that can be reverted alone.
+verification: Every child pull request passed its full CI (gate, deny, fleet invariants, openspec, zizmor, plus artifact, fuzz, Android and iOS jobs where present).
