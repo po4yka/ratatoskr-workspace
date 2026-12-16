@@ -14,7 +14,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "browser-extension",
         "repos/clients/browser-extension",
-        "b24567c43853969e4576a0d5869fd4ac6059abbe",
+        "086826c144c92e38df3c5d68fdabd835d2fc034f",
     ),
     (
         "channel-digests",
@@ -74,7 +74,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "obsidian-plugin",
         "repos/clients/obsidian-plugin",
-        "ccf22eceac9d6397e0eb150cd325bd920ef4ef48",
+        "e0dec9cd645a8564b04035194c9a6bc88c87ddd3",
     ),
     (
         "platform",
@@ -84,7 +84,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "site-sdk",
         "repos/clients/site-sdk",
-        "17fa13b138f5916303fa1f2685d2e1eb98d5bd64",
+        "25c80bea3e3a1b3f08c758b5951700cf03728fe6",
     ),
     (
         "sites",
@@ -109,7 +109,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "web",
         "repos/clients/web",
-        "71e994de9ef35afbadae8688aa449c0814a7f84a",
+        "901497971f55a5c800278071238ff127c6793d95",
     ),
     (
         "x",

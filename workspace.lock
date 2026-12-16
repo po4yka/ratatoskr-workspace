@@ -7,10 +7,10 @@ id = "browser-extension"
 path = "repos/clients/browser-extension"
 remote = "https://github.com/po4yka/ratatoskr-browser-extension.git"
 default_branch = "main"
-commit = "b24567c43853969e4576a0d5869fd4ac6059abbe"
+commit = "086826c144c92e38df3c5d68fdabd835d2fc034f"
 digests = [
   { path = "openspec/config.yaml", kind = "file", sha256 = "1b16530a25a6253ff24642649b512415c2ca413f8ac81a6740337fc3b0fd8dc0" },
-  { path = "package-lock.json", kind = "file", sha256 = "d5b0d5c4cb31ecbbf925fc4e867280c7e9b1f897559e4917d9cfd524b6984629" },
+  { path = "package-lock.json", kind = "file", sha256 = "8ad6e23cd4e06ede9ea7594120c90dcbc82786de91874df1733cef20c1cfa64b" },
 ]
 
 [[repositories]]
@@ -141,11 +141,11 @@ id = "obsidian-plugin"
 path = "repos/clients/obsidian-plugin"
 remote = "https://github.com/po4yka/ratatoskr-obsidian-plugin.git"
 default_branch = "main"
-commit = "ccf22eceac9d6397e0eb150cd325bd920ef4ef48"
+commit = "e0dec9cd645a8564b04035194c9a6bc88c87ddd3"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "f5d8724a24d7dee679f44edb7f5425b87a30c0c9d09acaa49c2ab3eeb9678d1b" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "037d9a3c8acf0dcc0b87bf8de4362fdb9f5f619eddb9a4140269d9821a24f7ab" },
-  { path = "package-lock.json", kind = "file", sha256 = "e377d7ed5618edad631243bf5674d66bb20eceb821f6d35e7d11f47ddee622f7" },
+  { path = "package-lock.json", kind = "file", sha256 = "43ac87082ccbd1c74d34d88ca7a22dd826745f8ebfa8ab9aebeceb41eed52fdf" },
 ]
 
 [[repositories]]
@@ -164,11 +164,11 @@ id = "site-sdk"
 path = "repos/clients/site-sdk"
 remote = "https://github.com/po4yka/ratatoskr-site-sdk.git"
 default_branch = "main"
-commit = "17fa13b138f5916303fa1f2685d2e1eb98d5bd64"
+commit = "25c80bea3e3a1b3f08c758b5951700cf03728fe6"
 digests = [
   { path = "contracts/contracts.lock.json", kind = "file", sha256 = "87058e6a117852e77bc1d30d8925d83e98fee9d01438b4663cdf2b99eb186865" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "d20554a8f04d4e48a08febca981a8504ead09e38dacbc5807597898c5e34af9d" },
-  { path = "package-lock.json", kind = "file", sha256 = "cfe2ee7feccd49a1d9dfac4bf483166076ce55e4cf384d4383ba7b11600dfb20" },
+  { path = "package-lock.json", kind = "file", sha256 = "4567ffa83b3dd6ad65bed35e959d6352af061c40c12371e1786194cbb908456d" },
 ]
 
 [[repositories]]
@@ -221,11 +221,11 @@ id = "web"
 path = "repos/clients/web"
 remote = "https://github.com/po4yka/ratatoskr-web.git"
 default_branch = "main"
-commit = "71e994de9ef35afbadae8688aa449c0814a7f84a"
+commit = "901497971f55a5c800278071238ff127c6793d95"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "7c3ec22c9a8c905e2bf46bc14638cc9baf452f428810fed00c2520e12c771a80" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "fb6ab0888f3cc431a9f8d573c6a2edc8a1aab1c3d27d6cec609151ba9ae3f8a3" },
-  { path = "package-lock.json", kind = "file", sha256 = "670bbc6413ae67075a8815a65760aa50c9a97f85494a3abc4fc56fbaf3f1b9e9" },
+  { path = "package-lock.json", kind = "file", sha256 = "67a52e35cff0d9df939e01ad0f4d80ab64b4e56079b2464a0e12de411e9ca1af" },
 ]
 
 [[repositories]]
