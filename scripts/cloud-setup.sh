@@ -32,7 +32,7 @@ rust() {
   rustup toolchain install 1.97.0 --profile minimal -c rustfmt -c clippy
   rustup default 1.97.0
   # Prebuilt binary: `cargo install` would blow the ~5 min snapshot budget.
-  try bash -c 'curl -sSfL https://github.com/EmbarkStudios/cargo-deny/releases/download/0.19.0/cargo-deny-0.19.0-x86_64-unknown-linux-musl.tar.gz | tar -xz --strip-components=1 -C /usr/local/bin cargo-deny-0.19.0-x86_64-unknown-linux-musl/cargo-deny'
+  try bash -c 'curl -sSfL https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz | tar -xz --strip-components=1 -C /usr/local/bin cargo-deny-0.22.2-x86_64-unknown-linux-musl/cargo-deny'
 }
 
 # PostgreSQL 17 and NATS as the repos' compose.yaml and CI use them; images are kept in the snapshot.
