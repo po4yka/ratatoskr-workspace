@@ -233,7 +233,7 @@ id = "x"
 path = "repos/social/x"
 remote = "https://github.com/po4yka/ratatoskr-x.git"
 default_branch = "main"
-commit = "614d2b6b4d54b59d7a514687ebc8b74f86677dda"
+commit = "f25b86e113d275c10989bc75b1ed49317beac3dd"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "6562738f90d311e806f6c2f725074d4f45fd877a12a4d031268973631532559d" },
   { path = "openspec/config.yaml", kind = "file", sha256 = "8d41fd46cfcb9df9c69763f767012fc3a4224adfa543e475df8aa4f1740cb55f" },
