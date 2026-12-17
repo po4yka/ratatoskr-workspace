@@ -19,17 +19,17 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "channel-digests",
         "repos/integrations/channel-digests",
-        "58ca0fcee21281a22124665d1ecfc86f3bf14c93",
+        "bab446a6b4ebc1587d836cc0e5a3e7e3b9b37779",
     ),
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "f30b96a4a9ed3622baca90e96830c0aca9b8b4bc",
+        "fb852638e433c8267dd831ad7309eeaf9d8b91c9",
     ),
     (
         "claude",
         "repos/ai-archive/claude",
-        "1283addba48066ecce09d334d8dfdbea84951807",
+        "cd8f020bbf20ec10ccee64e736e0e011f144f8f0",
     ),
     (
         "contracts",
@@ -44,7 +44,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "extractor",
         "repos/extractor",
-        "755ff3be827dbe10a33ddabe6462602adbeedb92",
+        "245d39e0eafac340cfeaa9061dd2960464cc83a9",
     ),
     (
         "github",
@@ -69,7 +69,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "notes",
         "repos/notes",
-        "b0201d9e7236b0c37f972568f2e81522b157c40a",
+        "c14e4761caa06fa2e39026590be19973a657b985",
     ),
     (
         "obsidian-plugin",
@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "1247862ff053e2438ed21489db624de063eef75b",
+        "f4a24c207ec7ffa5b7fdf9f4169f43b414310e3a",
     ),
     (
         "site-sdk",
@@ -89,12 +89,12 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "sites",
         "repos/sites",
-        "320732e0f701a3e1212e88744baa1d4eb8ec17f3",
+        "5780939925556949ad806762218e8b2535dad810",
     ),
     (
         "telegram",
         "repos/integrations/telegram",
-        "5a0ec6c497d72e37969f25104c8679a4929db1af",
+        "32a0d1da3fa6e04838004ad09ee898e37493f6b1",
     ),
     (
         "threads",
@@ -114,7 +114,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "x",
         "repos/social/x",
-        "f79e4e9bf4a736864a379f87c02a605a99667f9d",
+        "614d2b6b4d54b59d7a514687ebc8b74f86677dda",
     ),
 ];
 
