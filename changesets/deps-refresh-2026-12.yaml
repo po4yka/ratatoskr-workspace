@@ -75,7 +75,7 @@ dependency_order:
 compatibility:
   strategy: Contracts changed dependencies only; schemas and fixtures are byte-identical except the schemars provenance version. Services pin contracts by rev, so each moved independently.
 held_back:
-  - rustls =0.23.47 in knowledge, github, vault, instagram and threads: 0.23.48 deprecates the ring crypto provider; moving to aws-lc-rs is an owner decision.
+  - rustls =0.23.47 in knowledge, github, vault, instagram and threads: 0.23.48 deprecates the ring crypto provider. Resolved by tls-aws-lc-2026-12.
   - typescript 6.0.3 in the npm clients: typescript-eslint 8.76.0 (latest) requires typescript below 6.1.0.
   - reqwest 0.12 in telegram: teloxide 0.17 (latest) builds against reqwest 0.12.
   - lopdf 0.42 in extractor: pdf-extract 0.12.1 (latest) exposes lopdf 0.42 types.
