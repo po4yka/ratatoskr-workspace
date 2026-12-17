@@ -49,17 +49,17 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "github",
         "repos/github",
-        "dc1a60707554ac83b6aea17966a1ea37763b0fbd",
+        "97ad42ac53a539ac71c2ef105710b29a153804a9",
     ),
     (
         "instagram",
         "repos/social/instagram",
-        "57aa1c9513ad5d7b8049b805e9da66c6e10cde48",
+        "db39ee95a4bf505391b135dfd94c136d146df0f1",
     ),
     (
         "knowledge",
         "repos/knowledge",
-        "0fcb4d69ba8e2c2a91896f3724a5ef530e1571dd",
+        "fb51cea51d44c1ca6a7afa945b859b229f82aa6b",
     ),
     (
         "mobile",
@@ -99,12 +99,12 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "threads",
         "repos/social/threads",
-        "c579f905ebcc750e52d5ea282ae685baf747183e",
+        "b79e18682c23480911d772c38b085e12028fb9e7",
     ),
     (
         "vault",
         "repos/vault",
-        "03c328d4abf9f67f8bb815ecd4df5b21c68d8266",
+        "457d1314055ab4a4aace8f6467153692e4231417",
     ),
     (
         "web",

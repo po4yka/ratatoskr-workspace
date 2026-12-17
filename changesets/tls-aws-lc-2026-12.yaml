@@ -1,0 +1,29 @@
+id: tls-aws-lc-2026-12
+state: complete
+goal: Move the five services that build their own rustls client configuration from the ring provider to aws-lc-rs, and lift the rustls =0.23.47 pin that deps-refresh-2026-12 held back.
+non_goals:
+  - The other Rust repositories. They never call rustls::crypto::ring::default_provider, so the deprecation does not hold them back; their TLS stacks still select ring through sqlx and async-nats features.
+  - Trust anchors. Every client keeps webpki-roots.
+repositories:
+  - path: repos/knowledge
+    merged_commit: fb51cea51d44c1ca6a7afa945b859b229f82aa6b
+    pull_request: "#20"
+  - path: repos/github
+    merged_commit: 97ad42ac53a539ac71c2ef105710b29a153804a9
+    pull_request: "#20"
+  - path: repos/vault
+    merged_commit: 457d1314055ab4a4aace8f6467153692e4231417
+    pull_request: "#20"
+  - path: repos/social/instagram
+    merged_commit: db39ee95a4bf505391b135dfd94c136d146df0f1
+    pull_request: "#21"
+  - path: repos/social/threads
+    merged_commit: b79e18682c23480911d772c38b085e12028fb9e7
+    pull_request: "#20"
+dependency_order: The five repositories are independent; no contract changes.
+compatibility: No wire or schema change. TLS peers see the same protocol versions and trust anchors. Vault signs snapshot manifests with Ed25519 through aws-lc-rs instead of ring; Ed25519 is deterministic (RFC 8032), so existing manifests verify and a given key produces the same signatures.
+licences: aws-lc-sys 0.48 is licensed ISC, Apache-2.0, MIT, MIT-0 and BSD-3-Clause, all already allowed; no deny.toml licence change.
+advisories: Vault deny.toml now ignores RUSTSEC-2026-0543 (chrono unmaintained, no fixed release), which reaches it only through object_store 0.14.3; threads already carried the same entry.
+rollout: Child pull requests merged after green CI; the workspace pins land after them.
+rollback: Revert the workspace pin commit to restore the previous snapshot; each child change is one squash commit that can be reverted alone.
+verification: Every child pull request passed its full CI (gate with the Postgres and NATS suites, deny, fleet invariants, openspec, zizmor, plus the linux/arm64 artifact job where present).
