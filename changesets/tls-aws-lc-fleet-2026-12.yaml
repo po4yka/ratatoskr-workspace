@@ -1,0 +1,41 @@
+id: tls-aws-lc-fleet-2026-12
+state: complete
+goal: Move the remaining nine Rust repositories from the ring crypto provider to aws-lc-rs, so that no Ratatoskr Rust service links ring and the fleet uses one crypto library. Follows tls-aws-lc-2026-12.
+non_goals:
+  - Trust anchors. Every client keeps webpki-roots.
+  - Replacing teloxide, pdf-extract or chrono. The new unmaintained advisories they bring are ignored with a review date instead.
+repositories:
+  - path: repos/platform
+    merged_commit: f4a24c207ec7ffa5b7fdf9f4169f43b414310e3a
+    pull_request: "#20"
+  - path: repos/integrations/telegram
+    merged_commit: 32a0d1da3fa6e04838004ad09ee898e37493f6b1
+    pull_request: "#22"
+  - path: repos/extractor
+    merged_commit: 245d39e0eafac340cfeaa9061dd2960464cc83a9
+    pull_request: "#20"
+  - path: repos/social/x
+    merged_commit: 614d2b6b4d54b59d7a514687ebc8b74f86677dda
+    pull_request: "#20"
+  - path: repos/ai-archive/chatgpt
+    merged_commit: fb852638e433c8267dd831ad7309eeaf9d8b91c9
+    pull_request: "#23"
+  - path: repos/ai-archive/claude
+    merged_commit: cd8f020bbf20ec10ccee64e736e0e011f144f8f0
+    pull_request: "#19"
+  - path: repos/integrations/channel-digests
+    merged_commit: bab446a6b4ebc1587d836cc0e5a3e7e3b9b37779
+    pull_request: "#15"
+  - path: repos/notes
+    merged_commit: c14e4761caa06fa2e39026590be19973a657b985
+    pull_request: "#10"
+  - path: repos/sites
+    merged_commit: 5780939925556949ad806762218e8b2535dad810
+    pull_request: "#8"
+dependency_order: The nine repositories are independent; no contract changes.
+compatibility: No wire, schema or token-format change. TLS peers see the same protocol versions and trust anchors. Platform verifies Ed25519 identity assertions through aws-lc-rs instead of ring; Ed25519 is deterministic (RFC 8032), and Telegram signs with ed25519-dalek, so the signer side is unchanged. Telegram's Bot API and Platform clients now receive a preconfigured rustls configuration (aws-lc-rs, webpki-roots, ALPN http/1.1) instead of letting reqwest pick ring.
+licences: aws-lc-sys 0.48 is licensed ISC, Apache-2.0, MIT, MIT-0 and BSD-3-Clause, all already allowed; no deny.toml licence change.
+advisories: Extractor ignores RUSTSEC-2026-0192 (ttf-parser, through lopdf 0.42 required by pdf-extract 0.12.1). Telegram ignores RUSTSEC-2026-0543 (chrono) and RUSTSEC-2026-0173 (proc-macro-error2), both through teloxide 0.17. All are unmaintained notices with no fixed release, and all failed main as well. Review by 2027-03-01.
+rollout: Child pull requests merge after green CI; the workspace pins land after them.
+rollback: Revert the workspace pin commit to restore the previous snapshot; each child change is one squash commit that can be reverted alone.
+verification: Locally, fmt, clippy with -D warnings and cargo deny pass in all nine, and cargo tree -i ring prints nothing. Tests that need no Postgres, NATS, systemd or a prebuilt sibling binary pass locally; the full suites run in each child CI. Every child pull request passed its full CI; in x the smoke test readiness_goes_false_when_a_bus_task_stops timed out once and passed on rerun with no change (the async-nats feature set is identical apart from the provider).
