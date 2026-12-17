@@ -114,7 +114,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "x",
         "repos/social/x",
-        "614d2b6b4d54b59d7a514687ebc8b74f86677dda",
+        "f25b86e113d275c10989bc75b1ed49317beac3dd",
     ),
 ];
 
