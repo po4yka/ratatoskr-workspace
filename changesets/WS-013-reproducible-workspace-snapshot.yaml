@@ -1,5 +1,5 @@
 id: WS-013
-state: pull_request_green_awaiting_merge_authorization
+state: complete
 goal: Make one workspace commit identify and verify the complete sixteen-repository Ratatoskr fleet snapshot.
 non_goals:
   - Change, rebuild, deploy, or republish a child repository.
@@ -71,7 +71,8 @@ delivery:
   branch: codex/ws-013-reproducible-snapshot
   pull_request: https://github.com/po4yka/ratatoskr-workspace/pull/11
   workspace_commit: 04be72834f8e5622785def7f45418b09e40771ab
-  merged_commit: not_merged_not_authorized
+  merged_commit: c8e1d7d95b8677486e2e470f99d8bd1281a80eda
+  merged_at: 2026-09-25T09:52:28Z
 verification:
   local:
     rust_gate: cargo fmt, Clippy with warnings denied, and all workspace tests passed through one top-level build-gate; 29 named integration tests passed.
