@@ -1103,6 +1103,13 @@ repository — 75 files, 18 symlinks and `skills-lock.json` — and one distinct
 thirteen. The credential, private-key and CR scans above were run again on the thirteen updated
 trees and on all forty-four skills, and each gives 0.
 
+The update to `v0.7.0` ran `npx skills@1.11.0 update -p -y --source po4yka/rust-skills` in each
+of the sixteen repositories. It removes no skill and adds 36 reference files: 130 vendored paths in
+each repository — 111 files, 18 symlinks and `skills-lock.json`. The CLI writes the lockfile as
+`version: 2`, with a `commit` field per entry and its hashes computed again, the
+`plannotator/effective-html` entries of the workspace included. The skill files were compared with
+the `v0.7.0` tag before the push, and they are identical.
+
 `ratatoskr-channel-digests` received the same bytes on 2026-09-25, copied from
 `ratatoskr-platform`: its 93 vendored paths and `skills-lock.json` have the blob names and modes
 that platform has, and every step of `fleet.yml` passes on its tree.
@@ -1137,9 +1144,9 @@ between `# BEGIN drift-pins` and `# END drift-pins`, and
 | Every discovered `ratatoskr-*` repository except this workspace is declared in `workspace.toml` | A repository in the fleet with no pinned commit and no place in the snapshot. `ratatoskr-channel-digests` was outside the manifest for a month and nothing said so |
 | The 31 files `openspec init` generates are one blob each, and the SET of their paths is the same everywhere | A partial `openspec update`: the CLI raised in the repository its author was in, forgotten in the other seventeen. A release that adds a seventh command arrives as a missing path rather than a changed one |
 | `openspec/config.yaml` is PRESENT in every repository | The planning root deleted from one. Sameness is not asserted: `context:` names one repository's role, stack and tests |
-| The 93 vendored skill paths are one blob each, and the SET of them is the same, across the 14 repositories whose stack is Rust | A skill edited in place in one repository; a skill added to one and forgotten in the other thirteen; a partial `npx skills update` |
+| The 129 vendored skill paths are one blob each, and the SET of them is the same, across the 14 repositories whose stack is Rust | A skill edited in place in one repository; a skill added to one and forgotten in the other thirteen; a partial `npx skills update` |
 | The `po4yka/rust-skills` entries of `skills-lock.json`, digested with sorted keys, are one value across those same 14. Other entries and other `.agents/skills/` directories are not compared | A lockfile raised in one repository without the files it locks, or the reverse |
-| At least 14 repositories carry `.agents/skills/rust-tdd/SKILL.md`, and at least 93 vendored paths exist | The catalogue deleted from one repository, and an update that drops a skill from every repository at once |
+| At least 14 repositories carry `.agents/skills/rust-tdd/SKILL.md`, and at least 129 vendored paths exist | The catalogue deleted from one repository, and an update that drops a skill from every repository at once |
 | Every repository with a tracked `Cargo.toml`, at the root or below it, carries the catalogue | Rust arriving in a repository that never received the skills. It is the late half of the answer, and it is the only half that is checkable: nothing in a tree of documents says which language the first commit will be in |
 | Each of them is present in every repository | A deletion, in a repository where `fleet.yml` itself was the thing deleted |
 | `.githooks/pre-commit` has mode `100755` everywhere | A hook that is committed but inert |
