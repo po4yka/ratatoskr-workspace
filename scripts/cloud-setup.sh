@@ -48,7 +48,7 @@ services() {
   try docker pull nats:2.15.0-alpine
 }
 
-playwright() { try npx -y playwright@1.62.1 install --with-deps chromium; }
+playwright() { try npx -y playwright@1.66.0 install --with-deps chromium; }
 
 mobile() {
   # JDK 17 is JAVA_HOME and the ratatoskr-mobile toolchain (jvmToolchain(17)); JDK 21 is the image's default java.
