@@ -1,0 +1,57 @@
+id: rust-skills-0.7.0-2026-12
+state: complete
+goal: Update the eighteen vendored Rust skills to po4yka/rust-skills v0.7.0 in all sixteen repositories whose stack is Rust, and pin the fifteen child repositories at the update commits.
+non_goals:
+  - Code, dependency or contract changes. The update touches only `.agents/skills/` and `skills-lock.json`.
+  - Vendoring more of the fifty-one catalogue skills.
+repositories:
+  - path: repos/social/x
+    merged_commit: e2bf4d3c2abe10b2ba5f2b597bc3f3b763ae2b1f
+    pull_request: "#22"
+  - path: repos/sites
+    merged_commit: a452a091e106bd645c4172ff6c68175cc7915e2b
+    pull_request: "#9"
+  - path: repos/notes
+    merged_commit: d16479ea01cd908fa1e5fc0e85f0a055fff87b5c
+    pull_request: "#11"
+  - path: repos/integrations/channel-digests
+    merged_commit: 7a351ead9ad4c33ba69c56a58943bbcbe2f49964
+    pull_request: "#16"
+  - path: repos/ai-archive/claude
+    merged_commit: 0927ad446095fa5de48b8e1fcb551417d8c419f5
+    pull_request: "#20"
+  - path: repos/ai-archive/chatgpt
+    merged_commit: e571eccf2fda80e33f19411dc398e86d862c7359
+    pull_request: "#24"
+  - path: repos/extractor
+    merged_commit: b754c6d906d1ebf4c5803823e5137e90ea00d805
+    pull_request: "#21"
+  - path: repos/integrations/telegram
+    merged_commit: cd5e1e5b7538f96ec9e6772de090f2aed1c4188d
+    pull_request: "#23"
+  - path: repos/platform
+    merged_commit: 3ab4efab355c419a60fa4a9f7b3ff651c3c88325
+    pull_request: "#21"
+  - path: repos/social/instagram
+    merged_commit: 5e21f67d201c568e065d0f2aa3e8b6e1b813272a
+    pull_request: "#22"
+  - path: repos/social/threads
+    merged_commit: 363197c3507276d9fb5149790b5a5f4c248cdac0
+    pull_request: "#21"
+  - path: repos/vault
+    merged_commit: f6cef9677fc5a497cbedf494c41aa3e1c9d3802f
+    pull_request: "#21"
+  - path: repos/github
+    merged_commit: 258b5602cc59e72d1fdd0615d70c49e26d22e029
+    pull_request: "#21"
+  - path: repos/knowledge
+    merged_commit: d023419c56073a1c4bb6da90fcacd29a39632033
+    pull_request: "#21"
+  - path: repos/contracts
+    merged_commit: 77909f714f08fa1c259e1c2a8dd0fa09547e26b4
+    pull_request: "#26"
+dependency_order: The fifteen child repositories are independent. The workspace update (#37, c201bbc1aa534905c0bacc5f8dd8cc499f507400) raised the drift.yml floor to 129 vendored paths and landed after them.
+compatibility: No wire, schema or build change. skills-lock.json moves to version 2, the format of skills CLI 1.11.0.
+rollout: Child pull requests merged after green CI; the workspace pins land after them.
+rollback: Revert the workspace pin commit to restore the previous snapshot; each child change is one squash commit that can be reverted alone.
+verification: The vendored files are byte-identical to the v0.7.0 tag in all sixteen repositories, and the digest of the po4yka/rust-skills lock entries is one value. A manual drift.yml run on main passed after the merges. Each pin moves by exactly one commit, the skills update. ws manifest check, ws lock check and ws doctor pass, ws lock generate reproduces workspace.lock, and committed_snapshot passes. The gate failed once each in chatgpt (receipt_route_serves_end_to_end_when_configured) and claude (boots_serves_health_and_drains_on_sigterm) and passed on rerun; neither PR changes code.
