@@ -39,4 +39,4 @@
 
 ## 7. Implementation by repository
 
-- [ ] 7.1 `ratatoskr-workspace` — stage only WS-013 paths and gitlinks, inspect the staged diff, commit with the repository's message convention, push the task branch, open the workspace pull request, wait for exact-SHA hosted checks, merge only when explicitly authorized, and record the PR URL plus merged commit in WS-013. No child repository PR exists because all sixteen children are read-only published snapshot inputs; verification is the exact remote branch/PR/main SHA and clean task worktree.
+- [x] 7.1 `ratatoskr-workspace` — stage only WS-013 paths and gitlinks, inspect the staged diff, commit with the repository's message convention, push the task branch, open the workspace pull request, wait for exact-SHA hosted checks, merge only when explicitly authorized, and record the PR URL plus merged commit in WS-013. No child repository PR exists because all sixteen children are read-only published snapshot inputs; verification is the exact remote branch/PR/main SHA and clean task worktree.
