@@ -248,7 +248,7 @@
       register: notes_node
       changed_when: false
 
-    - name: "notes_sync_unit: Node.js is version 22"
+    - name: "notes_sync_unit: Node.js is version 26"
       ansible.builtin.assert:
         that: notes_node.stdout is match('v26\.')
         fail_msg: "node --version: {{ notes_node.stdout }}"
@@ -263,7 +263,7 @@
       ansible.builtin.set_fact:
         notes_lock: "{{ lookup('ansible.builtin.file', project ~ '/roles/nodejs/files/obsidian-headless/package-lock.json') | from_json }}"
         notes_native_sha256:
-          arm64: c3352cb3b127d28c8163e827dbb8575bef3b5cdff4b2206d562197b5c448f3ea
+          arm64: 41762ec6699d0741b6856b47c404ce7695b9976f7d11082e172a57b31be3cb31
 
     - name: "notes_sync_unit: how the installed tree differs from the committed lockfile"
       ansible.builtin.command:
