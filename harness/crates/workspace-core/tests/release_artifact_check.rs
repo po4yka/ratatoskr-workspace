@@ -185,7 +185,7 @@ fn a_file_that_no_unit_starts_is_refused() {
 }
 
 /// A template unit (`*@.service`) starts a host program, such as `/usr/bin/ob` that npm installs,
-/// and never a binary that the repository builds (openspec `release-artifacts`). The check must not
+/// and never a binary that the repository builds (`docs/specs/release-artifacts.md`). The check must not
 /// ask the export stage for it.
 #[test]
 fn a_template_unit_is_not_read() {

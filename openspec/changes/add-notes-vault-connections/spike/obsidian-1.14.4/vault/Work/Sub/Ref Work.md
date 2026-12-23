@@ -1,3 +1,0 @@
-# Ref Work
-
-[[Delta]] [[Alpha]]

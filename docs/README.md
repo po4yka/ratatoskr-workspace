@@ -20,7 +20,10 @@
 - `AGENT_HARNESS.md` — how the instructions, skills, guard files and gates divide the work of the
   coding assistants, what the guard files refuse, and the published guidance behind it. `Implemented`.
 - `NOTES_AND_SITES.md` — the target architecture for Obsidian vault connections and independent
-  sites, and the shared names that its five OpenSpec changes use. `Proposed`.
+  sites, and the shared names that its five changesets use. `Proposed`.
+- `specs/` — the behaviour that more than one repository can see, one file per topic. `Implemented`, except
+  where a file marks a rule as planned.
+- `plans/` — the open cross-repository work, one page each.
 - `adr/README.md` — ADR process and decision backlog.
 
 Root documents: `README.md`, `AGENTS.md`, `DEVELOPMENT.md`, and `SECURITY.md`.

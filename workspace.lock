@@ -1,5 +1,5 @@
 format_version = 1
-manifest_sha256 = "9e5d6db8bbec09783fed922cf7df2b10d9589af0faa39abc417cec69ad4cf5cc"
+manifest_sha256 = "fe9017458ddb99c7b2c6ff104fff2d5f3e5e7042366a8412db705d578af14806"
 gitmodules_sha256 = "ef35272351bd1a4f6bc3da7eb7ebb837f77f81951b2f4f2f839c5a64e0fe0a36"
 
 [[repositories]]
@@ -9,7 +9,6 @@ remote = "https://github.com/po4yka/ratatoskr-browser-extension.git"
 default_branch = "main"
 commit = "a58288500ad1cfb88f06d4ebc3f15c766f74973b"
 digests = [
-  { path = "openspec/config.yaml", kind = "file", sha256 = "ff7a83ab883ce5410ac3ab158caa36a98e9c39d00a98d14fde9c7bd8fdd88e57" },
   { path = "package-lock.json", kind = "file", sha256 = "798eae55524aac196ee5c78de57cf2ab5513f191fafe4ed630b2fc9978fa9632" },
 ]
 
@@ -21,7 +20,6 @@ default_branch = "main"
 commit = "367beed4cf37dc9c5d32333141852dd7a694342d"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "0f53b43d800a24ba24dfd90b4d785ec1d29e64354d369717066eb94b09302efd" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "f8938362182ff08ff002cc2d1a1021fe2bdbb76c1be4c4bd6c6b5da3f3b48ace" },
 ]
 
 [[repositories]]
@@ -32,7 +30,6 @@ default_branch = "main"
 commit = "bb8d731342d660477a3524865302223099947424"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "50a29736359cea44c254722153e6ce71cc0849858e49422d1b3c327e87a24906" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "53372681a511e293a7f50f3b2ad4712317d7b023d1f64587cc4aeb88ea39e338" },
 ]
 
 [[repositories]]
@@ -43,7 +40,6 @@ default_branch = "main"
 commit = "2ec857fda111d1f97393b5ff46c63de3da881a7d"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "f1799423ef9352e290c225f0be87403eed9723cad02e4646f46679f2ef6bf5c2" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "ac1f97e7f5bbdc3f56bef69c218e0975a334be4f9e6af5869ac73fa9811bf56d" },
 ]
 
 [[repositories]]
@@ -65,7 +61,6 @@ default_branch = "main"
 commit = "ad571c6c2629a487b7b8af96a3632a069e2322ee"
 digests = [
   { path = "Package.swift", kind = "file", sha256 = "2a8a15eb9fc615a94b848417c11ab1ba32898af7b50b06668d6ea52b590b26d1" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "42d35c837ad2d6ef410a108a71ac90c8be3a1a47509cfacd509d0c54c66d1241" },
 ]
 
 [[repositories]]
@@ -76,7 +71,6 @@ default_branch = "main"
 commit = "f563ca4e9c1deb97abcf32e43bbc49ea54fec720"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "c16bbb561712fa39041d0110712a102d55d8bcfe8edab28e14ef8564d6d44279" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "53c5f7b922e70e23e5c62f4d0d8b3b79dd594551bd8c30fcb2b0df68086bd878" },
 ]
 
 [[repositories]]
@@ -87,7 +81,6 @@ default_branch = "main"
 commit = "2158dc90eb1018b121b4e752d98952b0a7f6c3af"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "e441bdf375e8df10c202f2da41dddcbb9da37e051f63f206615447cba5f151d4" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "d86e3e223afdeabcbe94b6b88d1b56a54efc60c9925e2099292f7d94a9db8736" },
 ]
 
 [[repositories]]
@@ -98,7 +91,6 @@ default_branch = "main"
 commit = "a1026b94f74c4fe2eec77c8d4e4a28823853109c"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "fdcac4fb7538bb761d7b0152607d071d3b8fc5327973f05807e076d4b0be6cb3" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "124d4ead3232f0fdaba4956889a59341f56f72a5c2f66f2b622d5722491d898b" },
 ]
 
 [[repositories]]
@@ -108,7 +100,6 @@ remote = "https://github.com/po4yka/ratatoskr-knowledge.git"
 default_branch = "main"
 commit = "254b5cd927ed362d7ba7b180e54b3274e7c55fb4"
 digests = [
-  { path = "openspec/config.yaml", kind = "file", sha256 = "aceeb994ee24df8dc82d91593a8fe8f3867d8c3deb79115216a59edc18c1044f" },
   { path = "schemas/article-analysis.v1.schema.json", kind = "file", sha256 = "503d5e81bdd331dba3429372462165e7fc8c34482959f252638da99b5bc43233" },
 ]
 
@@ -121,7 +112,6 @@ commit = "b2804426c4ea921915a94d3f80b27a11f230923b"
 digests = [
   { path = "contracts/github/ratatoskr-contracts.lock.json", kind = "file", sha256 = "15287b9db430dd261700d1c59d5343c8ea6f9dc32f2ca4ad875aba569ac9e891" },
   { path = "contracts/platform-openapi.lock.json", kind = "file", sha256 = "bcd6c4b6595b0124b8d160d12fcebf5ce6c1e8b1b3cb80617a4af59ba3ac5de7" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "74a92b2e5fbda86962877d678352f2f416ec3b0b1e0bdac4cac0172c561f2389" },
 ]
 
 [[repositories]]
@@ -132,7 +122,6 @@ default_branch = "main"
 commit = "b4d91efc4f945a5f83a18b2da97917fc617d66c0"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "53806bec4556f233c15331a02a9cdab9ba6aa3340ae97b7f5122f266b26f4925" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "8612ae876302f3a3faab37f811774bf3362df44464e609b3cd3f1ea20ea462bd" },
   { path = "schema.sql", kind = "file", sha256 = "cd00fa364332350c234c301abb4f159e780262b9f18fbce700b2a982863cc876" },
 ]
 
@@ -144,7 +133,6 @@ default_branch = "main"
 commit = "4e623c6b0d08554e2df34b57c13e958b70d195a0"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "f5d8724a24d7dee679f44edb7f5425b87a30c0c9d09acaa49c2ab3eeb9678d1b" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "a63b2ed24797dcba13dcacc92756028a8c03a273a6e2f9f329b61e6cce2f6e97" },
   { path = "package-lock.json", kind = "file", sha256 = "3944fb222e5e337223c58ad6944360fe76aebf8ca342f1e9e39435d30efbb359" },
 ]
 
@@ -156,7 +144,6 @@ default_branch = "main"
 commit = "20a0c66408d4d0da9d94af4b6e252d58c7eb1a10"
 digests = [
   { path = "openapi/openapi.json", kind = "file", sha256 = "f9eeee567f4a05b4d8413e7ca3f1fefe7dfff0cd2182008ebdf8b62a1260e1cb" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "865dbfae05e0fb0f6c8bf79d827cb03e475b7a8ba611bb78701734e46b39901d" },
 ]
 
 [[repositories]]
@@ -167,7 +154,6 @@ default_branch = "main"
 commit = "09bba65202ffb7628f3fe845faf9e92a769d21af"
 digests = [
   { path = "contracts/contracts.lock.json", kind = "file", sha256 = "87058e6a117852e77bc1d30d8925d83e98fee9d01438b4663cdf2b99eb186865" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "699fdbdfd00932d60b8b4abbaba4b2e4e622f72314f1cd82ac66d329d7f2723c" },
   { path = "package-lock.json", kind = "file", sha256 = "d5451457bdc147596e180e708bef9746830c8d9e120c07a8380c0ec3f603ac59" },
 ]
 
@@ -179,7 +165,6 @@ default_branch = "main"
 commit = "1738ac6d36fbc121d9e5f2ab033d681eba5de663"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "3b851676ced07403e1f5b19b622a67d6b77dc9f2cf11fd4eef848b32e3960cc0" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "67b7dc9ebd9444f30cad59c57524f9ebd7b181aff4fb6a84e83360c3601145e2" },
   { path = "schema.sql", kind = "file", sha256 = "973511e790806c7134b89810db6c02ddf6f4e4089ab93c28dad8e1130e48dca5" },
 ]
 
@@ -191,7 +176,6 @@ default_branch = "main"
 commit = "4f21c04d87c4f486b3c91e5e1d61d1f24f18b0e9"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "a8cf65db5f47e7e01d5bb0e14e0a5fe64d86de65fd188d49b31a32a577705e09" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "d13c46addccaf2b90eea516fc7d8e3d43519e9f2b458176a07d3a7b0b32fab01" },
 ]
 
 [[repositories]]
@@ -202,7 +186,6 @@ default_branch = "main"
 commit = "a2cf23c7d4e152f05056d34100d97550f16cbe12"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "777de388cface0cde96c40910b9044b80af51b2292df432b24ac4e18de7fcdfb" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "336c0fa2d7e9578a5657f0384950985343287ac68d642a053f20ad5b50fc5f77" },
 ]
 
 [[repositories]]
@@ -213,7 +196,6 @@ default_branch = "main"
 commit = "942298f38e1fe9d95308901f0948b6fd465fad0f"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "dbc4d38b643c8dae1d28776625e69d61e48d412c8550f5d2d17f7541c508b69c" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "3e8f783aed12ae90bbf90ce1f62312e579aceda733ecc0b54248582e005af923" },
 ]
 
 [[repositories]]
@@ -224,7 +206,6 @@ default_branch = "main"
 commit = "b92e1a163ba64aedfcbc6af8eaf2f2e009460885"
 digests = [
   { path = "openapi/openapi.lock.json", kind = "file", sha256 = "7c3ec22c9a8c905e2bf46bc14638cc9baf452f428810fed00c2520e12c771a80" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "baf80f056d6550c1c0d7d3b7479ac51940b186c90c3700300dbc7f1eaeb73613" },
   { path = "package-lock.json", kind = "file", sha256 = "029267e7cc899488075c5e84d741c752abc125a785b904d35804fbf1c50fe7f7" },
 ]
 
@@ -236,5 +217,4 @@ default_branch = "main"
 commit = "b83d56a6d8af2b56bf7e36082c7b36502569f1af"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "6562738f90d311e806f6c2f725074d4f45fd877a12a4d031268973631532559d" },
-  { path = "openspec/config.yaml", kind = "file", sha256 = "ffbece0a26fcfb04d1191486f90a6adf47d8eff449538cefc5cc5885d7ca5523" },
 ]

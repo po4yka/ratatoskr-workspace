@@ -1,5 +1,0 @@
-# Shortest
-
-## Part
-
-Text ^sblk

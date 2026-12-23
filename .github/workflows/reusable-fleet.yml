@@ -53,7 +53,6 @@ jobs:
             .gitignore .gitattributes .editorconfig \
             README.md AGENTS.md CLAUDE.md DEVELOPMENT.md SECURITY.md LICENSE \
             .githooks/pre-commit .github/workflows/zizmor.yml \
-            .github/workflows/openspec.yml openspec/config.yaml \
             docs/ARCHITECTURE.md docs/REQUIREMENTS.md docs/THREAT_MODEL.md \
             docs/TESTING.md docs/adr/README.md
           do
@@ -195,8 +194,8 @@ jobs:
             exit 1
           fi
           # And that gate has to run the tests. A gate that formats and lints and never runs a test
-          # is a gate for everything except the thing the tests are for, and every openspec/config.yaml
-          # in this fleet tells an agent to write the failing test first — a rule with nothing behind
+          # is a gate for everything except the thing the tests are for, and every AGENTS.md in
+          # this fleet tells an agent to write the failing test first — a rule with nothing behind
           # it in CI is a rule that decays. Measured across the three repositories that hold code:
           # ratatoskr-contracts and ratatoskr-platform run `cargo test --workspace --locked`,
           # ratatoskr-web runs `npm run test`, so this exits 0 in all three today and would exit 1 on

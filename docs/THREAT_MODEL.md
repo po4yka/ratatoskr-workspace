@@ -34,7 +34,7 @@ Residual risk includes compromised developer machines, zero-days in Git/build to
 ## Server access to the Obsidian secrets of a `sync` connection
 
 `ratatoskr-notes` connects a vault through Obsidian Sync with the Obsidian Headless client `ob`
-(openspec change `add-notes-vault-connections`). The host therefore holds secrets that open the
+([spec](specs/notes-vault-connections.md)). The host therefore holds secrets that open the
 user's whole vault, including an end-to-end encrypted one:
 
 - **At rest, in the database:** the Obsidian account password and the end-to-end password of each
@@ -86,7 +86,7 @@ Obsidian account password and the end-to-end password.
 
 ## The site origin and the `site_owner` session
 
-SITE-027 (openspec change `add-site-owner-editing-and-live`) lets the owner edit notes and read
+SITE-027 ([spec](specs/site-owner-session.md)) lets the owner edit notes and read
 the library from a site that runs under its own hostname. The site page is code that the owner
 deploys, and it can be wrong or hostile, so it is a separate trust boundary.
 

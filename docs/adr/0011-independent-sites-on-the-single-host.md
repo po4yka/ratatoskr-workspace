@@ -2,9 +2,9 @@
 
 > Status: Proposed  
 > Date: 2026-10-13  
-> Changes: `openspec/changes/add-site-publications` (SITE-025),
-> `openspec/changes/add-site-gateway-hosting` (SITE-026),
-> `openspec/changes/add-site-owner-editing-and-live` (SITE-027)  
+> Changes: [`add-site-publications`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-publications) (SITE-025),
+> [`add-site-gateway-hosting`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-gateway-hosting) (SITE-026),
+> [`add-site-owner-editing-and-live`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-owner-editing-and-live) (SITE-027)  
 > Target architecture: [`docs/NOTES_AND_SITES.md`](../NOTES_AND_SITES.md)
 
 ## Context

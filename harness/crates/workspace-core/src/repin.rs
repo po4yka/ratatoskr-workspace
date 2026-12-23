@@ -18,10 +18,9 @@ const SUFFIX: &str = ".yml@";
 const SHA_LENGTH: usize = 40;
 const WORKFLOWS: &str = ".github/workflows";
 /// The wrappers whose pin defines the default target.
-const WRAPPERS: [&str; 5] = [
+const WRAPPERS: [&str; 4] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
-    ".github/workflows/openspec.yml",
     ".github/workflows/advisories.yml",
     ".github/workflows/dependabot-automerge.yml",
 ];
@@ -59,10 +58,9 @@ pub struct RepinReport {
 
 /// The wrappers that must be byte-identical to the workspace's copies. `advisories.yml` is not
 /// one: the workspace's own copy passes `manifest-dir: harness`.
-const SHARED_WRAPPERS: [&str; 4] = [
+const SHARED_WRAPPERS: [&str; 3] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
-    ".github/workflows/openspec.yml",
     ".github/workflows/dependabot-automerge.yml",
 ];
 

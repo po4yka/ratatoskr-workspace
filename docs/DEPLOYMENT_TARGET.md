@@ -186,7 +186,7 @@ UUID, and allows nothing else: no other verb, unit, instance name or user, and n
 file. The Molecule verify case `notes_sync_unit` checks this with `pkcheck`. A template unit does not
 join `ratatoskr.target`, and it starts only a program of a reviewed allow-list (`/usr/bin/ob`,
 `/bin/rm`, `/bin/sh -c`), never a binary that the repository builds; so it needs no release
-artifact (openspec `release-artifacts`).
+artifact ([spec](specs/release-artifacts.md)).
 
 **Memory budget of a `sync` connection: 512M (PROVISIONAL).** Each `sync` connection runs one
 Node.js process, `ob sync --continuous`, in its own instance of `ratatoskr-notes-sync-pull@.service`
@@ -517,7 +517,7 @@ without seeing it. `integration/nginx/web-operational.conf` sends both headers i
 ## Provisioning
 
 `deploy/ansible/` in this repository provisions this host from a clean Debian 12 install (ADR-0009,
-openspec `host-provisioning`). It installs each enrolled service from the files its own repository
+`docs/specs/host-provisioning.md`). It installs each enrolled service from the files its own repository
 ships at the commit `workspace.lock` pins, and from the attested `linux/arm64` artifact that
 repository publishes for that commit. It runs the PostgreSQL files in the order above, generates
 every host secret on the host, and recreates the host facts listed in the next section. A second

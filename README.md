@@ -28,7 +28,7 @@ It is responsible for:
 - describing repository dependencies, commands, profiles, and contract relationships;
 - creating isolated task-specific Git worktrees;
 - coordinating cross-repository changesets and pull requests;
-- holding the OpenSpec store the whole fleet plans against;
+- holding the specs of behaviour that more than one repository can see;
 - running system-level integration and restore tests;
 - keeping the shared Claude Code, Codex and OpenCode configuration identical in every repository;
 - producing reproducible deployment and release snapshots.
@@ -265,10 +265,9 @@ Planned profiles:
 | `ratatoskr-site-sdk` | The site SDK and the starter template of a site that reads its releases through the Content Delivery API |
 
 This repository joins the twenty-one product repositories above. Besides the responsibilities above it
-is the OpenSpec store, under the id `ratatoskr-workspace`: `openspec/specs/` holds the behaviour
-more than one repository can see, and `openspec/changes/` holds the cross-repository work in motion.
-Each of the twenty-one above references it by name from its own `openspec/config.yaml`. See
-`docs/adr/0008-openspec-and-test-first.md`.
+holds `docs/specs/`, which describes the behaviour more than one repository can see, and
+`docs/plans/`, the cross-repository work in motion. Each product repository keeps its own specs and
+plans in the same two directories. See `docs/adr/0013-plain-specs-and-plans.md`.
 
 ## Non-negotiable invariants
 

@@ -8,10 +8,9 @@ static NEXT_FLEET_FIXTURE: AtomicU64 = AtomicU64::new(1);
 
 /// Files every fleet source in these fixtures carries. `dependabot-automerge.yml` is deliberately
 /// absent, so the report of files the source lacks has something to say.
-pub(crate) const SHARED: [&str; 10] = [
+pub(crate) const SHARED: [&str; 9] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
-    ".github/workflows/openspec.yml",
     ".githooks/pre-commit",
     ".gitattributes",
     ".editorconfig",
@@ -19,14 +18,6 @@ pub(crate) const SHARED: [&str; 10] = [
     ".claude/settings.json",
     ".codex/rules/git-safety.rules",
     "opencode.json",
-];
-
-/// One path under each prefix `openspec init` generates.
-pub(crate) const GENERATED: [&str; 4] = [
-    ".claude/skills/openspec-propose",
-    ".agents/skills/openspec/SKILL.md",
-    ".agents/skills/openspec-propose/SKILL.md",
-    ".agents/skills/.openspec-target",
 ];
 
 /// Rust-class files apart from the `.claude/skills/rust-tdd` symlink.
@@ -75,7 +66,7 @@ impl FleetFixture {
             &["config", "user.email", "fixture@example.invalid"],
         );
         git(&source, &["config", "user.name", "Fixture"]);
-        for path in SHARED.iter().chain(GENERATED.iter()) {
+        for path in SHARED {
             write(&source, path, &content(path));
         }
         fs::set_permissions(

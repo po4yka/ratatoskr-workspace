@@ -1,0 +1,85 @@
+# Host provisioning
+
+How `deploy/ansible/` brings the single Ratatoskr host from a clean install to a running deployment from pinned,
+verified sources, in which order, and when it must refuse to run. The operator runs it, and every service
+repository that ships deploy files takes part.
+
+## Pinned files
+
+- Each service is installed from the files that its own repository ships at the commit that `workspace.lock` pins:
+  the systemd unit, the config example, `deploy/postgres/role.sql` and the release artifact of that commit
+  ([release-artifacts](release-artifacts.md)).
+- The files are installed unchanged. Only a config file gets host-specific values. Every installed
+  `/etc/systemd/system/ratatoskr-*.service` is byte-identical to its pinned source.
+- The workspace holds no copy of any of these files. A `.service`, `.target` or `role.sql` file under
+  `deploy/ansible/`, or a file with the content of a pinned child deploy file, fails the check.
+
+## The inventory matches the pinned units
+
+- Every service in `ratatoskr_services` has a unit in its pinned repository, and every `ratatoskr-*.service` that a
+  pinned repository ships is in the inventory.
+- A template unit (`ratatoskr-*@.service`) is listed in `ratatoskr_template_units`, never in `ratatoskr_services`,
+  and the other way round. Each listed template unit ships at its pin. Its `manager` is a user of
+  `ratatoskr_users` in `host.yml`.
+- Each enrolled service unit has `PartOf=ratatoskr.target` and `WantedBy=ratatoskr.target`.
+- A failure names the repository or service, the unit, and the missing line or manager.
+
+Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
+
+## Order
+
+1. Platform's `01-database-and-roles.sql`.
+2. Edge starts, and its readiness endpoint answers 200. Edge creates the schemas.
+3. Platform's `02-grants.sql`. No service other than Edge starts before it has run.
+4. For each other service, its `role.sql`, and then its first start.
+
+When a `role.sql` exits non-zero, provisioning stops before that service starts and reports the repository and the
+file. It never edits or retries the file.
+
+## Running it again
+
+A second run against a converged host changes nothing: zero changed tasks, and every service keeps its start time.
+It never generates an existing password, nkey seed or assertion key again, and it restarts a service only when its
+binary, unit or config changed.
+
+## Secrets
+
+- Database passwords, nkey seeds and the Telegram assertion key are generated on the host and never leave it.
+- Operator secrets come from an encrypted file outside the repository.
+- No secret value appears in the repository, the inventory, a command line, the process list or the output, also
+  not with verbose output.
+- A plain secret or an unencrypted vault file under `deploy/ansible/` fails the pre-commit credential check and
+  `deploy_inventory.rs`.
+
+## The freeze
+
+- While `docs/DEPLOYMENT_TARGET.md` in the controller's checkout says that the host is frozen, a run against the
+  production inventory exits non-zero before its first change. The message names the freeze and the document.
+- Only a target that its inventory marks as a test target, such as the Molecule container, is exempt.
+
+## What a reflash resets
+
+From a clean Debian 12 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
+as reset by a reflash and that Ratatoskr needs: the service users and groups, the NVMe directories and their modes,
+the Telegram blob group, the `ufw` rule for the monitoring bridge, the log location, and `ratatoskr.target`. The
+target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
+
+## Template units
+
+- Each unit of `ratatoskr_template_units` is installed byte-identical to its pinned file, and systemd is
+  reloaded. Provisioning never starts or enables one.
+- One polkit rule lets the listed manager start and stop an instance whose name is a lowercase UUID, and nothing
+  else. Another instance name, an unlisted unit, a unit-file change and another user are refused. Today the
+  manager of every template unit is `ratatoskr-notes`.
+
+## The Obsidian client `ob`
+
+- `obsidian-headless` and its dependencies are installed from a committed lockfile with a sha512 integrity for each
+  package, into `/opt/ratatoskr-ob`, with no lifecycle script. Only root writes that prefix: no file of it belongs
+  to another user or is writable by group or other.
+- The native module of `better-sqlite3` is the release prebuilt for the Node.js ABI and the host architecture,
+  checked against its recorded sha256 before use. npm keeps no prebuilt download in its cache. With no recorded
+  prebuilt for the host, provisioning stops before it downloads a native module.
+- `/usr/bin/ob` links to the `cli.js` of that prefix.
+
+Tests: the cases of `deploy/ansible/molecule/default/verify.yml`, which run against a PostgreSQL 17 stand-in.

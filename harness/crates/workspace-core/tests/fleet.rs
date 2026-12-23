@@ -9,8 +9,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use support::{
-    FleetFixture, GENERATED, RUST_ONLY, RUST_SKILL_LINK, RUST_SKILL_LINK_TARGET, SHARED,
-    SourceLayout, content, write,
+    FleetFixture, RUST_ONLY, RUST_SKILL_LINK, RUST_SKILL_LINK_TARGET, SHARED, SourceLayout,
+    content, write,
 };
 use workspace_core::{FleetClass, fleet_init};
 
@@ -19,7 +19,7 @@ const DEPENDABOT: &str = ".github/dependabot.yml";
 const AUTOMERGE: &str = ".github/workflows/dependabot-automerge.yml";
 
 #[test]
-fn rust_target_receives_every_shared_generated_and_rust_file() {
+fn rust_target_receives_every_shared_and_rust_file() {
     let fixture = FleetFixture::new();
     let source = fixture.source(SourceLayout::RustAtRoot);
     let target = fixture.target(true);
@@ -29,7 +29,6 @@ fn rust_target_receives_every_shared_generated_and_rust_file() {
     assert_eq!(report.class, FleetClass::Rust);
     for path in SHARED
         .iter()
-        .chain(GENERATED.iter())
         .chain(RUST_ONLY.iter())
         .chain([DEPENDABOT].iter())
     {
@@ -52,6 +51,14 @@ fn rust_target_receives_every_shared_generated_and_rust_file() {
         "a non-fleet file was copied"
     );
     assert_eq!(report.withheld, [] as [std::string::String; 0]);
+    assert!(
+        !report
+            .still_missing
+            .iter()
+            .chain(&report.absent_from_source)
+            .any(|path| path.contains("openspec")),
+        "a retired planning file is still required: {report:?}"
+    );
 }
 
 #[test]
@@ -162,7 +169,6 @@ fn hand_written_required_files_are_reported() {
         "AGENTS.md",
         "CLAUDE.md",
         "DEVELOPMENT.md",
-        "openspec/config.yaml",
         "docs/ARCHITECTURE.md",
         "docs/REQUIREMENTS.md",
         "docs/THREAT_MODEL.md",

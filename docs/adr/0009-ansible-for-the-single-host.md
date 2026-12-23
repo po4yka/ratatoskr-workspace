@@ -2,7 +2,7 @@
 
 > Status: Accepted  
 > Date: 2026-10-13  
-> Change: `openspec/changes/archive/2026-10-13-add-deployment-automation`, changeset `DPL-022`
+> Change: [`add-deployment-automation`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/archive/2026-10-13-add-deployment-automation), changeset `DPL-022`
 
 ## Context
 

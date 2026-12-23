@@ -218,7 +218,7 @@ end-to-end health.
 ## The release-artifact gate
 
 `.github/workflows/reusable-release-artifact.yml` is the one definition of what a repository that
-ships a systemd unit publishes for a commit on `main` (openspec `release-artifacts`, ADR-0009). On a
+ships a systemd unit publishes for a commit on `main` ([spec](specs/release-artifacts.md), ADR-0009). On a
 native `ubuntu-24.04-arm` runner it builds the repository's Dockerfile `export` stage, and refuses
 to publish when a unit's `ExecStart=` binary is missing from the export, when the export holds a file
 that no unit starts, when a binary is not an `aarch64` ELF, or when it requires a `GLIBC_` version
@@ -244,7 +244,7 @@ version strings in the binary, so a requirement loaded at run time through `dlop
 
 ## The provisioning gate
 
-`deploy/ansible/` is checked in two places (openspec `host-provisioning`):
+`deploy/ansible/` is checked in two places ([spec](specs/host-provisioning.md)):
 
 - `deploy_inventory.rs` in the harness fails when a pinned repository ships a
   `deploy/systemd/ratatoskr-*.service` that `group_vars/all/services.json` does not enroll. A
@@ -282,7 +282,7 @@ All 22 repositories are public. The default branch of each repository is `main`.
 | `.editorconfig` | 22 of 22 | Editor defaults. No check enforces the file |
 | `.githooks/pre-commit` | 22 of 22 | Identical file. See [Git hooks](#git-hooks) |
 | The assistant guard files: `.claude/settings.json`, `.codex/rules/git-safety.rules`, `opencode.json` | 22 of 22 | Identical files, added on 2026-12-23. They refuse irreversible commands. See [Agent harness](AGENT_HARNESS.md#the-guard-files) |
-| Branch ruleset on `main` | 22 of 22 | `deletion`, `required_signatures` and `required_status_checks`, which lists the three shared checks and the repository's own CI jobs. See [What the ruleset requires](#what-the-ruleset-requires-and-what-it-cannot) |
+| Branch ruleset on `main` | 22 of 22 | `deletion`, `required_signatures` and `required_status_checks`, which lists the two shared checks and the repository's own CI jobs. See [What the ruleset requires](#what-the-ruleset-requires-and-what-it-cannot) |
 | Dependabot alerts | 22 of 22 | GitHub reports a vulnerable dependency |
 | Dependabot security updates | 22 of 22 | GitHub opens a pull request for an advisory against a locked dependency. See [Dependabot](#dependabot) |
 | `.github/dependabot.yml` | 22 of 22 | Version updates for the `github-actions` ecosystem, grouped, monthly, with a seven-day cooldown |
@@ -291,10 +291,7 @@ All 22 repositories are public. The default branch of each repository is `main`.
 | `sha_pinning_required` for Actions | 22 of 22 | A workflow must pin each action to a commit SHA |
 | The fleet gate, `.github/workflows/fleet.yml` | 22 of 22 | Identical wrapper around the workspace's `reusable-fleet.yml`. See [The fleet gate](#the-fleet-gate) |
 | The workflow gate, `.github/workflows/zizmor.yml` | 22 of 22 | Identical wrapper around the workspace's `reusable-zizmor.yml`. See [The workflow gate](#the-workflow-gate) |
-| `openspec / specs` in `required_status_checks` | 22 of 22 | Added after the name had been published by a real run, and read back on each repository |
 | `delete_branch_on_merge` | 22 of 22 | A merged branch is deleted by GitHub at the merge. See [A merged branch is deleted](#a-merged-branch-is-deleted) |
-| The spec gate, `.github/workflows/openspec.yml` | 22 of 22 | Identical wrapper around the workspace's `reusable-openspec.yml`. See [The spec gate](#the-spec-gate) |
-| `openspec/config.yaml` | 22 of 22 | Present everywhere and deliberately NOT identical: its `context:` names one repository. See [The spec gate](#the-spec-gate) |
 | `skills-lock.json` | 17 of 22 | The `skills` CLI lockfile. Its `po4yka/rust-skills` entries are identical in the 16 whose stack is Rust; the workspace also locks `plannotator/effective-html`, and `ratatoskr-web` has its own, for design skills |
 | The Rust skill catalogue, `.agents/skills/` | 16 of 22 | 18 skills vendored from `po4yka/rust-skills`, identical in every repository whose stack is Rust. See [The Rust skill catalogue](#the-rust-skill-catalogue) |
 | Size limits in a linter configuration | 20 of 22 | `clippy.toml` in the fifteen with a root `Cargo.toml` and in the workspace `harness/`, `eslint.config.js` in `ratatoskr-web`, `ratatoskr-browser-extension`, `ratatoskr-obsidian-plugin` and `ratatoskr-site-sdk`. See [Size limits](#size-limits) |
@@ -341,10 +338,14 @@ Measured on `ratatoskr-vault` before the fleet-wide change, in this order:
 | `+ bypass for the administrator role` | accepted, with the bypass printed |
 
 The required check names are the names GitHub publishes for the jobs, not the workflow names. A
-job that calls a reusable workflow publishes `<calling job> / <called job>`, so the three shared
-checks are `fleet / invariants`, `zizmor / audit` and `openspec / specs`. Until the shared checks
-moved into the workspace's reusable workflows they were the bare `invariants`, `audit` and `specs`,
-and every ruleset was rewritten with the rename.
+job that calls a reusable workflow publishes `<calling job> / <called job>`, so the two shared
+checks are `fleet / invariants` and `zizmor / audit`. Until the shared checks moved into the workspace's
+reusable workflows they were the bare `invariants` and `audit`, and every ruleset was rewritten with
+the rename.
+
+A third one, `openspec / specs`, was required until 2026-12-23. It was removed from the 22 rulesets
+when the fleet dropped OpenSpec ([ADR-0013](adr/0013-plain-specs-and-plans.md)): a required check that
+no workflow produces blocks every pull request.
 
 The ruleset also requires every job of the repository's own `ci.yml`, by the name that job
 publishes: `gate` and `deny` in a Rust repository, `gate`, `deny` and `linux/arm64 artifact` in
@@ -363,12 +364,6 @@ the GitHub Actions application, so a check of the same name from another applica
 it. A wrong name here does not fail open — it blocks every pull request forever, which is why a
 control pull request was opened on `ratatoskr-vault` to confirm that GitHub reported
 `mergeStateStatus: CLEAN` against the names as written.
-
-`specs` was added to the rule in all 17 after `openspec.yml` had run once and published the name, and
-each ruleset was read back afterwards rather than trusted to the write. It is safe to require for the
-reason the three below are not: `openspec.yml` triggers on `push` and `pull_request`, so every pull
-request produces it. The pull request that added this paragraph was the control — GitHub reported
-`mergeStateStatus: CLEAN` against the four names as written.
 
 `advisories`, `drift` and `release` are deliberately NOT required. None of them runs on `push` or
 `pull_request`, so requiring one would block every merge and never be satisfied. The Dependabot
@@ -568,7 +563,7 @@ workspace. The job runs `gh pr merge --auto --squash` and nothing else, and only
 whose author is `dependabot[bot]` and whose head is in the same repository — the author, not
 `github.actor`, so a person re-running a job on a Dependabot pull request is not read as the bot.
 GitHub then merges when every required check passes, which is why the ruleset lists each
-repository's CI jobs and not only the three shared checks.
+repository's CI jobs and not only the two shared checks.
 
 What it removes is the part no reviewer added anything to: a person clicking merge on a green pull
 request. In September 2026 that took four rounds, because Dependabot superseded its own pull
@@ -728,7 +723,7 @@ depended on another. The owner chose the reusable form instead, explicitly, and 
 stating in both directions.
 
 What it buys: a change to a check lands once, in this workspace, and not as the same edit in 18
-repositories — five shared workflows, `fleet`, `zizmor`, `openspec`, `advisories` and the Dependabot
+repositories — four shared workflows, `fleet`, `zizmor`, `advisories` and the Dependabot
 auto-merge, each with one copy. What it costs: GitHub resolves the pinned reference at run time, so a
 repository's shared checks now depend on `po4yka/ratatoskr-workspace` being reachable on GitHub. The
 product build still does not depend on the workspace, which is what invariant 5 is about, and the
@@ -901,121 +896,6 @@ images in `ratatoskr-platform` are therefore outside it and stay on a tag:
 This is recorded rather than fixed. A pin that no gate reads is a pin that rots, which is the failure
 this fleet already documents for action pins, so adding one here would buy less than it looks.
 
-## The spec gate
-
-Each repository runs `.github/workflows/openspec.yml`, an identical wrapper that calls
-`reusable-openspec.yml` in this workspace at a pinned commit, the same shape as the fleet gate. It
-checks the OpenSpec artifacts: the specs that say what the system does, and the changes in motion
-against them. `docs/adr/0008-openspec-and-test-first.md` records why the fleet plans this way.
-
-Where the artifacts live: `ratatoskr-workspace` is the store, under the id `ratatoskr-workspace`, and
-holds behaviour more than one repository can see. Each of the other twenty-one has its own `openspec/`
-root and references the store by name. `openspec/specs/` started empty in the first seventeen and grows
-one change at a time. `ratatoskr-channel-digests` joined with one spec already in it; the nine documents each repository already had were deliberately NOT converted, for
-the reason the ADR gives.
-
-Two commands, and the second is the one that earns the file:
-
-| Command | The failure it catches |
-|---|---|
-| `openspec validate --all --strict --json`, filtered | A malformed proposal, spec or task list. `--strict` makes a warning fatal except the one for a requirement over 500 characters, and a change carrying no spec delta fails unless its `.openspec.yaml` declares `skip_specs: true` |
-| `openspec validate --archived` | A change archived with a task still unticked. Archiving is what folds a delta into the specs, so this is a spec claiming behaviour that nothing proved |
-
-Both halves of the second one were measured, on a change whose task list is the pair this fleet
-requires — `1.1 Add a failing test ...`, `1.2 Make it pass`. With `1.2` unticked the command reports
-`1 incomplete task (1/2 completed)` and exits 1. With it ticked the same change passes and the
-command exits 0. That is the whole of what CI can say about test-first, and it is worth more than it
-looks: the pair shape means an unticked second task is an implementation that was never written, and
-an unticked first task is a test that was never run.
-
-### Why it runs in the nine repositories that have no specs yet
-
-Because it answers correctly there, which was measured rather than assumed. Against an OpenSpec root
-with no specs and no changes, `openspec validate --all --strict --json` reports an empty item list,
-which the filter accepts, and `openspec validate --archived` prints `No archived changes found` and exits 0. One
-identical file therefore works everywhere, and a repository is gated from the commit that writes its
-first spec rather than from a later commit that remembers to add the workflow.
-
-### Why it is a separate file from the fleet gate
-
-The same reason `zizmor.yml` is separate, and it is the reason `fleet.yml` exists in the form it
-does: `fleet.yml` installs nothing, so it cannot fail for a reason that has nothing to do with the
-tree. `openspec` is an npm package and needs Node. Two files means the check name says which of the
-two failed, and a network fault reddens `openspec / specs` and never `fleet / invariants`.
-
-### The version is pinned, and here that is load-bearing
-
-`@fission-ai/openspec@2.4.2`, pinned in the workflow the way `zizmor` is pinned to `1.33.1`.
-Dependabot moves an action SHA and does not move this input. Stores — the mechanism the fleet plans
-with — are a beta feature whose flags, file formats and JSON keys may change between releases, so an
-unpinned CLI could change the meaning of the gate without a commit here. Raising it is one commit to
-`reusable-openspec.yml` here and a wrapper SHA raised by `ws fleet repin` in each repository, and
-the drift check fails until every wrapper carries it.
-
-The step from 1.10 to 2.4 brought one rule change. A requirement over 500 characters was information
-in 1.10 and is a warning now, so `--strict` alone failed 17 of the 22 repositories on 2026-12-23, and
-the CLI has no setting for one rule. The gate therefore reads the JSON report, passes that one finding
-as before, and fails on every other warning and error. The same run found 18 specs whose Purpose was
-still the archive placeholder and ten deltas with text that an archive would have dropped; those were
-corrected, not filtered.
-
-### What it does not do
-
-It reads the artifacts, not the code. Nothing here asserts that a spec is true of the implementation,
-that a scenario has a test, or that the test was written first. The last of those is not a gap that
-better tooling closes — see the rejected table below.
-
-`openspec/config.yaml` is the other half of this control and is not a check at all. Its `rules` and
-`operations.apply.guidance` state the test-first task shape, and OpenSpec injects them into every
-planning and implementation request. That is a rule an agent is given at the moment it plans, rather
-than one it could have read. It is advisory by construction: no exit code stands behind it.
-
-### Measured before it was turned on
-
-`openspec init` generated nineteen files per repository at the first rollout, all of them markdown.
-OpenSpec 2 generates skills only: seven under `.agents/skills/openspec*/`, one symlink to each under
-`.claude/skills/`, and `.agents/skills/.openspec-target`.
-
-That made one measurement necessary before anything was committed, and it is the lesson [the gate
-matched itself](#the-gate-matched-itself-and-the-local-test-could-not-see-it) already paid for once:
-a gate that scans the repository must be tested against a tree that already contains the new files.
-`fleet.yml`'s CRLF step, credential step and private-key step were run against a tree carrying all
-nineteen. All three passed, and no file in the set holds a base64 run long enough for the private-key
-body test to consider it.
-
-`openspec store setup` was measured too, and rejected in favour of two smaller steps. It works on a
-non-empty Git repository, but it makes its own commit, with the subject
-`Initialize OpenSpec store <id>` — not a Conventional Commits subject, and not one this fleet would
-have written. `.openspec-store/store.yaml` is three lines; writing it by hand and running
-`openspec store register . --id ratatoskr-workspace` produces the same result and commits nothing.
-
-### The one suppression, and why it is not a raised threshold
-
-`zizmor --persona pedantic --min-severity low` reports one finding on this file: `adhoc-packages`,
-low severity, on the `npm install --global` line. The workflow gate runs at exactly that severity, so
-the finding would turn all seventeen repositories red, and it was found by running zizmor over the
-new file before it was committed rather than by a first red run.
-
-The audit asks for a lockfile. There is no way to have one here: a lockfile needs a `package.json`,
-and a tracked `package.json` makes `fleet.yml` demand an `eslint.config.*` in nine repositories
-that have no code to lint. The property the audit protects is that what executes is a known version,
-and `@fission-ai/openspec@2.4.2` is exactly that — the same pin, in the same form, as
-`version: 1.33.1` in `zizmor.yml`.
-
-So the line carries `# zizmor: ignore[adhoc-packages]` with the reason written beside it, in the same
-spirit as `#[expect(clippy::too_many_lines, reason = "...")]` at a site rather than a raised number in
-`clippy.toml`. A raised threshold would apply to findings nobody has seen yet; this applies to one
-line. With it in place, zizmor reports nothing across every workflow in every class of repository in
-the fleet.
-
-### The known limit, and it is the same shape as the hooks
-
-Registering a store is per-machine state. It lives in `~/.local/share/openspec`, not in any
-repository, so a fresh clone, a second machine and a CI checkout each know nothing about it — exactly
-like `git config core.hooksPath .githooks`. A clone that has not registered resolves `references:` to
-nothing, and `openspec doctor` reports it with a pasteable fix. `DEVELOPMENT.md` in every repository
-carries the two commands.
-
 ## The Rust skill catalogue
 
 Sixteen of the twenty-two repositories hold Rust. Fifteen have a root `Cargo.toml`: Channel Digests,
@@ -1033,19 +913,19 @@ in it — which is why the FFI half of the catalogue is absent from all twenty-t
 ### Where they come from, and what a clone has to do
 
 `po4yka/rust-skills`, BSD-3-Clause, vendored at commit `cb652d08` with `npx skills add`, and updated
-to release `v0.2.0` (commit `9f4a3a4`) with `npx skills update`. That is the same CLI and the same layout `ratatoskr-web` already uses for its ten design skills, which is why no
+to release `v0.2.0` (commit `9f4a3a4`) with `npx skills update`. That is the same CLI and the same layout `ratatoskr-web` already uses for its design skills, which is why no
 second mechanism was introduced for this.
 
 A clone does nothing. This is the one control in this document that needs no per-machine step: the
 files are tracked, so a fresh checkout has them, and nothing can be silently missing for whoever did
-not run a command. `git config core.hooksPath .githooks` and `openspec store register` are both the
-other shape, and both are recorded here as limits.
+not run a command. `git config core.hooksPath .githooks` is the other shape, and it is recorded
+here as a limit.
 
 ### Eighteen of forty-four, and the rule that chose them
 
 A skill is vendored when this fleet's own stack names the thing it covers, or when it governs how any
 Rust change is written, tested or reviewed. Each stack line was read from that repository's
-`DEVELOPMENT.md` and `openspec/config.yaml` rather than assumed.
+`DEVELOPMENT.md` rather than assumed.
 
 | Group | Vendored |
 |---|---|
@@ -1057,7 +937,7 @@ Rust change is written, tested or reviewed. Each stack line was read from that r
 
 Two of them earn their place twice over. `rust-lints` owns `clippy.toml`, `workspace.lints` and
 `deny.toml`, and `clippy.toml` is where this fleet's size limits live. `rust-tdd` is the Rust form of
-the task pair that every `openspec/config.yaml` in the fleet requires.
+the test-first rule that every `AGENTS.md` in the fleet states.
 
 ### The twenty-six that were left out
 
@@ -1090,8 +970,8 @@ and against this document, and none of the others contradicts either.
 `skills-lock.json` records the source repository, the path of each `SKILL.md` and a content hash. It
 does NOT record a commit, so `npx skills update` fetches whatever the catalogue's default branch
 holds at that moment. The pin here is the tracked bytes themselves: an update arrives as a diff in a
-pull request, and the drift check fails for as long as the fourteen disagree. That is weaker than the
-`@1.10.0` on the OpenSpec CLI and stronger than nothing, and it is stated rather than implied.
+pull request, and the drift check fails for as long as the fourteen disagree. That is weaker than a
+recorded commit and stronger than nothing, and it is stated rather than implied.
 
 ### Measured before it was committed
 
@@ -1131,7 +1011,7 @@ that platform has, and every step of `fleet.yml` passes on its tree.
 ## The drift check
 
 A handful of files are the same file in every repository, and until this check nothing noticed when
-they stopped being the same file. The four wrappers `fleet.yml`, `zizmor.yml`, `openspec.yml` and
+they stopped being the same file. The three wrappers `fleet.yml`, `zizmor.yml` and
 `dependabot-automerge.yml`, `.githooks/pre-commit`, `CLAUDE.md` and the three assistant guard files are
 byte-identical in all 22.
 `.github/dependabot.yml` has two intended forms, one for a repository with Rust in it and one for a
@@ -1154,11 +1034,9 @@ between `# BEGIN drift-pins` and `# END drift-pins`, and
 
 | Assertion | The failure it catches |
 |---|---|
-| `fleet.yml`, `zizmor.yml`, `openspec.yml`, `dependabot-automerge.yml`, `.githooks/pre-commit`, `CLAUDE.md`, `.claude/settings.json`, `.codex/rules/git-safety.rules` and `opencode.json` are one blob across the fleet | A fix applied in one repository and not the others, including a wrapper whose pin was raised in one repository only |
-| Every reference to a workspace reusable workflow, in every repository's workflow files — the five wrappers and the `ci.yml` callers of `reusable-release-artifact.yml` — is, at the pinned commit, the same blob as on this workspace's `main`, and the workspace's wrappers pin all five shared checks | A check fixed in the workspace and rolled out nowhere, and a release-artifact caller left on an old revision, which the wrapper-only version of this check could not see: five did so from October to December 2026. The comparison is by the called file's blob, so a workspace commit that leaves the checks alone needs no re-pin. Each finding names `./ws fleet repin`, which makes the fix |
+| `fleet.yml`, `zizmor.yml`, `dependabot-automerge.yml`, `.githooks/pre-commit`, `CLAUDE.md`, `.claude/settings.json`, `.codex/rules/git-safety.rules` and `opencode.json` are one blob across the fleet | A fix applied in one repository and not the others, including a wrapper whose pin was raised in one repository only |
+| Every reference to a workspace reusable workflow, in every repository's workflow files — the four wrappers and the `ci.yml` callers of `reusable-release-artifact.yml` — is, at the pinned commit, the same blob as on this workspace's `main`, and the workspace's wrappers pin all four shared checks | A check fixed in the workspace and rolled out nowhere, and a release-artifact caller left on an old revision, which the wrapper-only version of this check could not see: five did so from October to December 2026. The comparison is by the called file's blob, so a workspace commit that leaves the checks alone needs no re-pin. Each finding names `./ws fleet repin`, which makes the fix |
 | Every discovered `ratatoskr-*` repository except this workspace is declared in `workspace.toml` | A repository in the fleet with no pinned commit and no place in the snapshot. `ratatoskr-channel-digests` was outside the manifest for a month and nothing said so |
-| The 31 files `openspec init` generates are one blob each, and the SET of their paths is the same everywhere | A partial `openspec update`: the CLI raised in the repository its author was in, forgotten in the other seventeen. A release that adds a seventh command arrives as a missing path rather than a changed one |
-| `openspec/config.yaml` is PRESENT in every repository | The planning root deleted from one. Sameness is not asserted: `context:` names one repository's role, stack and tests |
 | The 129 vendored skill paths are one blob each, and the SET of them is the same, across the 14 repositories whose stack is Rust | A skill edited in place in one repository; a skill added to one and forgotten in the other thirteen; a partial `npx skills update` |
 | The `po4yka/rust-skills` entries of `skills-lock.json`, digested with sorted keys, are one value across those same 14. Other entries and other `.agents/skills/` directories are not compared | A lockfile raised in one repository without the files it locks, or the reverse |
 | At least 14 repositories carry `.agents/skills/rust-tdd/SKILL.md`, and at least 129 vendored paths exist | The catalogue deleted from one repository, and an update that drops a skill from every repository at once |
@@ -1292,12 +1170,11 @@ Each row is the result of a command that was run against the fleet.
 | A `.rs` file-length limit at the conventional 1000 | Worst file 817 lines, so 183 lines of headroom | Rejected at 1000 and adopted at 850. A limit that cannot fire on plausible near-future code is decoration |
 | A coverage floor per repository, at the value the tree measures today | Not run. `ratatoskr-web` has `@vitest/coverage-v8` installed and could answer in one command. `ratatoskr-platform` cannot answer without a PostgreSQL and a NATS server, so the fleet cannot be measured in one pass today | Deferred rather than rejected. The shape is the one `shadscan --fail-under 69` already uses in `ratatoskr-web`: a floor at today's value fails on a regression and does not fail on work nobody has done yet. What stops it is that a floor is worth adopting only when all three trees can be measured the same way, and two of the three have no number |
 | `cargo-mutants` | Not run | Rejected for now, and it is the most interesting rejection here. It is the only tool that measures whether a test would CATCH a defect, which is precisely what a coverage percentage does not answer and precisely what a test-first rule is for. It is also minutes per mutant, against a workspace whose suite already needs two services. Revisit it on a schedule, the way `advisories.yml` runs, rather than in the gate |
-| A check that the failing test was written before the implementation | Impossible by construction | Rejected. A gate reads the tree, not the hour each line was typed. `git log` cannot answer it either: a test and its implementation land in one commit as often as not, and splitting them in two to satisfy a check is the shape of a rule people work around. What is checkable is the artifact, and two things check it — `openspec validate --archived`, and the step in `fleet.yml` that fails on a manifest whose `ci.yml` never runs a test |
+| A check that the failing test was written before the implementation | Impossible by construction | Rejected. A gate reads the tree, not the hour each line was typed. `git log` cannot answer it either: a test and its implementation land in one commit as often as not, and splitting them in two to satisfy a check is the shape of a rule people work around. What is checkable is the artifact: the step in `fleet.yml` fails on a manifest whose `ci.yml` never runs a test |
 | Vendoring all 44 Rust skills instead of 18 | 184 files and 1.98 MB per repository, against 94 files and 763 KiB for the eighteen, as of `v0.2.0` | Rejected. Twenty-six of them have no site in this fleet and the reason for each is listed in [The Rust skill catalogue](#the-rust-skill-catalogue). A skill that cannot fire is a file to re-read on every update |
 | Installing the Rust skills per machine, with `npx skills add --global`, instead of vendoring them | Not adopted | Rejected. It is genuinely one copy, which is what a central catalogue sounds like, but it is invisible to a fresh clone, to a second machine and to review, and nothing can check it. The fleet already carries two per-machine steps and records both as limits; a third that governs how code gets written is worse than 763 KiB of tracked text |
 | A git submodule of `po4yka/rust-skills` instead of vendored copies | Not adopted | Rejected. One pinned SHA rather than 94 paths is a real advantage, and an uninitialised submodule is a silently empty directory: the agent reports nothing and simply has no skills. That is the failure mode this project refuses in a gate, and it is no better in a catalogue |
 | A step in `fleet.yml` asserting that the Rust skills are present | Not added | Rejected. The fleet gate runs the same steps in all 18 and four of them legitimately have no Rust, so the step has no condition it can read. `Cargo.toml` is the only Rust signal a repository can see about itself, and a repository that only plans Rust does not have one yet. The drift check is where it belongs, because it is the one job that sees more than one repository at a time |
-| Asserting that `openspec/config.yaml` is one blob across the fleet | 22 of 22 differ, by design | Rejected. Its `context:` block names one repository's role, its stack and where its tests live. The `rules` and `operations` beneath it ARE identical, and a tree read compares whole blobs and cannot compare a fragment of one. Presence is asserted instead |
 
 ## A cancelled run is a missing verdict
 
@@ -1332,10 +1209,10 @@ The content was not left unaudited, and the distinction is worth keeping. The me
 audited — identical object name, so identical content. What is missing is the record against the
 commit on `main`, not the verdict on what it contains.
 
-There is no clean way to obtain the missing run. `fleet.yml`, `zizmor.yml` and `openspec.yml` carry
+There is no clean way to obtain the missing run. `fleet.yml` and `zizmor.yml` carry
 `push` and `pull_request` and no `workflow_dispatch`, so nothing can re-ask the question without a new
-commit. The next commit to that repository answers it. Adding `workflow_dispatch` to the three shared
-workflows would make this recoverable, and it is not done here: it is a change to three files in
+commit. The next commit to that repository answers it. Adding `workflow_dispatch` to the shared
+workflows would make this recoverable, and it is not done here: it is a change to two files in
 eighteen repositories, and it should be decided on its own rather than folded into the change that
 happened to find the problem.
 
@@ -1615,14 +1492,9 @@ Add these files in the same pull request as the first `Cargo.toml`, and not befo
 
 That `ci.yml` must run the tests. A step in `fleet.yml` fails a repository that has a manifest and a
 `ci.yml` with no test invocation in it, for the same reason the step beside it fails a `Cargo.toml`
-with no `clippy.toml`: every `openspec/config.yaml` in this fleet tells an agent to write the
+with no `clippy.toml`: every `AGENTS.md` in this fleet tells an agent to write the
 failing test first, and a rule with nothing behind it in CI is a rule that decays. The step reads
 for an invocation and not for a passing or a useful test — the pull request is where those are read.
-
-Nothing about OpenSpec arrives with the first code. `openspec/`, `openspec/config.yaml` and
-`.github/workflows/openspec.yml` are already in all twenty-two repositories, because planning is what
-a repository with no code has most of. What the first code commit adds to `openspec/config.yaml` is
-one line in its `context:` naming where the tests now live.
 
 `advisories.yml` is not optional and is not a matter of taste: the drift check asserts that every
 repository holding a `Cargo.toml` has it and that the file is identical in all of them.
@@ -1646,8 +1518,8 @@ timestamp.
 Add the repository's new check names to the `required_status_checks` rule in its ruleset, and only
 after a run has published them. A required check that no workflow produces gives a ruleset you must
 bypass in order to work at all. For a Rust repository the names are `gate` and `deny` from
-`ci.yml`, alongside the `fleet / invariants`, `zizmor / audit` and `openspec / specs` that every
-repository already requires. Every job of `ci.yml` belongs in the list, because Dependabot's
+`ci.yml`, alongside the `fleet / invariants` and `zizmor / audit` that every repository already
+requires. Every job of `ci.yml` belongs in the list, because Dependabot's
 auto-merge waits only for required checks. Do NOT add `advisories`: it has no `push` or
 `pull_request` trigger, so requiring it would block every merge and never be satisfied.
 

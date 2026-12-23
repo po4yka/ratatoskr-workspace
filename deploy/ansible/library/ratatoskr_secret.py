@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# The secret is generated on the host and never leaves it (openspec host-provisioning): this module
+# The secret is generated on the host and never leaves it (docs/specs/host-provisioning.md): this module
 # writes the file when it is absent, keeps it when it is present, and returns nothing about its
 # content. Only the ownership and the mode are corrected on a later run.
 

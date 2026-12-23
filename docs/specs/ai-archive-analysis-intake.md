@@ -1,0 +1,52 @@
+# AI-archive facts and conversation analysis
+
+What ChatGPT and Claude publish about a normalized archive, and how Knowledge turns a conversation into an
+analysis and a search result. Raw archive bytes never cross this boundary. Deletion and replay are in
+[ai-archive-event-lifecycle.md](ai-archive-event-lifecycle.md).
+
+## The facts
+
+`ratatoskr-ai-archive-contracts` defines seven facts:
+
+| Subject | Added or imported | Updated |
+|---|---|---|
+| Archive | `ai_archive.archive.imported.v1` | none |
+| Project | `ai_archive.project.added.v1` | `ai_archive.project.updated.v1` |
+| Conversation | `ai_archive.conversation.added.v1` | `ai_archive.conversation.updated.v1` |
+| Artifact | `ai_archive.artifact.added.v1` | `ai_archive.artifact.updated.v1` |
+
+- Each subject fact carries its complete normalized subject and the immutable provenance of its import: the
+  owner, the archive id, the digest of the raw export, and the parser name and version.
+- A consumer can admit one fact alone. Knowledge records the tenant, the archive, the subject, the export
+  digest, the parser and the receipt of an updated Artifact even when it missed every earlier fact of that
+  archive, and it does not fetch the raw export.
+- No fact carries raw export bytes or credentials.
+
+Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`.
+
+## Analysis of a conversation
+
+- Knowledge admits a valid conversation fact into its durable analysis inbox, analyses it and adds it to search.
+- It then emits `knowledge.ai_archive_analysis.completed.v1` for exactly the owner, the archive, the conversation
+  id and the normalized-content digest that it accepted.
+- Knowledge also analyses project facts, without a completion event. It keeps archive-import and Artifact facts
+  only as receipts.
+- An archive producer links a completion only to a revision that it published with those same four values. It
+  stores no identifier that Knowledge derived.
+- Planned: the delivery of the completion to a producer. Claude holds the linking code, but no durable of the bus
+  carries the event to it, and ChatGPT has no linking code.
+
+Tests: `ratatoskr-knowledge/services/knowledge/tests/ingest_bus/lifecycle.rs`,
+`ratatoskr-claude/crates/claude-archive/tests/events.rs`.
+
+## Tombstones
+
+- `ai_archive.subject.tombstoned.v1` is a typed fact that carries the owner, the archive id, the kind and id of the
+  subject, the reason, an immutable reference to the deletion evidence, and the time of the observation.
+- When Knowledge accepts one, it removes the derived analysis, embeddings and search data of an affected
+  conversation. An older delivery of that conversation cannot recreate them.
+- The removal never deletes raw evidence that a producer owns, and never implies a deletion wider than the reason.
+- The absence of a subject from a later personal or organization export is not a deletion. A producer emits no
+  tombstone for it, and Knowledge keeps the derived data.
+
+Tests: `ratatoskr-knowledge/services/knowledge/tests/ingest_bus/tombstone.rs`.

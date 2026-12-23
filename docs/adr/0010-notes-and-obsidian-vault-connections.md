@@ -2,8 +2,8 @@
 
 > Status: Proposed  
 > Date: 2026-10-13  
-> Changes: `openspec/changes/add-notes-vault-connections` (OBS-023),
-> `openspec/changes/add-notes-write-back` (OBS-024)  
+> Changes: [`add-notes-vault-connections`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-notes-vault-connections) (OBS-023),
+> [`add-notes-write-back`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-notes-write-back) (OBS-024)  
 > Target architecture: [`docs/NOTES_AND_SITES.md`](../NOTES_AND_SITES.md)
 
 ## Context
@@ -149,7 +149,7 @@ support replies in the investigation of 2026-10-13. The owner removed those repl
 acceptance on 2026-10-21 and closed OBS-023. No support confirmation or physical iOS run is
 claimed. One retained question is whether note text may go to the LLM provider that Knowledge
 uses. The evidence and a draft email are in
-`openspec/changes/add-notes-vault-connections/spike/3.4-obsidian-terms.md`.
+[`3.4-obsidian-terms.md`](https://github.com/po4yka/ratatoskr-workspace/blob/238d0f1/openspec/changes/add-notes-vault-connections/spike/3.4-obsidian-terms.md).
 
 The Sync plan limits apply to the host as to any device. Sync Standard allows one vault, 5 MB per
 file and 1 GB of storage, and stored versions count toward that storage. Frequent automated writes

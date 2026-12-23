@@ -50,8 +50,8 @@ fn raises_every_workspace_reference_and_nothing_else() {
     )));
     assert_eq!(
         changes.len(),
-        6,
-        "five wrappers and one ci.yml call: {changes:?}"
+        5,
+        "four wrappers and one ci.yml call: {changes:?}"
     );
 }
 

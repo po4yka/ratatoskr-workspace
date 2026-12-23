@@ -1,13 +1,12 @@
 # Twenty-two copies of a handful of files, and nothing that notices when they stop being copies.
 #
-# `fleet.yml`, `zizmor.yml`, `openspec.yml`, `.githooks/pre-commit`, `CLAUDE.md`, the three guard files
-# that make each assistant refuse an irreversible command, and the skill files
-# `openspec init` generates for Claude Code, Codex and OpenCode are byte-identical in every repository. The eighteen vendored Rust skills
-# are byte-identical in the sixteen whose stack is Rust, and `dependabot.yml` has exactly two forms
-# — one for a repository that has Rust in it and one for a
-# repository that does not yet have any code. They are identical because they were copied there, not
-# because anything keeps them that way. The next fix will be made in whichever repository its author
-# happened to be working in, and the other twenty-one will keep the defect silently.
+# `fleet.yml`, `zizmor.yml`, `.githooks/pre-commit`, `CLAUDE.md` and the three guard files that make
+# each assistant refuse an irreversible command are byte-identical in every repository. The eighteen
+# vendored Rust skills are byte-identical in the sixteen whose stack is Rust, and `dependabot.yml`
+# has exactly two forms — one for a repository that has Rust in it and one for a repository that does
+# not yet have any code. They are identical because they were copied there, not because anything keeps
+# them that way. The next fix will be made in whichever repository its author happened to be working
+# in, and the other twenty-one will keep the defect silently.
 #
 # `fleet.yml` cannot check this. It runs inside one repository and can only see that repository, so
 # it can assert a file EXISTS and never that it is the same file as elsewhere. This is the one job
@@ -101,7 +100,6 @@ jobs:
                         or .path == ".codex/rules/git-safety.rules"
                         or .path == "opencode.json"
                         or .path == ".github/dependabot.yml"
-                        or .path == "openspec/config.yaml"
                         or .path == "skills-lock.json"
                         or (.path | startswith(".github/workflows/"))
                         or (.path | startswith(".claude/skills/"))
@@ -122,7 +120,7 @@ jobs:
             printf '%s\t%s\n' "$r" "$digest" >> locks.tsv
           done
 
-          # Every repository calls the reusable workflows at a pinned commit: the five wrappers, and
+          # Every repository calls the reusable workflows at a pinned commit: the four wrappers, and
           # `ci.yml` callers of `reusable-release-artifact.yml`. Read every workflow file of every
           # repository from `main` (its blob name is already in trees.tsv) and list each reference
           # as repository, file, reusable path, pinned SHA. Then read, once per distinct pin, the
@@ -167,19 +165,19 @@ jobs:
 
           WS = "ratatoskr-workspace"
           WRAPPERS = {f".github/workflows/{name}.yml" for name in
-                      ("fleet", "zizmor", "openspec", "advisories", "dependabot-automerge")}
+                      ("fleet", "zizmor", "advisories", "dependabot-automerge")}
           rows = [l.split("\t") for l in pathlib.Path("trees.tsv").read_text().splitlines()]
           main = {path: sha for repository, path, _mode, sha in rows if repository == WS}
           refs = [l.split("\t") for l in pathlib.Path("refs.tsv").read_text().splitlines()]
           pins = {(path, sha): blob for path, sha, blob in
                   (l.split("\t") for l in pathlib.Path("pins.tsv").read_text().splitlines())}
 
-          # The workspace's own wrappers must call all five shared checks.
+          # The workspace's own wrappers must call all four shared checks.
           called = {path for repository, file, path, _sha in refs
                     if repository == WS and file in WRAPPERS}
-          if len(called) < 5:
+          if len(called) < 4:
               print(f"only {len(called)} reusable workflows are pinned by the workspace's wrappers, "
-                    f"expected 5: fleet, zizmor, openspec, advisories, automerge")
+                    f"expected 4: fleet, zizmor, advisories, automerge")
 
           # Compared by the called file's blob, so a workspace commit that does not touch the
           # checks needs no re-pin, and two repositories pinning different commits of the same
@@ -253,28 +251,12 @@ jobs:
           # Identical everywhere, with no exceptions.
           one_of([".github/workflows/fleet.yml",
                   ".github/workflows/zizmor.yml",
-                  ".github/workflows/openspec.yml",
                   ".github/workflows/dependabot-automerge.yml",
                   ".githooks/pre-commit",
                   ".claude/settings.json",
                   ".codex/rules/git-safety.rules",
                   "opencode.json",
                   "CLAUDE.md"], repos, "the fleet")
-
-          # `openspec init` and `openspec update` generate the skill files that put
-          # /openspec-propose in front of an agent. A partial update is a new class of drift and a quiet
-          # one: run the upgrade in the repository you happened to be in, forget the other twenty-one,
-          # and every gate stays green while two versions of the workflow are in use. The SET of
-          # paths is compared as well as each blob, because a release that adds an eighth skill
-          # arrives as a missing path rather than as a changed one.
-          generated = (".claude/skills/openspec", ".agents/skills/openspec",
-                       ".agents/skills/.openspec-target")
-          gen_paths = sorted({p for (_r, p) in tree if p.startswith(generated)})
-          if len(gen_paths) < 20:
-              problems.append(f"only {len(gen_paths)} openspec-generated paths across the fleet, "
-                              f"expected at least 20 — seven skills as twelve files, seven "
-                              f"symlinks and .agents/skills/.openspec-target")
-          one_of(gen_paths, repos, "the fleet, generated by openspec")
 
           # The Rust catalogue, vendored from po4yka/rust-skills into `.agents/skills/` with
           # `.claude/skills/` symlinked to it. It belongs to the repositories whose stack is Rust,
@@ -312,13 +294,6 @@ jobs:
           one_of(vendored, rustskills, "the repositories whose stack is Rust")
           one_of(["skills-lock.json"], rustskills, "the repositories whose stack is Rust")
           present([".agents/skills/rust-tdd/SKILL.md"], rust, "the repositories with Rust")
-
-          # `openspec/config.yaml` is checked for presence and deliberately NOT for sameness, the
-          # same distinction ci.yml gets below. Its `context:` block names this repository's role,
-          # its stack and where its tests live, so it is legitimately different in each of the
-          # twenty-two. The rules and the operation guidance under it are the identical part, and a
-          # tree read compares whole blobs and cannot compare a fragment of one.
-          present(["openspec/config.yaml"], repos, "the fleet")
 
           # `dependabot.yml` legitimately has two forms. Each form must still be one form.
           one_of([".github/dependabot.yml"], docs, "the repositories without code")

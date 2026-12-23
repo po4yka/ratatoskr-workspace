@@ -1,3 +1,0 @@
-# Sibling
-
-[[Markdown Links]]

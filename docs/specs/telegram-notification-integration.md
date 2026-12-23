@@ -1,0 +1,45 @@
+# Telegram notifications
+
+How a notification that a service raises becomes a Telegram message. Producers raise a fact; only
+`ratatoskr-telegram` decides about the delivery.
+
+## Route
+
+- A producer publishes `platform.notification.raised.v1` on `evt.platform.notification.raised.v1`. It never sends a
+  Telegram command and never calls the Bot API.
+- Telegram decides whether, when and to which verified chat the fact goes. An enabled preference of a linked
+  user gives one authorized outbound message for each eligible configured chat.
+- For a class that the user disabled, Telegram records a suppression and sends no Bot API request.
+
+## Topology
+
+- Platform creates and checks the pull consumer `ratatoskr_telegram_notifications` on `ratatoskr_events`. Its
+  filter is exactly `evt.platform.notification.raised.v1`. Start Platform first.
+- The NATS identity of Telegram can inspect, fetch from and acknowledge only that durable. It cannot create or
+  replace a consumer, choose another filter or publish a domain message.
+- While the durable is absent or has another configuration, Telegram is not ready. With a matching durable it
+  resumes at its cursor.
+
+## No duplicate message
+
+- The delivery key is the notification id, the recipient and the target chat. The id of the bus event is not
+  part of it.
+- A redelivery, or the same notification in a second envelope, creates no second message for the same chat. Both
+  transport deliveries are acknowledged.
+
+Tests: `services/dispatcher/tests/notifications.rs` in `ratatoskr-telegram`.
+
+## Composed profile
+
+- `integration/run-telegram-notification.sh` is the TG-010 profile. Identities, updates, credentials, Bot API
+  answers, notifications and operation events are synthetic. It uses no production credential, real chat or
+  private content.
+- It proves the article path from an admitted update, through Platform operation progress, to the final Telegram
+  message. It also proves one enabled delivery and one suppression.
+- Teardown removes only the containers, ports, databases, streams and volumes of its own task namespace.
+- The evidence record names the exact source revisions and the executed checks. It separates structural systemd
+  validation, the local composed run, hosted CI and live deployment.
+- A green profile is not proof of webhook registration, real-chat delivery or operation on the live host. The
+  record names those as not performed.
+
+Tests: `integration/tests/telegram_notification_profile_test.sh`.

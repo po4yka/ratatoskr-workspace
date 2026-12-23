@@ -39,11 +39,10 @@ drift, graph, and MCP commands remain planned and must not be documented as exec
 ```
 
 It copies, from the committed tree of `--from` (default: this workspace), the files `drift.yml`
-requires to be identical across the fleet: `fleet.yml`, `zizmor.yml`, `openspec.yml`,
-`dependabot-automerge.yml`, `.githooks/pre-commit`, `.gitattributes`, `.editorconfig`, `LICENSE`,
+requires to be identical across the fleet: `fleet.yml`, `zizmor.yml`,
+`dependabot-automerge.yml`, `.githooks/pre-commit`, `.gitattributes`, `.editorconfig`, `LICENSE` and
 the three assistant guard files (`.claude/settings.json`, `.codex/rules/git-safety.rules`,
-`opencode.json`) and every file `openspec init` generates. A target with a root `Cargo.toml` is the Rust class and
-also gets `.github/dependabot.yml`, `skills-lock.json`, `advisories.yml` and the vendored Rust skills
+`opencode.json`). A target with a root `Cargo.toml` is the Rust class and also gets `.github/dependabot.yml`, `skills-lock.json`, `advisories.yml` and the vendored Rust skills
 with their `.claude/skills/` symlinks; any other target gets `.github/dependabot.yml` only. Bytes,
 the executable bit and symlinks are kept exactly, and uncommitted content in the source is never
 copied.
@@ -58,7 +57,7 @@ copied.
   `docs/AGENT_HARNESS.md` describes.
 - Files the source lacks are reported, and so are the required files the target still has to write
   itself: `.gitignore`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, `SECURITY.md`,
-  `openspec/config.yaml`, the five `docs/` files `fleet.yml` requires, and for Rust `clippy.toml`
+  the five `docs/` files `fleet.yml` requires, and for Rust `clippy.toml`
   and `.github/workflows/ci.yml`.
 - Relative paths resolve against the workspace root, as for `ws lock generate --output`. The
   command never commits, and never touches `repos/`.
@@ -70,7 +69,7 @@ copied.
 ```
 
 Every fleet repository calls the workspace's reusable workflows at a pinned commit, in its wrappers
-(`fleet.yml`, `zizmor.yml`, `openspec.yml`, `advisories.yml`, `dependabot-automerge.yml`) and in the
+(`fleet.yml`, `zizmor.yml`, `advisories.yml`, `dependabot-automerge.yml`) and in the
 `ci.yml` callers of `reusable-release-artifact.yml`. A change to a `reusable-*.yml` reaches a
 repository only when that pin is raised, and `drift.yml` fails until every pin is raised. The
 command rewrites the 40 SHA bytes of each such reference in the given checkouts and changes nothing
@@ -116,8 +115,6 @@ adds the container and end-to-end jobs that a workstation does not need for most
 ./ws manifest check
 ./ws lock check
 ./ws doctor
-openspec validate --all --strict --json | jq -e '[.items[].issues[] | select(.level != "INFO" and (.message | contains("very long") | not))] == []'
-openspec validate --archived
 ```
 
 On the shared development Mac, put `build-gate --` before each Cargo command, so that builds of
@@ -133,24 +130,6 @@ without `eslint.config.js`, so a first code commit cannot land without the file 
 limits.
 
 Every repository carries `.githooks/pre-commit`. It is inert until a clone runs `git config core.hooksPath .githooks`, and `git commit --no-verify` skips it. Run the command in each clone you work in, and treat the hook as a convenience rather than a control: the gate is CI and the branch ruleset.
-
-## What a clone needs before you plan a change
-
-A change is planned with OpenSpec, which is a CLI a clone installs for itself. Use the version
-`.github/workflows/openspec.yml` pins, so your terminal and the gate answer the same:
-
-```bash
-npm install --global @fission-ai/openspec@2.4.2
-```
-
-This repository is the store. Registering it is per-machine state that no repository can turn on
-for you — the same kind of step as `git config core.hooksPath .githooks` above:
-
-```bash
-openspec store register . --id ratatoskr-workspace
-```
-
-`openspec doctor` reports whether both are in place.
 
 ## The Rust skills in this repository
 

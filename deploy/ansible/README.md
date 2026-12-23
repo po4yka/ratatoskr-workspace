@@ -5,8 +5,8 @@ deployment. A second run changes nothing. It does what the deploy guides of `rat
 `ratatoskr-extractor` and `ratatoskr-telegram` describe, and it keeps their order. The order matters:
 `01-database-and-roles.sql` runs first, then Edge starts and becomes ready (Edge applies
 `schema.sql`), then `02-grants.sql` runs, and each other service's `role.sql` runs before that
-service first starts. The decision is ADR-0009, and the behaviour is the openspec capabilities
-`host-provisioning` and `release-artifacts`.
+service first starts. The decision is ADR-0009, and the behaviour is in
+`docs/specs/host-provisioning.md` and `docs/specs/release-artifacts.md`.
 
 > **The host is frozen.** While `docs/DEPLOYMENT_TARGET.md` says so, the playbook refuses the real
 > host before its first change. Only the Molecule stand-in below is exempt. The owner lifts the

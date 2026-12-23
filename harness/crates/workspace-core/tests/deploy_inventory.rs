@@ -1,4 +1,4 @@
-//! The provisioning inventory and the pinned repositories agree (openspec `host-provisioning`).
+//! The provisioning inventory and the pinned repositories agree (`docs/specs/host-provisioning.md`).
 //!
 //! `deploy/ansible/group_vars/all/services.json` enrolls each systemd unit the playbook installs,
 //! and lists each database role it provisions. This test holds it to the pinned children:

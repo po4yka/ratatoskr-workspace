@@ -9,19 +9,17 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(1);
 
 pub(crate) const PREFIX: &str = "po4yka/ratatoskr-workspace/.github/workflows/";
-pub(crate) const REUSABLE: [&str; 6] = [
+pub(crate) const REUSABLE: [&str; 5] = [
     "fleet",
     "zizmor",
-    "openspec",
     "advisories",
     "dependabot-automerge",
     "release-artifact",
 ];
 /// The wrappers every repository carries, and the reusable workflow each one calls.
-pub(crate) const WRAPPERS: [(&str, &str); 5] = [
+pub(crate) const WRAPPERS: [(&str, &str); 4] = [
     ("fleet.yml", "fleet"),
     ("zizmor.yml", "zizmor"),
-    ("openspec.yml", "openspec"),
     ("dependabot-automerge.yml", "dependabot-automerge"),
     ("advisories.yml", "advisories"),
 ];

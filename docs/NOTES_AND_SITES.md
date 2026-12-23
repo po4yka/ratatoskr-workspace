@@ -22,7 +22,7 @@ is tracked by SITE-025, SITE-026 and SITE-027. The composed scenario in
 `integration/run-site-owner-editing.sh` checks the write path with fake device and Sync peers, and
 checks site owner editing with the real services. Its completed results, not this architecture text,
 are the integration evidence. The host remains frozen; implementation does not mean deployment.
-The OpenSpec changes above hold the task and acceptance records. OBS-023 and OBS-024 are
+The changesets hold the acceptance records, and `docs/specs/` describes the behaviour. OBS-023 and OBS-024 are
 complete under the owner criteria of 2026-10-21; real Sync/MFA, physical iOS and written support
 replies are not completion gates.
 
@@ -58,7 +58,7 @@ the target host before a design depends on them.
   is on), `delete`, `links`, `backlinks`, `properties`, `property:set`, `search`, `sync:history` and
   more. Several commands accept `format=json`.
 
-Spike results so far (2026-10-13; evidence in `openspec/changes/add-notes-vault-connections/spike/`):
+Spike results so far (2026-10-13; evidence in the [spike files](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-notes-vault-connections/spike)):
 
 - `obsidian-headless` 0.0.14 is `UNLICENSED` (proprietary). It reads the account password and the
   end-to-end password from standard input, and `ob sync` never needs them again. It keeps its token
@@ -440,8 +440,7 @@ verifies it on the controller and uploads it through Edge.
 ## 8. Order of the changes
 
 SITE-025 is implemented in the child repositories. Its fleet entries, service enrollment and
-privacy scenario exist in the workspace. This implementation status does not archive the change;
-the verified pins are recorded in the changesets, and workspace CI is checked per published commit.
+privacy scenario exist in the workspace. The verified pins are recorded in the changesets, and workspace CI is checked per published commit.
 
 ```
  OBS-023 add-notes-vault-connections      read path, spike first
@@ -451,28 +450,8 @@ the verified pins are recorded in the changesets, and workspace CI is checked pe
                       └─► SITE-027 add-site-owner-editing-and-live
 ```
 
-**Archive order is strict:** `xr-021-fleet-round-5`, then OBS-023, OBS-024, SITE-025, SITE-026,
-SITE-027. XR-021 is an earlier change that is still active. It rewrites the durable table of
-`fleet-bus-topology`, so it must be archived before OBS-023. Several changes modify the same shared
-specs (`fleet-bus-topology`, `workspace-fleet-membership`, `postgres-provisioning`,
-`site-route-classes` and `notes-device-channels`). Each change writes its delta against the text
-that the changes before it leave after archive. A full-text MODIFIED block replaces the whole
-requirement, and `openspec validate` does not detect a lost table row, so a delta that skips this
-rule loses the rows of an earlier change without an error.
-
-**DPL-022 comes first for the deploy tasks.** The tasks in OBS-023, SITE-025 and SITE-026 that use
-the Ansible tree, Molecule, the freeze guard, `services.json` or `deploy_inventory.rs` wait until
-`add-deployment-automation` (DPL-022) is merged and archived. Their changesets name that
-dependency. Each such delta file names the change that must be archived first. Until that
-archive happens, `openspec validate` reports for a later change that "archive would refuse" its
-delta. That message is expected.
-
-Implementation can overlap where the code allows it. For example, the sites service can start
-against the read path of OBS-023 before OBS-024 is archived. The archive order does not change.
-
-If the OBS-023 spike shows that the `sync` channel cannot run, the change is revised with
-`openspec update` before any later group starts. The sync groups then move to a new change, so that
-no task stays unticked and blocks the archive.
+DPL-022 (`add-deployment-automation`), which the deploy steps of OBS-023, SITE-025 and SITE-026 need, is
+complete.
 
 ## 9. Rules that these changes touch
 

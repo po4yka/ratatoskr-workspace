@@ -4,7 +4,7 @@
 > Date: 2026-10-15  
 > Decided by: the workspace coordinator, under the repository owner's instruction to complete the
 > work  
-> Changes: `openspec/changes/add-site-publications` (SITE-025), task 3.7  
+> Changes: [`add-site-publications`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-publications) (SITE-025), task 3.7  
 > Related: [ADR-0011](0011-independent-sites-on-the-single-host.md)
 
 ## Context

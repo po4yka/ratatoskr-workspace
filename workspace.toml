@@ -11,7 +11,7 @@ security = "private-user-data"
 commands = ["lint", "test", "build"]
 contracts = ["platform.public-api", "social.capture"]
 profiles = ["clients", "social"]
-digest_inputs = ["openspec/config.yaml", "package-lock.json"]
+digest_inputs = ["package-lock.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "capture and operation wire contracts" },
   { repository = "platform", kind = "api", purpose = "authenticated capture API" },
@@ -28,7 +28,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["channel_digest.subscription_set_requested", "channel_digest.run_requested", "channel_digest.schedule_occurrence_requested", "knowledge.channel_digest_recap_requested", "knowledge.channel_digest_recap_completed", "knowledge.channel_digest_recap_failed", "platform.operation_reported"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "channel digest command and recap contracts" },
   { repository = "platform", kind = "event", purpose = "channel digest commands and operation reports" },
@@ -47,7 +47,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["ai_archive.archive", "ai_archive.events"]
 profiles = ["ai-archive"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "AI archive wire contracts" },
   { repository = "platform", kind = "event", purpose = "durable archive event transport" },
@@ -64,7 +64,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["ai_archive.archive", "ai_archive.events"]
 profiles = ["ai-archive"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "AI archive wire contracts" },
   { repository = "platform", kind = "event", purpose = "durable archive event transport" },
@@ -95,7 +95,7 @@ security = "private-user-data"
 commands = ["lint", "test", "build"]
 contracts = ["portable-export", "platform.public-api"]
 profiles = ["clients", "export"]
-digest_inputs = ["Package.swift", "openspec/config.yaml"]
+digest_inputs = ["Package.swift"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "portable export contracts" },
   { repository = "platform", kind = "api", purpose = "export orchestration API" },
@@ -112,7 +112,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["document", "content.document.extracted.v1"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "Document IR and event envelope" },
   { repository = "platform", kind = "event", purpose = "document command and event transport" },
@@ -129,7 +129,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["github.catalog", "github.actions"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "GitHub catalogue and action contracts" },
   { repository = "platform", kind = "event", purpose = "durable catalogue event transport" },
@@ -146,7 +146,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["social.source", "social.lifecycle"]
 profiles = ["social"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "social source and lifecycle events" },
   { repository = "platform", kind = "event", purpose = "durable social event transport" },
@@ -163,7 +163,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["knowledge.analysis", "knowledge.search", "document"]
 profiles = ["core", "social", "ai-archive"]
-digest_inputs = ["openspec/config.yaml", "schemas/article-analysis.v1.schema.json"]
+digest_inputs = ["schemas/article-analysis.v1.schema.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "analysis and source contracts" },
   { repository = "extractor", kind = "document", purpose = "normalized Document IR source stream" },
@@ -183,7 +183,7 @@ security = "private-user-data"
 commands = ["check", "test", "build"]
 contracts = ["platform.public-api", "github.actions"]
 profiles = ["clients"]
-digest_inputs = ["contracts/github/ratatoskr-contracts.lock.json", "contracts/platform-openapi.lock.json", "openspec/config.yaml"]
+digest_inputs = ["contracts/github/ratatoskr-contracts.lock.json", "contracts/platform-openapi.lock.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "mobile wire and GitHub action contracts" },
   { repository = "github", kind = "api", purpose = "repository catalogue actions" },
@@ -201,7 +201,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test", "serve"]
 contracts = ["notes.vault_connected", "notes.vault_disconnected", "notes.file_changed"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml", "schema.sql"]
+digest_inputs = ["Cargo.lock", "schema.sql"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "notes vault and file change event contracts" },
   { repository = "platform", kind = "api", purpose = "Edge proxies the owner's connection routes" },
@@ -218,7 +218,7 @@ security = "private-user-data"
 commands = ["lint", "test", "build"]
 contracts = ["platform.public-api"]
 profiles = ["clients"]
-digest_inputs = ["openapi/openapi.lock.json", "openspec/config.yaml", "package-lock.json"]
+digest_inputs = ["openapi/openapi.lock.json", "package-lock.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "wire contract vocabulary" },
   { repository = "platform", kind = "api", purpose = "device pairing and the notes connection routes through Edge" },
@@ -235,7 +235,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test", "serve"]
 contracts = ["platform.public-api", "event-envelope", "operations"]
 profiles = ["core", "social", "ai-archive", "clients", "export"]
-digest_inputs = ["openapi/openapi.json", "openspec/config.yaml"]
+digest_inputs = ["openapi/openapi.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "canonical public API and event contracts" },
 ]
@@ -251,7 +251,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test", "serve"]
 contracts = ["sites.release_build_requested", "sites.release_published", "platform.site_approval_changed", "sites.site_manifest", "sites.release", "sites.page", "notes.file_changed", "notes.vault_disconnected"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml", "schema.sql"]
+digest_inputs = ["Cargo.lock", "schema.sql"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "site manifest, release, page and site message contracts" },
   { repository = "notes", kind = "event", purpose = "note file changes and vault disconnections that select release content" },
@@ -270,7 +270,7 @@ security = "private-user-data"
 commands = ["lint", "test", "build"]
 contracts = ["sites.site_manifest", "sites.release", "sites.page"]
 profiles = ["clients"]
-digest_inputs = ["contracts/contracts.lock.json", "openspec/config.yaml", "package-lock.json"]
+digest_inputs = ["contracts/contracts.lock.json", "package-lock.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "the generated site manifest, release and page types and their fixtures" },
 ]
@@ -286,7 +286,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["notification", "platform.public-api"]
 profiles = ["core"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "notification and operation contracts" },
   { repository = "platform", kind = "api", purpose = "notification dispatch and operation API" },
@@ -303,7 +303,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["social.source", "social.lifecycle"]
 profiles = ["social"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "social source and lifecycle events" },
   { repository = "platform", kind = "event", purpose = "durable social event transport" },
@@ -320,7 +320,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test", "serve"]
 contracts = ["backup", "blob-transfer", "platform.public-api"]
 profiles = ["core", "export"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "backup and blob transfer contracts" },
   { repository = "github", kind = "event", purpose = "desired backup policy command lane and policy acknowledgement" },
@@ -338,7 +338,7 @@ security = "private-user-data"
 commands = ["lint", "test", "build"]
 contracts = ["platform.public-api"]
 profiles = ["clients"]
-digest_inputs = ["openapi/openapi.lock.json", "openspec/config.yaml", "package-lock.json"]
+digest_inputs = ["openapi/openapi.lock.json", "package-lock.json"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "wire contract vocabulary" },
   { repository = "platform", kind = "api", purpose = "authenticated public API" },
@@ -355,7 +355,7 @@ security = "private-user-data"
 commands = ["fmt", "lint", "test"]
 contracts = ["social.source", "social.lifecycle"]
 profiles = ["social"]
-digest_inputs = ["Cargo.lock", "openspec/config.yaml"]
+digest_inputs = ["Cargo.lock"]
 dependencies = [
   { repository = "contracts", kind = "contract", purpose = "social source and lifecycle events" },
   { repository = "platform", kind = "event", purpose = "durable social event transport" },

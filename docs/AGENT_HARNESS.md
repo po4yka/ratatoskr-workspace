@@ -13,8 +13,9 @@ a guard file or a skill, or before you add a hook.
 |---|---|---|
 | Instructions | `AGENTS.md`, and `CLAUDE.md`, which imports it | What an assistant cannot learn from the code: ownership, invariants, decisions, traps, exact commands, completion criteria |
 | Detailed rules | `docs/ENGINEERING_RULES.md` and the other documents that `AGENTS.md` links to | Rules for one subsystem, read when a task touches it |
-| Procedures | `.agents/skills/`, `.claude/skills/`, `.opencode/skills/` | A workflow or a reference sheet, opened when its description matches |
-| Plans | `openspec/` | The behaviour that is true today, and the changes in motion |
+| Procedures | `.agents/skills/`, linked from `.claude/skills/` | A workflow or a reference sheet, opened when its description matches |
+| Specs | `docs/specs/` | How the system behaves today, in plain prose |
+| Plans | `docs/plans/` | The work in motion, one page each, deleted when the work is done |
 | Guards | `.claude/settings.json`, `.codex/rules/git-safety.rules`, `opencode.json` | A refusal of commands that destroy work Git cannot restore |
 | Gates | `DEVELOPMENT.md`, `.github/workflows/`, the branch ruleset | Everything a tool can decide. `QUALITY_GATES.md` describes them |
 
@@ -41,7 +42,13 @@ document.
 The sections `Working agreements`, `Development status` and `How a change starts` have the same text in
 every product repository, and `Rust skills` has the same text in each one whose stack is Rust, because
 Codex and OpenCode do not follow an import. Change one of them in all repositories in one rollout. The
-workspace differs in two paragraphs: it is the OpenSpec store, and it vendors the HTML skills.
+workspace differs in two paragraphs: it holds the
+specs that several repositories share, and it vendors the HTML skills.
+
+Do not add a second planning flow, a second copy of a skill for another assistant, or a skill whose
+advice `AGENTS.md` or a linter already gives. Claude Code reads `.claude/skills/`, Codex reads
+`.agents/skills/`, and OpenCode reads both, so one copy and one link serve all three. No repository
+configures an MCP server today.
 
 ## Verification, delegation and autonomy
 
@@ -58,7 +65,7 @@ workspace differs in two paragraphs: it is the OpenSpec store, and it vendors th
   provider account needs an explicit request, and the approval covers only that action.
 
 For a task that runs longer than one session, keep the state in files and not in the conversation: the
-OpenSpec task list, the changeset, and small commits. A new session starts from those.
+plan in `docs/plans/`, the changeset, and small commits. A new session starts from those.
 
 ## The guard files
 

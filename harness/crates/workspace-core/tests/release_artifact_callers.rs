@@ -1,5 +1,5 @@
 //! Every pinned repository that ships a systemd unit publishes its artifact through the one
-//! reusable workflow (openspec `release-artifacts`): exactly one job calls
+//! reusable workflow (`docs/specs/release-artifacts.md`): exactly one job calls
 //! `po4yka/ratatoskr-workspace/.github/workflows/reusable-release-artifact.yml@<40-hex SHA>`.
 //!
 //! A repository that copies the steps instead, calls the workflow twice, or follows a moving ref

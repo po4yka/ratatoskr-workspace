@@ -52,8 +52,8 @@ jobs:
       publish: false
 
   # The single-host playbook, converged on a disposable Debian 12 arm64 stand-in with systemd and
-  # its own Docker daemon, run a second time with zero changes, then verified (openspec
-  # host-provisioning). It installs the published, attested artifacts of the pinned commits, so it
+  # its own Docker daemon, run a second time with zero changes, then verified
+  # (docs/specs/host-provisioning.md). It installs the published, attested artifacts of the pinned commits, so it
   # needs `oras` and `gh` and reads ghcr.io with the job's own token; it touches no real host.
   molecule:
     runs-on: ubuntu-24.04-arm

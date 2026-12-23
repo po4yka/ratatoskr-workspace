@@ -12,7 +12,7 @@ This repository has no runtime PostgreSQL schema.
 - `workspace.lock`: generated format-v1 data containing normalized manifest and `.gitmodules`
   SHA-256, exact gitlink commits, remotes, default branches, and declared file/tree digests.
 - `changesets/*.yaml`: logical change lifecycle, repository roles, rollout, rollback, and linked PRs.
-- `agent-kit/`: neutral policies, roles, skills, and hooks.
+- `agent-kit/` (planned, not in the tree): neutral policies, roles, skills, and hooks.
 
 ## Ephemeral state
 

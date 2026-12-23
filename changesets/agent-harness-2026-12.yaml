@@ -1,5 +1,5 @@
 id: agent-harness-2026-12
-state: implementing
+state: complete
 goal: Give every repository a short AGENTS.md with one structure, the same guard files for Claude Code, Codex and OpenCode, and documents that match the tree; pin the twenty-one child repositories at those commits.
 non_goals:
   - Code, dependency, schema or contract changes in a product repository.

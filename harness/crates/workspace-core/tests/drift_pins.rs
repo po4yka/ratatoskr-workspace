@@ -25,10 +25,9 @@ const CURRENT: &str = "cccccccccccccccccccccccccccccccccccccccc";
 const OLDER_SAME: &str = "dddddddddddddddddddddddddddddddddddddddd";
 const STALE: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const UNREADABLE: &str = "ffffffffffffffffffffffffffffffffffffffff";
-const WRAPPERS: [(&str, &str); 5] = [
+const WRAPPERS: [(&str, &str); 4] = [
     ("fleet.yml", "fleet"),
     ("zizmor.yml", "zizmor"),
-    ("openspec.yml", "openspec"),
     ("advisories.yml", "advisories"),
     ("dependabot-automerge.yml", "dependabot-automerge"),
 ];
@@ -69,7 +68,7 @@ fn pin_script() -> String {
         .join("\n")
 }
 
-/// A fleet of reference rows: the workspace's five wrappers, plus `extra` rows.
+/// A fleet of reference rows: the workspace's four wrappers, plus `extra` rows.
 struct Inputs {
     refs: Vec<[String; 4]>,
 }
@@ -306,12 +305,12 @@ fn a_pin_that_is_not_a_full_sha_is_reported() {
 }
 
 #[test]
-fn fewer_than_five_workspace_wrapper_pins_fail() {
+fn fewer_than_four_workspace_wrapper_pins_fail() {
     let problems = Inputs::current_fleet().without(WS, "advisories.yml").run();
 
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
-        problems.first().expect("one problem").contains("only 4"),
+        problems.first().expect("one problem").contains("only 3"),
         "{problems:?}"
     );
 }

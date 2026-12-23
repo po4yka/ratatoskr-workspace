@@ -14,10 +14,9 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::Path;
 
 /// Files every fleet repository carries identically, whatever its class.
-const SHARED_FILES: [&str; 11] = [
+const SHARED_FILES: [&str; 10] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
-    ".github/workflows/openspec.yml",
     ".github/workflows/dependabot-automerge.yml",
     ".githooks/pre-commit",
     ".gitattributes",
@@ -28,16 +27,7 @@ const SHARED_FILES: [&str; 11] = [
     "opencode.json",
 ];
 
-/// The prefixes of the paths `openspec init` generates. These are the prefixes `drift.yml` names
-/// in its `generated` tuple, and they must stay equal to them.
-const GENERATED_PREFIXES: [&str; 3] = [
-    ".claude/skills/openspec",
-    ".agents/skills/openspec",
-    ".agents/skills/.openspec-target",
-];
-
-/// Where the vendored Rust skill catalogue and its `.claude/skills/` symlinks live. A path here
-/// that is not a generated path is vendored, which is `drift.yml`'s `vendored` rule.
+/// Where the vendored Rust skill catalogue and its `.claude/skills/` symlinks live.
 const VENDORED_PREFIXES: [&str; 2] = [".agents/skills/", ".claude/skills/"];
 
 const ADVISORIES: &str = ".github/workflows/advisories.yml";
@@ -49,14 +39,13 @@ const NON_RUST_FILES: [&str; 1] = [".github/dependabot.yml"];
 /// This list must match the required-file list in `.github/workflows/fleet.yml` (minus the files
 /// copied above) and the presence checks in `.github/workflows/drift.yml`. When either workflow
 /// adds or drops a required file, change this list in the same commit.
-const HAND_WRITTEN: [&str; 12] = [
+const HAND_WRITTEN: [&str; 11] = [
     ".gitignore",
     "README.md",
     "AGENTS.md",
     "CLAUDE.md",
     "DEVELOPMENT.md",
     "SECURITY.md",
-    "openspec/config.yaml",
     "docs/ARCHITECTURE.md",
     "docs/REQUIREMENTS.md",
     "docs/THREAT_MODEL.md",
@@ -261,24 +250,12 @@ fn select(tree: &[GitTreeEntry], class: FleetClass) -> Selection<'_> {
             None => selection.absent.push((*name).to_owned()),
         }
     }
-    for prefix in GENERATED_PREFIXES {
-        let before = selection.entries.len();
-        selection
-            .entries
-            .extend(tree.iter().filter(|entry| entry.path.starts_with(prefix)));
-        if selection.entries.len() == before {
-            selection.absent.push(prefix.to_owned());
-        }
-    }
     if class == FleetClass::Rust {
         let before = selection.entries.len();
         selection.entries.extend(tree.iter().filter(|entry| {
             VENDORED_PREFIXES
                 .iter()
                 .any(|prefix| entry.path.starts_with(prefix))
-                && !GENERATED_PREFIXES
-                    .iter()
-                    .any(|prefix| entry.path.starts_with(prefix))
         }));
         if selection.entries.len() == before {
             selection

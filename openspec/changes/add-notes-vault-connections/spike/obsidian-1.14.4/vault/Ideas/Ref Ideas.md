@@ -1,3 +1,0 @@
-# Ref Ideas
-
-[[Delta]] [[Alpha]]

@@ -1,5 +1,5 @@
 # The single Ratatoskr host, from a clean Debian 12 arm64 install to a running deployment
-# (openspec host-provisioning, ADR-0009). One command, and a second run changes nothing:
+# (docs/specs/host-provisioning.md, ADR-0009). One command, and a second run changes nothing:
 #
 #   RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass
 #

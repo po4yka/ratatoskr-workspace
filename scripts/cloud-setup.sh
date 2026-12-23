@@ -21,8 +21,6 @@ export DEBIAN_FRONTEND=noninteractive
 log() { echo "[ratatoskr-setup] $*"; }
 try() { "$@" || log "WARN: failed: $*"; }
 
-openspec() { try npm install --global @fission-ai/openspec@2.4.2; }
-
 rust() {
   if ! command -v rustup >/dev/null; then
     curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
@@ -70,7 +68,6 @@ mobile() {
 }
 
 log "profile=$PROFILE"
-openspec
 case "$PROFILE" in
   all)       rust; services; node26; playwright; mobile ;;
   rust)      rust; services ;;

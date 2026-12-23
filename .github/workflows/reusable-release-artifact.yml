@@ -5,7 +5,7 @@
 # `ghcr.io/po4yka/<repository>:sha-<commit>`: an OCI artifact that holds every binary a unit starts
 # (a template unit, `*@.service`, starts only a host program and is not read), `SHA256SUMS` and an
 # SPDX SBOM, with a GitHub build-provenance attestation beside it. The playbook in
-# `deploy/ansible/` installs nothing else (openspec `release-artifacts`, ADR-0009).
+# `deploy/ansible/` installs nothing else (`docs/specs/release-artifacts.md`, ADR-0009).
 #
 # Not an image. The services run under systemd, so the binary is what is deployed; the repository's
 # own `runtime` image stays a CI fixture for its smoke test. Platform's tag-triggered image release is
@@ -86,7 +86,7 @@ jobs:
           wanted = set()
           for unit in sorted(units.glob("*.service")):
               # A template unit (*@.service) starts only a host program, never a binary that the
-              # repository builds (openspec release-artifacts), so the artifact does not hold it.
+              # repository builds (docs/specs/release-artifacts.md), so the artifact does not hold it.
               if unit.name.endswith("@.service"):
                   continue
               for line in unit.read_text().splitlines():

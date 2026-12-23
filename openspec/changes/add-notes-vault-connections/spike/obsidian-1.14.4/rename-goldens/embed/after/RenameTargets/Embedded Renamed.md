@@ -1,5 +1,0 @@
-# Embedded
-
-## Part
-
-Text ^emb

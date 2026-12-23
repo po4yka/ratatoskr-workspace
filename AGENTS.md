@@ -1,7 +1,7 @@
 # Ratatoskr Workspace Agent Instructions
 
 This repository coordinates the Ratatoskr fleet: it pins a compatible commit of each of the 21 product
-repositories, holds the OpenSpec store, records cross-repository changesets, runs integration
+repositories, holds the shared specs, records cross-repository changesets, runs integration
 environments and provisions the host. It holds no product code. The repositories mounted under
 `repos/` are independent, and their own `AGENTS.md` governs work inside them.
 
@@ -65,38 +65,36 @@ Ask before you write anything they forbid.
 
 ## How a change starts
 
-Every non-trivial change starts as an OpenSpec change, so the owner can read the plan before the code
-exists. A typo, a documentation correction and a dependency bump are trivial. A change to behaviour,
-a contract, a schema or a security boundary is not. Stop after the plan, unless the request already
-asks for the implementation.
+Every non-trivial change starts as a short plan, so the owner can read it before the code exists. A
+typo, a documentation correction and a dependency bump are trivial. A change to behaviour, a contract,
+a schema or a security boundary is not. Stop after the plan, unless the request already asks for the
+implementation.
 
-| Step | Claude Code | Codex | OpenCode |
-|---|---|---|---|
-| Explore an unclear shape | `/openspec-explore` | `$openspec-explore` | `/openspec-explore` |
-| Write the plan in `openspec/changes/<id>/` | `/openspec-propose` | `$openspec-propose` | `/openspec-propose` |
-| Build it | `/openspec-apply-change` | `$openspec-apply-change` | `/openspec-apply-change` |
-| Fold the deltas into `openspec/specs/` | `/openspec-archive-change` | `$openspec-archive-change` | `/openspec-archive-change` |
+- **Plan:** `docs/plans/<name>.md`, one page at most: the goal, the decisions with their reasons, the
+  steps, and the check that proves the result. Delete it in the commit that finishes the work, because
+  Git keeps it.
+- **Spec:** `docs/specs/<topic>.md` says in plain prose how the system behaves today. Change it in the
+  same commit as the behaviour. State what a reader can check against the code: rules, limits, names,
+  failures. Leave out history, plans and run reports.
 
-`openspec/specs/` holds the behaviour that is true today, and it grows only from changes. Do not
-convert the documents in `docs/` into specs in bulk: such a set is stale on the day it lands.
-
-This repository is the store for the fleet. A spec belongs here when more than one repository can see
-the behaviour: the shape of a contract, the meaning of a field, or the order in which repositories
-receive a change. Behaviour inside one repository belongs in that repository's own `openspec/`.
+Neither file has a required template, and no tool validates them. A spec belongs in this
+repository when more than one repository can see the behaviour: the shape of a contract, the meaning of
+a field, or the order in which repositories receive a change. Behaviour inside one repository belongs
+in that repository's own `docs/specs/`.
 
 ### Tests come first
 
-The task list carries a pair per behaviour: one task adds a failing test, and the next makes it pass.
+Work on one behaviour at a time: add a failing test, then make it pass.
 
-- Run the new test before the implementation, and confirm that it fails for the reason the task
-  states, not for a compile error or a typo.
+- Run the new test before the implementation, and confirm that it fails for the reason you expect, not
+  for a compile error or a typo.
 - Test behaviour that a user or a consumer can observe. A test that repeats the implementation proves
   nothing.
 - A refactor comes after the tests are green. It changes no behaviour.
-- A task that cannot start from a failing test says why in one line. Configuration, documentation and
+- When a step cannot start from a failing test, say why in one line. Configuration, documentation and
   generated files are the usual reasons.
-- Tick a task only after its test ran. CI rejects a change that was archived with an unticked task,
-  but nothing can check the order of the two commits, so report the order honestly.
+- Call a step done only after its test ran. No check can see the order of the two commits, so report
+  the order honestly.
 
 ## Rust skills
 
@@ -115,7 +113,6 @@ does not compare those.
 ```bash
 ./ws manifest check && ./ws lock check && ./ws doctor             # the snapshot, read-only
 cd harness && cargo test -p workspace-core --test fleet --locked  # one suite of the harness
-openspec validate --archived                                      # archived changes; DEVELOPMENT.md has the full check
 ```
 
 The full gate is the command list in `DEVELOPMENT.md` (section Quality gates). `./ws doctor` needs
@@ -123,7 +120,7 @@ initialized submodules: `git submodule update --init --recursive`.
 
 ## Sources of truth
 
-1. The active changeset or OpenSpec change, then accepted ADRs in `docs/adr/`.
+1. The active changeset or plan in `docs/plans/`, then accepted ADRs in `docs/adr/`.
 2. `workspace.toml` for the topology, and the submodule pointers for the exact commits.
 3. `workspace.lock`, which is generated. Do not edit it.
 4. `README.md` and the documents in `docs/`.
@@ -180,8 +177,7 @@ A merged branch is deleted: GitHub does it at the merge, and `git branch -d` doe
   that can pass without checking, and a document that states something the tree contradicts.
 - Give the file, the line, and the input or state that fails. Check the finding against the code
   before you report it.
-- Skip formatting, generated files (`workspace.lock`, `openspec`-generated skills and commands) and
-  vendored skills. CI covers them.
+- Skip formatting, generated files (`workspace.lock`) and vendored skills. CI covers them.
 - `docs/QUALITY_GATES.md` lists checks that were measured and rejected. Do not propose one again
   without new evidence.
 

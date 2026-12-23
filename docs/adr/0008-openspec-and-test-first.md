@@ -1,6 +1,6 @@
 # ADR-0008: OpenSpec as the planning layer, and a test-first task shape
 
-> Status: Accepted  
+> Status: Superseded by [ADR-0013](0013-plain-specs-and-plans.md) on 2026-12-23, except the test-first rule  
 > Owner: `ratatoskr-workspace`  
 > Last reviewed: 2026-08-20  
 > Related: `AGENTS.md`, `DEVELOPMENT.md`, `docs/QUALITY_GATES.md`, `docs/TESTING.md`
