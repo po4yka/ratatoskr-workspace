@@ -4,7 +4,7 @@ goal: Give every repository a short AGENTS.md with one structure, the same guard
 non_goals:
   - Code, dependency, schema or contract changes in a product repository.
   - A server-side control. The guard files match the text of a command, and docs/AGENT_HARNESS.md lists what passes them.
-  - Fixing the code defects that the review found. The final report to the owner lists them.
+  - Fixing the code defects that the review found. They are reported to the owner.
 repositories:
   - path: repos/contracts
     merged_commit: 029883052bd9ea7eb3335a2af983dca9ed67a403
@@ -52,4 +52,4 @@ dependency_order: The twenty-one child repositories are independent. The workspa
 compatibility: No wire, schema or build change. No repository had an assistant permission file before, so an assistant that runs a denied command is now refused.
 rollout: The owner authorized direct signed commits to `main`, so there are no pull requests. Each push used the owner's ruleset bypass, and the CI of each commit ran after the push. The workspace commit waited for green CI in all twenty-one.
 rollback: Revert the workspace commit to restore the previous snapshot and the previous drift comparison; each child change is one commit that can be reverted alone. Revert the workspace commit first, or drift.yml reports the reverted child.
-verification: Pending. This commit reaches `main` only after the CI of all twenty-one child commits is green.
+verification: The CI of all twenty-one child commits is green, and GitHub reports each commit as signed and verified. The three guard files are byte-identical in the twenty-two repositories. A second set of reviewers compared each new AGENTS.md with the old one and restored the rules that were lost. Each pin moves by exactly one commit. ws manifest check, ws lock check, ws doctor and committed_snapshot pass. No integration profile ran, because no code changed.
