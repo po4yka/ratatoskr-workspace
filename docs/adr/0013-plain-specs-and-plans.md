@@ -42,7 +42,8 @@ OpenSpec, did not.
 - CI no longer refuses a change that was closed with an open task, and nothing checks the form of a spec.
   Review is the control for both.
 - No Node package, per-machine store registration or generated file is needed to plan a change.
-- `openspec / specs` is no longer a required check in the 22 rulesets.
+- `openspec / specs` has to leave the required checks of the 22 rulesets. Until the owner removes it, a pull
+  request cannot merge, because no workflow produces that check.
 - The old files are in Git. Commit `238d0f1` of this repository holds them:
   `git show 238d0f1:openspec/...`. Older changesets and evidence name `openspec/` paths, and those records
   stay as they were written.

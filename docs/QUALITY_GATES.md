@@ -343,9 +343,9 @@ checks are `fleet / invariants` and `zizmor / audit`. Until the shared checks mo
 reusable workflows they were the bare `invariants` and `audit`, and every ruleset was rewritten with
 the rename.
 
-A third one, `openspec / specs`, was required until 2026-12-23. It was removed from the 22 rulesets
-when the fleet dropped OpenSpec ([ADR-0013](adr/0013-plain-specs-and-plans.md)): a required check that
-no workflow produces blocks every pull request.
+A third one, `openspec / specs`, must leave the 22 rulesets, because the fleet dropped OpenSpec on
+2026-12-23 ([ADR-0013](adr/0013-plain-specs-and-plans.md)) and no workflow produces it any more. While a
+ruleset still lists it, that repository can merge no pull request. Removing it is a step for the owner.
 
 The ruleset also requires every job of the repository's own `ci.yml`, by the name that job
 publishes: `gate` and `deny` in a Rust repository, `gate`, `deny` and `linux/arm64 artifact` in
