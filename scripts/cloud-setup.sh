@@ -12,7 +12,7 @@
 # Network access is Limited with package managers on, plus the domains each profile downloads from:
 #   rust: sh.rustup.rs static.rust-lang.org *.githubusercontent.com *.docker.io production.cloudflare.docker.com
 #   web: cdn.playwright.dev playwright.download.prss.microsoft.com
-#   mobile: dl.google.com maven.google.com services.gradle.org plugins.gradle.org
+#   mobile: dl.google.com maven.google.com services.gradle.org plugins.gradle.org maven-central.storage-download.googleapis.com
 #   all: the union of the above
 # A change to this file reaches an environment only when it is uploaded there again.
 set -uo pipefail
@@ -55,16 +55,36 @@ node26() {
 playwright() { try npx -y playwright@1.66.1 install --with-deps chromium; }
 
 mobile() {
-  # JDK 25 is JAVA_HOME and the ratatoskr-mobile toolchain (jvmToolchain(25)); JDK 21 is the image's default java.
-  apt-get update -qq && apt-get install -y -qq openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
+  # The versions follow ratatoskr-mobile: DEVELOPMENT.md (Toolchain) and .github/workflows/ci.yml.
+  # JDK 25 is JAVA_HOME and the build's toolchain. JDK 21 is the image's default java.
+  # Maven Central answers a cold Gradle cache with HTTP 429. This Gradle init script puts Google's mirror in its place
+  # and asks Central last: a 429 from Central stops Gradle before it gets to a repository further down the list.
+  local mirror=https://maven-central.storage-download.googleapis.com/maven2/ init=$HOME/.gradle/init.d
+  if curl -sSf --retry 3 -o /dev/null "${mirror}junit/junit/4.13.2/junit-4.13.2.pom" && mkdir -p "$init"; then
+    echo "fun Settings.repos() = listOf(pluginManagement.repositories, dependencyResolutionManagement.repositories)
+beforeSettings { repos().forEach { it.withType<MavenArtifactRepository>().all { if (\"repo.maven.apache.org\" in \"\$url\") setUrl(\"$mirror\") } } }
+settingsEvaluated { repos().forEach { it.maven(\"https://repo1.maven.org/maven2/\") } }" >"$init/maven-central-mirror.init.gradle.kts"
+  else log "WARN: failed: the Maven Central mirror is not reachable"; fi
+  try apt-get update -qq
+  try apt-get install -y -qq openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
   local sdk=/opt/android-sdk
-  if [ ! -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+  local manager=$sdk/cmdline-tools/latest/bin/sdkmanager
+  if [ ! -x "$manager" ]; then
     mkdir -p "$sdk/cmdline-tools"
-    curl -sSfLo /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
-    unzip -q /tmp/cmdline.zip -d "$sdk/cmdline-tools" && mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+    try curl -sSfL --retry 5 --retry-all-errors -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+    try unzip -q /tmp/cmdline.zip -d "$sdk/cmdline-tools"
+    try mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+    rm -f /tmp/cmdline.zip
   fi
-  yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
-  "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+  yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null
+  # sdkmanager exits 0 for a package it did not install, so look at the disk. A rerun fetches what is missing.
+  for _ in 1 2 3; do
+    "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
+    [ -x "$sdk/platform-tools/adb" ] && [ -f "$sdk/platforms/android-37.2/android.jar" ] &&
+      [ -x "$sdk/build-tools/36.0.0/aapt2" ] && return
+    sleep 5
+  done
+  log "WARN: failed: the Android SDK packages are incomplete"
 }
 
 log "profile=$PROFILE"

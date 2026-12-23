@@ -1,5 +1,5 @@
 id: toolchain-refresh-2026-12
-state: implementing
+state: complete
 goal: Move every dependency, toolchain, runtime, GitHub Action, CI tool and image of the fleet to its latest release that works with the rest.
 non_goals:
   - pgvector 1.0.0, a database extension major that has to follow the deployment host.
@@ -77,4 +77,5 @@ rollback: Revert the workspace pin commit to restore the previous snapshot. Each
 verification:
   harness: fmt, clippy, all tests, cargo deny, zizmor, manifest check, lock check and doctor pass on this snapshot.
   profiles: Eight of the ten scripts in integration/tests pass. sites_ingress_test.sh did not run, because cloudflared was not installed. native_smoke_contract_test.sh fails, as it did before this change, because integration/native/README.md does not name the flow f3 in lower case.
-  children: CI is green on every commit above except claude, channel-digests, chatgpt, extractor, knowledge, mobile, notes and sites, where it is still running. The pins do not reach `main` before those are green.
+  children: CI is green on every commit above, checked before the pins moved. For mobile that includes the Android job and the iOS job, both on JDK 25.
+  workspace: CI is green on 57e4e9d, which put the pins on `main`, including molecule and the sites integration profile. The drift workflow, started by hand on that commit, found no difference.
