@@ -22,3 +22,6 @@ target/
 
 # Local integration logs. Committed results belong in the changeset record.
 /evidence/
+
+# Python bytecode from running the integration fixtures.
+__pycache__/
