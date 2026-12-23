@@ -1,0 +1,57 @@
+id: drop-openspec-2026-12
+state: implementing
+goal: Replace OpenSpec in the twenty-two repositories with plain specs in docs/specs/ and one-page plans in docs/plans/, as ADR-0013 decides, and pin the twenty-one child repositories at those commits.
+non_goals:
+  - A change of product behaviour. A few source files changed, but only in comments.
+  - Fixing the defects that the comparison of specs and code found. They are reported to the owner, and the specs state what the code does.
+  - Rewriting older changesets and evidence that name openspec/ paths. Commit 238d0f1 of this repository still holds those files.
+repositories:
+  - path: repos/contracts
+    merged_commit: d97d2c4e19b7e06bdeaa68d93a62c4e41b0b84e4
+  - path: repos/platform
+    merged_commit: 8e0d6ef302eacbd08ff3aee0ba4083d0ce34ca24
+  - path: repos/extractor
+    merged_commit: d24b5ddac53ea5f8be7f1cf0a4dd0232dd8b2f3b
+  - path: repos/knowledge
+    merged_commit: 1bd8af1a5ea71c0013d6b7c5d2acd6d129c09dfd
+  - path: repos/github
+    merged_commit: 5c9f58897aa99841e3e85a187a5a83a0bd699f2e
+  - path: repos/vault
+    merged_commit: 46f0bac791a2e14fc16d8ace01ebca1f8423b233
+  - path: repos/social/x
+    merged_commit: 8ec165ab7a2911121f7d991148a297f9d51f9594
+  - path: repos/social/instagram
+    merged_commit: 257faabc47b907075800fa391c5f44af50b2c9c0
+  - path: repos/social/threads
+    merged_commit: 959309326e37d4437d1cddbbadfd032dc9c2e7a5
+  - path: repos/ai-archive/chatgpt
+    merged_commit: 8f9d5e49fae067bf5e631275b5d5a3b68396981b
+  - path: repos/ai-archive/claude
+    merged_commit: 5385f446fff740ccfd0f02e4458c81661139ef18
+  - path: repos/integrations/telegram
+    merged_commit: 2db334c44e2c07d23261a5a5123778431d1e92d5
+  - path: repos/clients/web
+    merged_commit: 8b8cedd672d30152071c3b224024121d9c10ebd4
+  - path: repos/clients/mobile
+    merged_commit: 66c21ea5ce83da7ef537af092c8bc1369b10b3c0
+  - path: repos/clients/browser-extension
+    merged_commit: a589c56c38926c30f571114b043af4e400d596c6
+  - path: repos/clients/export-agent
+    merged_commit: a94d9c25b73888c50c85c33a3882de7b27771439
+  - path: repos/integrations/channel-digests
+    merged_commit: d2b458ba11ed3229d1f1d95462cf92d71b98d5aa
+  - path: repos/notes
+    merged_commit: 48c9c45034cbbb38d6f1703f9e26d927cbbf55a5
+  - path: repos/clients/obsidian-plugin
+    merged_commit: bb321a3886b8578b30744ac9a662e981e0f8e4fb
+  - path: repos/clients/site-sdk
+    merged_commit: f76b9c66e2eccb5006fa9c0053f4018cd85b141d
+  - path: repos/sites
+    merged_commit: c766dcc2d7f3f604e464c2dfc6853cfac07f3ff3
+dependency_order: The workspace landed first, because its fleet check had to stop requiring openspec.yml and openspec/config.yaml. The twenty-one child repositories followed, independent of each other. This pin commit is last.
+compatibility: No wire, schema or build change. The contracts pin also takes two dependency and toolchain commits that were already on its main (5104252 and f8e3d4d); every other pin moves by one commit.
+rollout: The owner authorized direct signed commits to `main`, so there are no pull requests. Each push used the owner's ruleset bypass, and the CI of each commit ran after the push.
+open_steps:
+  - The owner removes the required check `openspec / specs` from the `main` ruleset of the twenty-two repositories. No workflow produces it any more, so no pull request can merge until then.
+rollback: Revert the child commits, then the workspace commits e19c2c4, 42353aa and fbbd3fe together with this one. The old fleet check fails in a repository without the OpenSpec files, so a partial rollback leaves that check red.
+verification: Before the push, the shared fleet steps and zizmor 1.33.1 passed locally in all twenty-two repositories, the full harness gate passed here, contracts passed its tests and its artifact check, and the four TypeScript repositories passed lint, types and tests. ws manifest check, ws lock check, ws doctor and committed_snapshot pass with these pins. The CI of the child commits is recorded here when the state becomes complete. No integration profile ran, because no behaviour changed.
