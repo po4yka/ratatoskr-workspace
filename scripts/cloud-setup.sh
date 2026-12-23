@@ -12,7 +12,7 @@
 # Network access is Limited with package managers on, plus the domains each profile downloads from:
 #   rust: sh.rustup.rs static.rust-lang.org *.githubusercontent.com *.docker.io production.cloudflare.docker.com
 #   web: cdn.playwright.dev playwright.download.prss.microsoft.com
-#   mobile: dl.google.com maven.google.com services.gradle.org plugins.gradle.org
+#   mobile: dl.google.com maven.google.com services.gradle.org plugins.gradle.org maven-central.storage-download.googleapis.com
 #   all: the union of the above
 # A change to this file reaches an environment only when it is uploaded there again.
 set -uo pipefail
@@ -56,10 +56,17 @@ playwright() { try npx -y playwright@1.66.1 install --with-deps chromium; }
 
 mobile() {
   # The versions follow ratatoskr-mobile: DEVELOPMENT.md (Toolchain) and .github/workflows/ci.yml.
-  # Gradle runs on JDK 25 (JAVA_HOME) and finds the toolchain that the build asks for under /usr/lib/jvm:
-  # 17 until ratatoskr-mobile moves to 25. JDK 21 is the image's default java.
+  # JDK 25 is JAVA_HOME and the build's toolchain. JDK 21 is the image's default java.
+  # Maven Central answers a cold Gradle cache with HTTP 429. This Gradle init script puts Google's mirror in its place
+  # and asks Central last: a 429 from Central stops Gradle before it gets to a repository further down the list.
+  local mirror=https://maven-central.storage-download.googleapis.com/maven2/ init=$HOME/.gradle/init.d
+  if curl -sSf --retry 3 -o /dev/null "${mirror}junit/junit/4.13.2/junit-4.13.2.pom" && mkdir -p "$init"; then
+    echo "fun Settings.repos() = listOf(pluginManagement.repositories, dependencyResolutionManagement.repositories)
+beforeSettings { repos().forEach { it.withType<MavenArtifactRepository>().all { if (\"repo.maven.apache.org\" in \"\$url\") setUrl(\"$mirror\") } } }
+settingsEvaluated { repos().forEach { it.maven(\"https://repo1.maven.org/maven2/\") } }" >"$init/maven-central-mirror.init.gradle.kts"
+  else log "WARN: failed: the Maven Central mirror is not reachable"; fi
   try apt-get update -qq
-  try apt-get install -y -qq openjdk-17-jdk-headless openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
+  try apt-get install -y -qq openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
   local sdk=/opt/android-sdk
   local manager=$sdk/cmdline-tools/latest/bin/sdkmanager
   if [ ! -x "$manager" ]; then
