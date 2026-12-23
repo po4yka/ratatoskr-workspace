@@ -55,16 +55,29 @@ node26() {
 playwright() { try npx -y playwright@1.66.1 install --with-deps chromium; }
 
 mobile() {
-  # JDK 25 is JAVA_HOME and the ratatoskr-mobile toolchain (jvmToolchain(25)); JDK 21 is the image's default java.
-  apt-get update -qq && apt-get install -y -qq openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
+  # The versions follow ratatoskr-mobile: DEVELOPMENT.md (Toolchain) and .github/workflows/ci.yml.
+  # Gradle runs on JDK 25 (JAVA_HOME) and finds the toolchain that the build asks for under /usr/lib/jvm:
+  # 17 until ratatoskr-mobile moves to 25. JDK 21 is the image's default java.
+  try apt-get update -qq
+  try apt-get install -y -qq openjdk-17-jdk-headless openjdk-21-jdk-headless openjdk-25-jdk-headless unzip
   local sdk=/opt/android-sdk
-  if [ ! -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+  local manager=$sdk/cmdline-tools/latest/bin/sdkmanager
+  if [ ! -x "$manager" ]; then
     mkdir -p "$sdk/cmdline-tools"
-    curl -sSfLo /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
-    unzip -q /tmp/cmdline.zip -d "$sdk/cmdline-tools" && mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+    try curl -sSfL --retry 5 --retry-all-errors -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+    try unzip -q /tmp/cmdline.zip -d "$sdk/cmdline-tools"
+    try mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+    rm -f /tmp/cmdline.zip
   fi
-  yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
-  "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+  yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null
+  # sdkmanager exits 0 for a package it did not install, so look at the disk. A rerun fetches what is missing.
+  for _ in 1 2 3; do
+    "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
+    [ -x "$sdk/platform-tools/adb" ] && [ -f "$sdk/platforms/android-37.2/android.jar" ] &&
+      [ -x "$sdk/build-tools/36.0.0/aapt2" ] && return
+    sleep 5
+  done
+  log "WARN: failed: the Android SDK packages are incomplete"
 }
 
 log "profile=$PROFILE"
