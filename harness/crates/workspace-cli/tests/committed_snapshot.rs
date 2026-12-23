@@ -84,7 +84,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "site-sdk",
         "repos/clients/site-sdk",
-        "f76b9c66e2eccb5006fa9c0053f4018cd85b141d",
+        "a51f4ec84bf9ad01eade9a75609a35d1250b57f7",
     ),
     (
         "sites",

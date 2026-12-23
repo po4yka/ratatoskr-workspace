@@ -45,11 +45,11 @@ repositories:
   - path: repos/clients/obsidian-plugin
     merged_commit: bb321a3886b8578b30744ac9a662e981e0f8e4fb
   - path: repos/clients/site-sdk
-    merged_commit: f76b9c66e2eccb5006fa9c0053f4018cd85b141d
+    merged_commit: a51f4ec84bf9ad01eade9a75609a35d1250b57f7
   - path: repos/sites
     merged_commit: c766dcc2d7f3f604e464c2dfc6853cfac07f3ff3
 dependency_order: The workspace landed first, because its fleet check had to stop requiring openspec.yml and openspec/config.yaml. The twenty-one child repositories followed, independent of each other. This pin commit is last.
-compatibility: No wire, schema or build change. The contracts pin also takes two dependency and toolchain commits that were already on its main (5104252 and f8e3d4d); every other pin moves by one commit.
+compatibility: No wire, schema or build change. The contracts pin also takes two dependency and toolchain commits that were already on its main (5104252 and f8e3d4d); the site-sdk pin also takes a one-line zizmor exemption that the CI of its first commit asked for; every other pin moves by one commit.
 rollout: The owner authorized direct signed commits to `main`, so there are no pull requests. Each push used the owner's ruleset bypass, and the CI of each commit ran after the push.
 open_steps:
   - The owner removes the required check `openspec / specs` from the `main` ruleset of the twenty-two repositories. No workflow produces it any more, so no pull request can merge until then.

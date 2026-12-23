@@ -151,7 +151,7 @@ id = "site-sdk"
 path = "repos/clients/site-sdk"
 remote = "https://github.com/po4yka/ratatoskr-site-sdk.git"
 default_branch = "main"
-commit = "f76b9c66e2eccb5006fa9c0053f4018cd85b141d"
+commit = "a51f4ec84bf9ad01eade9a75609a35d1250b57f7"
 digests = [
   { path = "contracts/contracts.lock.json", kind = "file", sha256 = "87058e6a117852e77bc1d30d8925d83e98fee9d01438b4663cdf2b99eb186865" },
   { path = "package-lock.json", kind = "file", sha256 = "d5451457bdc147596e180e708bef9746830c8d9e120c07a8380c0ec3f603ac59" },
