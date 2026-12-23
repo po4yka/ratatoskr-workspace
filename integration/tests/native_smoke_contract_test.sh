@@ -38,8 +38,8 @@ done
 [[ "$(rg -c '^  binaries: ' <<<"$listing")" == 8 ]] || fail "--list does not print the binaries of every flow"
 [[ "$(rg -c '^  ports free: ' <<<"$listing")" == 8 ]] || fail "--list does not print the ports of every flow"
 rg --quiet 'Common prerequisites: nats-server 2.10' <<<"$listing" || fail "--list does not print the prerequisites"
-for flow in f0 f1 f2 f3 f4 f5 f6 f7; do
-  rg --quiet --fixed-strings "$flow" "$native/README.md" || fail "README does not mention $flow"
+for flow in F0 F1 F2 F3 F4 F5 F6 F7; do
+  rg --quiet "^\\| $flow \\| " "$native/README.md" || fail "the flow table of the README has no row for $flow"
 done
 
 # --- --dry-run: exit 0 when satisfied, exit 3 with one explicit line per missing prerequisite --------------------
@@ -55,10 +55,17 @@ for flow in f0 f1 f2 f3 f4 f5 f6 f7; do
     ! rg --quiet --invert-match '^MISSING: ' <<<"$output" || fail "dry-run $flow printed a line that is not a MISSING line: $output"
   fi
 done
+# The bare PATH links the system tools except the five under test: a distribution package puts psql or cargo into /usr/bin.
+absent_tools=(nats-server initdb pg_ctl psql cargo)
+bare="$scratch/bare-bin"
+mkdir -p "$bare"
+ln -s /usr/bin/* "$bare/"
+ln -s /bin/* "$bare/" 2>/dev/null || true # on Linux /bin is /usr/bin, so every link exists already
+for tool in "${absent_tools[@]}"; do rm -f -- "$bare/$tool"; done
 status=0
-output=$(PATH=/usr/bin:/bin RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run f0 2>&1) || status=$?
+output=$(PATH="$bare" RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run f0 2>&1) || status=$?
 [[ $status == 3 ]] || fail "dry-run with a bare PATH must exit 3, got $status"
-for tool in nats-server initdb pg_ctl psql cargo; do
+for tool in "${absent_tools[@]}"; do
   rg --quiet --fixed-strings "MISSING: command $tool " <<<"$output" || fail "a bare PATH did not report $tool"
 done
 status=0
@@ -350,7 +357,7 @@ fi
 mkdir -p "$scratch/session"
 "$PY" -I "$native/fixtures/session_file.py" "$scratch/session"
 [[ "$(wc -c <"$scratch/session/session.key" | tr -d ' ')" == 32 && -s "$scratch/session/session.enc" ]] || fail "session_file.py did not write a key and a session"
-[[ "$(stat -f %Lp "$scratch/session/session.key" 2>/dev/null || stat -c %a "$scratch/session/session.key")" == 600 ]] || fail "the session key is not mode 0600"
+[[ "$(stat -c %a "$scratch/session/session.key" 2>/dev/null || stat -f %Lp "$scratch/session/session.key")" == 600 ]] || fail "the session key is not mode 0600"
 
 free_port() { "$PY" -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
 wait_port() {
