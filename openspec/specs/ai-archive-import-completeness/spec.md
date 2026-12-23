@@ -1,7 +1,8 @@
 # ai-archive-import-completeness Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-round-3. Update Purpose after archive.
+What a ChatGPT or Claude archive import counts as a gap, and which records, project files and
+tombstone owners survive when an export is deleted.
 
 ## Requirements
 

@@ -250,7 +250,7 @@
 
     - name: "notes_sync_unit: Node.js is version 22"
       ansible.builtin.assert:
-        that: notes_node.stdout is match('v22\.')
+        that: notes_node.stdout is match('v26\.')
         fail_msg: "node --version: {{ notes_node.stdout }}"
 
     # ob runs as root at install time and as ratatoskr-notes-sync at run time, so every package and

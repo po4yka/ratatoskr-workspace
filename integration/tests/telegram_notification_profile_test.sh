@@ -99,7 +99,7 @@ fi
 sentinel="ratatoskr-unrelated-sentinel-$$"
 trap 'docker rm --force "$sentinel" >/dev/null 2>&1 || true' EXIT
 docker run --detach --name "$sentinel" --entrypoint sh \
-  nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a \
+  nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523 \
   -c 'sleep 60' >/dev/null
 RATATOSKR_TASK_NAMESPACE=tg010-static \
   RATATOSKR_CONTRACTS_CONTEXT=/tmp/contracts RATATOSKR_CONTRACTS_REVISION=contracts \

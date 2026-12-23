@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-site-gateway-hosting` (SITE-026) to be archived first.
-
 ## MODIFIED Requirements
 
 ### Requirement: The fixed durables and the completion bucket are provisioned by Edge

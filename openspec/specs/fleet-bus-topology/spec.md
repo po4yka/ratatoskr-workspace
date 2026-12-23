@@ -1,7 +1,8 @@
 # fleet-bus-topology Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-cross-repo-fixes. Update Purpose after archive.
+The subjects, envelopes, streams, durables and NATS identities that the fleet shares, which party
+may create or use each one, and how a service reports that it cannot use the bus.
 
 ## Requirements
 

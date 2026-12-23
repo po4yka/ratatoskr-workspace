@@ -135,7 +135,7 @@ fn committed_workspace_is_complete_and_current() {
             .get(repository.id.as_str())
             .expect("repository identity is audited");
         assert_eq!(&repository.path, path);
-        assert!(!repository.digest_inputs.is_empty());
+        assert_ne!(repository.digest_inputs, [] as [std::string::String; 0]);
     }
 
     let topology = inspect_git_topology(&root, &manifest);
@@ -148,7 +148,10 @@ fn committed_workspace_is_complete_and_current() {
         let (_, commit) = expected.get(pin.id.as_str()).expect("pin is audited");
         assert_eq!(&pin.commit, commit);
     }
-    assert!(inspect_baseline(&root, &topology).diagnostics.is_empty());
+    assert_eq!(
+        inspect_baseline(&root, &topology).diagnostics,
+        [] as [workspace_core::ManifestDiagnostic; 0]
+    );
 
     let generated = generate_workspace_lock(&root, &manifest_source, &manifest, &topology)
         .expect("derive committed lock");

@@ -61,7 +61,7 @@ jobs:
       # exist, and the pin grep in fleet.yml cannot tell a real object name from a plausible one.
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          version: 1.29.0
+          version: 1.33.1
           persona: pedantic
           min-severity: low
           advanced-security: false

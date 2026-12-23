@@ -1,7 +1,8 @@
 # postgres-provisioning Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-round-3. Update Purpose after archive.
+The single PostgreSQL database of the fleet, the role each service connects as, and the checked-in
+files that create them in a fixed order.
 
 ## Requirements
 

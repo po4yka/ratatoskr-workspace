@@ -143,7 +143,7 @@ fn the_scan_reports_a_package_locked_to_another_commit() {
             .map(|(_, commit)| commit)
             .collect::<BTreeSet<_>>(),
     )]);
-    assert!(pin_problems(&clean, &named).is_empty());
+    assert_eq!(pin_problems(&clean, &named), [] as [std::string::String; 0]);
 
     let drifted = BTreeMap::from([(
         "r:Cargo.lock".to_owned(),

@@ -132,3 +132,7 @@ that site at the tunnel, and activating the previous deploy rolls a site back wi
   in the `cloudflared` configuration. No new runtime: the gateway is a Rust binary.
 - Public traffic: anonymous requests now reach the Pi. Cloudflare caching of static files is
   expected and the gateway's headers make it safe.
+
+## Archive order
+
+- The `site-route-classes` delta requires `add-site-publications` (SITE-025) to be archived first.

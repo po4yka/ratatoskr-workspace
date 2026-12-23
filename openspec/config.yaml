@@ -72,3 +72,4 @@ operations:
       - Do not archive while any item of "Implementation by repository" is open.
       - Do not archive while any task is unticked. The openspec workflow fails on that in CI, and
         finding it there costs a round trip.
+skillsScope: project

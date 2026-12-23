@@ -137,3 +137,9 @@ because Edge then answers every `/v1/sites/*/content` request with its normal no
 - New public surface: anonymous `GET` routes under `/v1/sites/{site}/content` through
   `cloudflared` and Edge.
 - New npm package: `@ratatoskr/site-sdk`.
+
+## Archive order
+
+- The `fleet-bus-topology` delta requires `add-notes-write-back` (OBS-024) to be archived first.
+- The `postgres-provisioning` delta requires `add-notes-write-back` (OBS-024) to be archived first.
+- The `workspace-fleet-membership` delta requires `add-notes-write-back` (OBS-024) to be archived first.

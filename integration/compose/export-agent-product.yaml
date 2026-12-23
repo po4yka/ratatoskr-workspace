@@ -20,7 +20,7 @@ services:
   # makes the fixed 127.0.0.1 receipt boundaries real without publishing a provider listener on a
   # Docker bridge. Only dynamically allocated host ports below escape the namespace.
   network:
-    # Digests resolved on 2026-12-01: alpine 3.24, nats 2.15.3-alpine, nginx 1.30.8-alpine.
+    # Digests resolved on 2026-12-23: alpine 3.24, nats 2.15.4-alpine, nginx 1.30.9-alpine.
     image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
     command: [sh, -euc, "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $!; done"]
     ports:
@@ -47,7 +47,7 @@ services:
       - ../fixtures/export-agent-product-init.sql:/docker-entrypoint-initdb.d/10-xpa020.sql:ro
 
   nats:
-    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
+    image: nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     command: [-c, /etc/nats/ratatoskr.conf]
     healthcheck:
       test: [CMD-SHELL, "wget -q -O- http://127.0.0.1:8222/healthz | grep -q ok"]
@@ -105,7 +105,7 @@ services:
       args:
         RATATOSKR_GIT_SHA: ${RATATOSKR_CHATGPT_REVISION:?set the ChatGPT revision}
       dockerfile_inline: |
-        FROM rust:1.97.0-slim-bookworm AS builder
+        FROM rust:1.100.1-slim-bookworm AS builder
         RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git pkg-config && rm -rf /var/lib/apt/lists/*
         WORKDIR /build
         ARG RATATOSKR_GIT_SHA=unknown
@@ -149,7 +149,7 @@ services:
       args:
         RATATOSKR_GIT_SHA: ${RATATOSKR_CLAUDE_REVISION:?set the Claude revision}
       dockerfile_inline: |
-        FROM rust:1.97.0-slim-bookworm AS builder
+        FROM rust:1.100.1-slim-bookworm AS builder
         RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git pkg-config && rm -rf /var/lib/apt/lists/*
         WORKDIR /build
         ARG RATATOSKR_GIT_SHA=unknown
@@ -203,7 +203,7 @@ services:
       - ../fixtures/export-agent-product-runtime.sql:/seed/runtime.sql:ro
 
   tls-edge:
-    image: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    image: nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     network_mode: service:network
     depends_on:
       platform:

@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-notes-write-back` (OBS-024) to be archived first.
-
 ## ADDED Requirements
 
 ### Requirement: A site owner session may register write content and nothing else

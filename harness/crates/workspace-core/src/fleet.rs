@@ -30,13 +30,10 @@ const SHARED_FILES: [&str; 11] = [
 
 /// The prefixes of the paths `openspec init` generates. These are the prefixes `drift.yml` names
 /// in its `generated` tuple, and they must stay equal to them.
-const GENERATED_PREFIXES: [&str; 6] = [
-    ".claude/commands/opsx/",
-    ".claude/skills/openspec-",
-    ".agents/skills/openspec-",
+const GENERATED_PREFIXES: [&str; 3] = [
+    ".claude/skills/openspec",
+    ".agents/skills/openspec",
     ".agents/skills/.openspec-target",
-    ".opencode/commands/opsx-",
-    ".opencode/skills/openspec-",
 ];
 
 /// Where the vendored Rust skill catalogue and its `.claude/skills/` symlinks live. A path here

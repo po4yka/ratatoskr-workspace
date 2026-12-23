@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-notes-write-back` (OBS-024) to be archived first.
-
 ## ADDED Requirements
 
 ### Requirement: The sites identity consumes its durables and publishes only its own events

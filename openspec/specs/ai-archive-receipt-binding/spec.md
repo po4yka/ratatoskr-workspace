@@ -1,7 +1,8 @@
 # ai-archive-receipt-binding Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-cross-repo-fixes. Update Purpose after archive.
+The fixed request in which Platform forwards a finalized AI-archive upload to the ChatGPT or Claude
+receiver, the limits and refusals of that receipt, and how its outcome reaches the operation.
 
 ## Requirements
 

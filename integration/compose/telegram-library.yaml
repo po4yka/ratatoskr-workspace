@@ -11,7 +11,7 @@ x-ratatoskr-inputs:
 
 services:
   network:
-    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
+    image: nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     entrypoint: [/bin/sh, -c]
     command: [sleep infinity]
     ports:
@@ -44,7 +44,7 @@ services:
       - ../fixtures/telegram-library-init.sql:/docker-entrypoint-initdb.d/10-library.sql:ro
 
   nats:
-    image: nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
+    image: nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     network_mode: service:network
     depends_on:
       network:
@@ -60,7 +60,7 @@ services:
       - nats-data:/data
 
   fake-bot:
-    image: python@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+    image: python@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
     network_mode: service:network
     depends_on:
       network:
@@ -81,7 +81,7 @@ services:
       args:
         RATATOSKR_GIT_SHA: ${RATATOSKR_KNOWLEDGE_REVISION:?set the Knowledge revision}
       dockerfile_inline: |
-        FROM rust:1.97.0-slim-bookworm AS builder
+        FROM rust:1.100.1-slim-bookworm AS builder
         RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git pkg-config && rm -rf /var/lib/apt/lists/*
         WORKDIR /build
         ARG RATATOSKR_GIT_SHA=unknown
@@ -148,7 +148,7 @@ services:
     build:
       context: ${RATATOSKR_TELEGRAM_CONTEXT:?set the Telegram checkout}
       dockerfile_inline: |
-        FROM rust:1.97.0-slim-bookworm AS builder
+        FROM rust:1.100.1-slim-bookworm AS builder
         RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git pkg-config && rm -rf /var/lib/apt/lists/*
         WORKDIR /build
         ARG RATATOSKR_GIT_SHA=unknown

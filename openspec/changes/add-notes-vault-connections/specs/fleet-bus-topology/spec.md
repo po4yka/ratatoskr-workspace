@@ -1,5 +1,3 @@
-> Requires `xr-021-fleet-round-5` to be archived first.
-
 # Spec Delta
 
 ## Purpose

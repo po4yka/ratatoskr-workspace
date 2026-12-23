@@ -1,5 +1,3 @@
-> Requires `add-notes-vault-connections` (OBS-023) to be archived first; OBS-023 itself follows `xr-021-fleet-round-5`.
-
 # Spec Delta
 
 ## Purpose

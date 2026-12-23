@@ -130,3 +130,8 @@ delivered fail with `notes.write.disabled`, and the read path of OBS-023 continu
 - The `sync` channel needs write access to its working tree and changes the Headless client mode.
 - New test corpus: golden link-rewrite fixtures produced by the real Obsidian app, stored in
   `ratatoskr-notes`.
+
+## Archive order
+
+- The `fleet-bus-topology` delta requires `add-notes-vault-connections` (OBS-023) to be archived first; OBS-023 itself follows `xr-021-fleet-round-5`.
+- The `notes-device-channels` delta requires `add-notes-vault-connections` (OBS-023) to be archived first.

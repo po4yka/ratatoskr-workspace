@@ -1,7 +1,9 @@
 # social-capture-lifecycle Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-cross-repo-fixes. Update Purpose after archive.
+What a user sees after an explicit capture of an X, Instagram or Threads post, from the queued
+report to exactly one terminal report, and the shared rules for hosts, timestamps, retries and
+provider deletions.
 
 ## Requirements
 

@@ -654,8 +654,7 @@ fn site_events_problems(table: &str) -> Vec<String> {
         .and_then(|at| table.get(..at))
         .and_then(|before| before.rsplit("const ").next())
         .and_then(|declaration| declaration.split(':').next())
-        .map(str::trim)
-        .unwrap_or_default();
+        .map_or_default(str::trim);
     let owned_by_edge = edge_consumer_list(table).is_some_and(|list| {
         has_literal(list, SITE_EVENTS) || (!constant.is_empty() && list.contains(constant))
     });
@@ -908,7 +907,10 @@ fn the_owner_scan_reports_a_missing_literal() {
         "owner",
         "const N: &str = \"a_durable\"; const F: &str = \"evt.a.v1\";".to_owned(),
     );
-    assert!(owner_problems(&sources, &[durable]).is_empty());
+    assert_eq!(
+        owner_problems(&sources, &[durable]),
+        [] as [std::string::String; 0]
+    );
 }
 
 #[test]

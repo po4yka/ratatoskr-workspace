@@ -22,13 +22,11 @@ pub(crate) const SHARED: [&str; 10] = [
 ];
 
 /// One path under each prefix `openspec init` generates.
-pub(crate) const GENERATED: [&str; 6] = [
-    ".claude/commands/opsx/propose.md",
-    ".claude/skills/openspec-propose/SKILL.md",
+pub(crate) const GENERATED: [&str; 4] = [
+    ".claude/skills/openspec-propose",
+    ".agents/skills/openspec/SKILL.md",
     ".agents/skills/openspec-propose/SKILL.md",
     ".agents/skills/.openspec-target",
-    ".opencode/commands/opsx-propose.md",
-    ".opencode/skills/openspec-propose/SKILL.md",
 ];
 
 /// Rust-class files apart from the `.claude/skills/rust-tdd` symlink.

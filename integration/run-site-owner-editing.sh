@@ -40,7 +40,7 @@ from pathlib import Path
 import sys
 source = Path(sys.argv[1]).read_text()
 source = source.replace('RUN apt-get update', 'RUN sed -i s,http://deb.debian.org,https://deb.debian.org,g /etc/apt/sources.list.d/debian.sources && apt-get update')
-source = source.replace('cargo build --release', 'CARGO_BUILD_JOBS=2 RUSTUP_TOOLCHAIN=1.97.0 cargo build --release')
+source = source.replace('cargo build --release', 'CARGO_BUILD_JOBS=2 RUSTUP_TOOLCHAIN=1.100.1 cargo build --release')
 lines = source.splitlines()
 result = []
 for line in lines:
@@ -51,7 +51,7 @@ Path(sys.argv[2]).write_text('\n'.join(result)+'\n')
 PYTHON
     export "$dockerfile_var=$runtime/$repo.Dockerfile"
   done
-  printf 'Build deviation: HTTPS Debian mirror; runtime CA trust copied from builder; installed Rust1.97.0 selected without optional rustup components.\n' > "$RATATOSKR_EVIDENCE_DIR/build-deviations.txt"
+  printf 'Build deviation: HTTPS Debian mirror; runtime CA trust copied from builder; installed Rust1.100.1 selected without optional rustup components.\n' > "$RATATOSKR_EVIDENCE_DIR/build-deviations.txt"
 fi
 compose config --quiet
 [[ -z $(compose ps --all --quiet) ]] || { printf 'Project already exists; choose another namespace\n' >&2; rm -rf -- "$runtime"; exit 2; }

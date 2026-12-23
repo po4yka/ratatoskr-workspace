@@ -1,7 +1,8 @@
 # content-capture-command Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-cross-repo-fixes. Update Purpose after archive.
+The one typed command that asks the extractor to turn a URL or a stored blob into a document, who
+may issue it, and what Telegram accepts as a source.
 
 ## Requirements
 

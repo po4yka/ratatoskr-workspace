@@ -523,7 +523,7 @@ repository publishes for that commit. It runs the PostgreSQL files in the order 
 every host secret on the host, and recreates the host facts listed in the next section. A second
 run changes nothing. Its README has the command and the operator's vault file.
 
-For the notes template units, the role `nodejs` installs Node.js 22 from the NodeSource apt
+For the notes template units, the role `nodejs` installs Node.js 26 from the NodeSource apt
 repository, with a signing key checked against its recorded sha256, and `obsidian-headless` 0.0.14
 (`ob`) in `/opt/ratatoskr-ob` (ADR-0010: from npm on the host, never in a published image). It runs
 `npm ci --omit=dev --ignore-scripts` from the committed lockfile in

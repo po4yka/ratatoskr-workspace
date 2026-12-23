@@ -148,3 +148,9 @@ editing, drafts and system data at once, and leaves the public content of SITE-0
   produces `cmd.notes.file.write_requested.v1` (OBS-024) and `cmd.sites.release.build_requested.v1`
   (SITE-025); this change adds the `site:<id>` origin and the site-session guard.
 - `docs/THREAT_MODEL.md` gains the site origin as a trust boundary.
+
+## Archive order
+
+- The `fleet-bus-topology` delta requires `add-site-gateway-hosting` (SITE-026) to be archived first.
+- The `notes-device-channels` delta requires `add-notes-write-back` (OBS-024) to be archived first.
+- The `site-route-classes` delta requires `add-site-gateway-hosting` (SITE-026) to be archived first.

@@ -1,7 +1,8 @@
 # fleet-ingest-redelivery Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-round-4. Update Purpose after archive.
+Which Knowledge ingest failures are redelivered without a limit, which keep a bounded budget, and
+how an operator sees redelivery.
 
 ## Requirements
 

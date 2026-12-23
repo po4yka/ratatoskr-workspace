@@ -1,7 +1,9 @@
 # channel-digest-chain Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-cross-repo-fixes. Update Purpose after archive.
+The chain that turns a scheduled or on-demand channel digest into a stored recap: the commands from
+Platform, the manifest that Knowledge reads from channel-digests, and the reports, bounds and
+deletion rules of each step.
 
 ## Requirements
 

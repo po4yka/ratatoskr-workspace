@@ -8,12 +8,12 @@
 # difference readable from the check name: a network fault reddens `specs`, never `invariants`.
 #
 # WHY IT RUNS IN THE FOURTEEN REPOSITORIES THAT HOLD NO SPECS YET. Measured against an OpenSpec root
-# with no specs and no changes: `openspec validate --all --strict` prints "No items found to validate"
-# and exits 0, and `openspec validate --archived` prints "No archived changes found" and exits 0. So
+# with no specs and no changes: `openspec validate --all --strict --json` reports an empty item list,
+# which the filter below accepts, and `openspec validate --archived` prints "No archived changes found" and exits 0. So
 # one identical file answers correctly everywhere, and the repository that writes its first spec is
 # gated from that commit on rather than from a later one that remembers to add this workflow.
 #
-# WHY THE VERSION IS PINNED, like zizmor 1.29.0 and rust-toolchain.toml. Dependabot moves an action
+# WHY THE VERSION IS PINNED, like zizmor 1.33.1 and rust-toolchain.toml. Dependabot moves an action
 # SHA; it does not move this input. A new OpenSpec release therefore cannot turn twenty-two
 # repositories red overnight. Stores, which this fleet uses, are a beta feature whose flags and file
 # formats may change between releases — that makes the pin load-bearing rather than tidy. Raising it
@@ -51,11 +51,11 @@ jobs:
           # reason. zizmor reports the same thing about any checkout that omits this — `artipacked`.
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # OpenSpec requires Node 20.19.0 or later. 22 is the active LTS line. No `cache:` key: npm
+          # OpenSpec requires Node 22.20.0 or later. 26 is the active LTS line. No `cache:` key: npm
           # caching keys off a lockfile, and fourteen of these repositories have no manifest at all.
-          node-version: "22"
+          node-version: "26"
 
       - name: Install the pinned OpenSpec CLI
         # zizmor reports `adhoc-packages` here at low severity, and this gate runs at
@@ -63,15 +63,28 @@ jobs:
         # being a raised threshold. The audit asks for a lockfile. The only way to have one is a
         # package.json in the repository, and a tracked package.json makes fleet.yml demand an
         # eslint.config.* that fourteen of these repositories have no code to lint. The property the
-        # audit protects is that what runs here is a known version, and `@1.10.0` is exactly that —
-        # the same pin, in the same form, as `version: 1.29.0` in zizmor.yml.
-        run: npm install --global @fission-ai/openspec@1.10.0 # zizmor: ignore[adhoc-packages]
+        # audit protects is that what runs here is a known version, and `@2.4.2` is exactly that —
+        # the same pin, in the same form, as `version: 1.33.1` in zizmor.yml.
+        run: npm install --global @fission-ai/openspec@2.4.2 # zizmor: ignore[adhoc-packages]
 
       - name: Every spec and every change is well formed
         # `--strict` is the stronger reading: it turns a warning into a failure. A change with no spec
         # delta also fails here unless its .openspec.yaml declares `skip_specs: true`, which is the
         # escape for a refactor that changes no behaviour.
-        run: openspec validate --all --strict
+        #
+        # One warning is not fatal here: a requirement longer than 500 characters. OpenSpec 1.10
+        # reported that length as information and `--strict` passed it; later releases report it as a
+        # warning, and the CLI has no setting for one rule. The filter keeps that one finding where it
+        # was and fails on every other warning and error. It reads the JSON report and not the exit
+        # code, and it fails closed: a report without an `items` list is a `jq` error.
+        run: |
+          set -uo pipefail
+          openspec validate --all --strict --json > report.json
+          jq -r '.items[] | .type as $t | .id as $i | .issues[]
+                 | select(.level != "INFO" and (.message | contains("very long") | not))
+                 | "::error::\($t) \($i): \(.path): \(.message)"' report.json
+          jq -e '[.items[].issues[]
+                  | select(.level != "INFO" and (.message | contains("very long") | not))] == []' report.json
 
       - name: No change was archived with work left undone
         # This is the one mechanically checkable part of the test-first discipline, and it is the

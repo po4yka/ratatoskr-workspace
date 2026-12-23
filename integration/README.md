@@ -174,7 +174,7 @@ keys and their own volumes; the Molecule checks cover service users and host gro
 `RATATOSKR_SITE027_APT_HTTPS=1` is an explicit build workaround for networks that refuse Debian's
 HTTP mirror. It makes private copies of the pinned child Dockerfiles, changes the mirror scheme to
 HTTPS, copies the builder's verified CA bundle before runtime package installation, and selects the
-already installed Rust 1.97.0 toolchain without downloading optional components. Release builds
+already installed Rust 1.100.1 toolchain without downloading optional components. Release builds
 use two Cargo jobs. The Notes fixture uses the same job bound. It changes no child
 source or lockfile and weakens no TLS or package verification. Evidence records this deviation in
 `build-deviations.txt`. `result.json` records the exact revisions, assertions and fixture boundaries.

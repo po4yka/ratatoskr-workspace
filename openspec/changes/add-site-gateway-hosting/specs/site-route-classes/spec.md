@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-site-publications` (SITE-025) to be archived first.
-
 ## MODIFIED Requirements
 
 ### Requirement: Every site route has exactly one class

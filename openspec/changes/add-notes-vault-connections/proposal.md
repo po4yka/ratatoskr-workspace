@@ -149,3 +149,7 @@ repositories can be removed from the fleet by reverting the workspace item.
 - A new external dependency: Obsidian Headless is an open beta with no declared license. The
   design records the exit path if it changes or goes away. Spike 3.2 found that `ob` reads both
   passwords from standard input, so no password enters argv.
+
+## Archive order
+
+- The `fleet-bus-topology` delta requires `xr-021-fleet-round-5` to be archived first.

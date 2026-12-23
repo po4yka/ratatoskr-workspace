@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-notes-write-back` (OBS-024) to be archived first.
-
 ## MODIFIED Requirements
 
 ### Requirement: The snapshot pins every product repository

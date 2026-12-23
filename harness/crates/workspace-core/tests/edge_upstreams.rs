@@ -180,7 +180,10 @@ fn a_route_in_neither_group_is_reported() {
     for (name, port) in UNIMPLEMENTED {
         routes.insert(name.to_owned(), port);
     }
-    assert!(classification_problems(&routes).is_empty());
+    assert_eq!(
+        classification_problems(&routes),
+        [] as [std::string::String; 0]
+    );
 
     routes.insert("BILLING".to_owned(), 8099);
     let problems = classification_problems(&routes);

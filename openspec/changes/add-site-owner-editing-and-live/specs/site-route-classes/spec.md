@@ -1,7 +1,5 @@
 # Spec Delta
 
-This delta requires `add-site-gateway-hosting` (SITE-026) to be archived first.
-
 ## ADDED Requirements
 
 ### Requirement: The sign-in routes have the management and sign-in classes

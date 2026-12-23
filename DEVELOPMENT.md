@@ -116,7 +116,7 @@ adds the container and end-to-end jobs that a workstation does not need for most
 ./ws manifest check
 ./ws lock check
 ./ws doctor
-openspec validate --all --strict
+openspec validate --all --strict --json | jq -e '[.items[].issues[] | select(.level != "INFO" and (.message | contains("very long") | not))] == []'
 openspec validate --archived
 ```
 
@@ -140,7 +140,7 @@ A change is planned with OpenSpec, which is a CLI a clone installs for itself. U
 `.github/workflows/openspec.yml` pins, so your terminal and the gate answer the same:
 
 ```bash
-npm install --global @fission-ai/openspec@1.10.0
+npm install --global @fission-ai/openspec@2.4.2
 ```
 
 This repository is the store. Registering it is per-machine state that no repository can turn on

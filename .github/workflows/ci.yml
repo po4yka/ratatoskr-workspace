@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned cargo-deny
-        run: cargo install cargo-deny --version 0.22.2 --locked # zizmor: ignore[adhoc-packages]
+        run: cargo install cargo-deny --version 0.22.3 --locked # zizmor: ignore[adhoc-packages]
 
       - name: Dependency policy and advisories
         working-directory: harness
@@ -45,7 +45,7 @@ jobs:
       packages: write      # ghcr.io push, unused here
       id-token: write      # attestation signing, unused here
       attestations: write  # attestation record, unused here
-    uses: ./.github/workflows/reusable-release-artifact.yml
+    uses: $/.github/workflows/reusable-release-artifact.yml
     with:
       context: harness/fixtures/release-artifact
       units: harness/fixtures/release-artifact/deploy/systemd
@@ -66,14 +66,14 @@ jobs:
           submodules: recursive
 
       - name: Install oras
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       - name: Install the pinned Molecule toolchain
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet \
-            ansible-core==2.19.15 molecule==26.11.1 'molecule-plugins[docker]==26.11.0' docker==7.2.0 # zizmor: ignore[adhoc-packages]
-          "$RUNNER_TEMP/venv/bin/ansible-galaxy" collection install community.docker:==5.4.1 ansible.posix:==2.2.2
+            ansible-core==2.21.7 molecule==26.12.0 'molecule-plugins[docker]==26.11.0' docker==7.2.0 # zizmor: ignore[adhoc-packages]
+          "$RUNNER_TEMP/venv/bin/ansible-galaxy" collection install community.docker:==5.4.2 ansible.posix:==2.2.2
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Converge, idempotence and verify
@@ -143,7 +143,7 @@ jobs:
         working-directory: harness
         run: |
           test -f rust-toolchain.toml
-          grep -F 'channel = "1.97.0"' rust-toolchain.toml
+          grep -F 'channel = "1.100.1"' rust-toolchain.toml
           cargo --version
 
       - name: Rust formatting

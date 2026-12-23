@@ -1,7 +1,8 @@
 # assertion-key-procedure Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-round-3. Update Purpose after archive.
+How an operator creates the Ed25519 key that signs Telegram identity assertions, derives its public
+half and enables it in Edge, without either command printing the seed.
 
 ## Requirements
 

@@ -845,7 +845,7 @@ the check name says which of the two failed, and a network fault never masks a m
 | `min-severity` | `low` | Drops the informational tier. Across these 16 repositories that tier is one audit, `anonymous-definition`: 34 findings, 0 defects. The trade is that a future finding arriving at informational severity is dropped unseen |
 | `advanced-security` | `false` | This is what makes it a gate. See below |
 | `annotations` | `true` | Findings appear on the diff. The action refuses this together with `advanced-security: true` |
-| `version` | `1.29.0` | Pinned, like `rust-toolchain.toml` and `Cargo.lock`. Dependabot moves the action's SHA and does not move this input, so a `zizmor` release cannot turn 18 repositories red overnight |
+| `version` | `1.33.1` | Pinned, like `rust-toolchain.toml` and `Cargo.lock`. Dependabot moves the action's SHA and does not move this input, so a `zizmor` release cannot turn 18 repositories red overnight |
 
 The two audits that `pedantic` adds and `regular` does not report at all are the two that matter
 here. `excessive-permissions` is the `permissions: write-all` that `SECURITY.md` forbids.
@@ -912,7 +912,7 @@ Two commands, and the second is the one that earns the file:
 
 | Command | The failure it catches |
 |---|---|
-| `openspec validate --all --strict` | A malformed proposal, spec or task list. `--strict` makes a warning fatal, and a change carrying no spec delta fails unless its `.openspec.yaml` declares `skip_specs: true` |
+| `openspec validate --all --strict --json`, filtered | A malformed proposal, spec or task list. `--strict` makes a warning fatal except the one for a requirement over 500 characters, and a change carrying no spec delta fails unless its `.openspec.yaml` declares `skip_specs: true` |
 | `openspec validate --archived` | A change archived with a task still unticked. Archiving is what folds a delta into the specs, so this is a spec claiming behaviour that nothing proved |
 
 Both halves of the second one were measured, on a change whose task list is the pair this fleet
@@ -925,8 +925,8 @@ an unticked first task is a test that was never run.
 ### Why it runs in the nine repositories that have no specs yet
 
 Because it answers correctly there, which was measured rather than assumed. Against an OpenSpec root
-with no specs and no changes, `openspec validate --all --strict` prints `No items found to validate`
-and exits 0, and `openspec validate --archived` prints `No archived changes found` and exits 0. One
+with no specs and no changes, `openspec validate --all --strict --json` reports an empty item list,
+which the filter accepts, and `openspec validate --archived` prints `No archived changes found` and exits 0. One
 identical file therefore works everywhere, and a repository is gated from the commit that writes its
 first spec rather than from a later commit that remembers to add the workflow.
 
@@ -939,12 +939,19 @@ two failed, and a network fault reddens `openspec / specs` and never `fleet / in
 
 ### The version is pinned, and here that is load-bearing
 
-`@fission-ai/openspec@1.10.0`, pinned in the workflow the way `zizmor` is pinned to `1.29.0`.
+`@fission-ai/openspec@2.4.2`, pinned in the workflow the way `zizmor` is pinned to `1.33.1`.
 Dependabot moves an action SHA and does not move this input. Stores — the mechanism the fleet plans
 with — are a beta feature whose flags, file formats and JSON keys may change between releases, so an
 unpinned CLI could change the meaning of the gate without a commit here. Raising it is one commit to
 `reusable-openspec.yml` here and a wrapper SHA raised by `ws fleet repin` in each repository, and
 the drift check fails until every wrapper carries it.
+
+The step from 1.10 to 2.4 brought one rule change. A requirement over 500 characters was information
+in 1.10 and is a warning now, so `--strict` alone failed 17 of the 22 repositories on 2026-12-23, and
+the CLI has no setting for one rule. The gate therefore reads the JSON report, passes that one finding
+as before, and fails on every other warning and error. The same run found 18 specs whose Purpose was
+still the archive placeholder and ten deltas with text that an archive would have dropped; those were
+corrected, not filtered.
 
 ### What it does not do
 
@@ -959,9 +966,9 @@ than one it could have read. It is advisory by construction: no exit code stands
 
 ### Measured before it was turned on
 
-`openspec init` generates nineteen files per repository — six commands under `.claude/commands/opsx/`,
-six skills under `.claude/skills/openspec-*/`, six under `.agents/skills/openspec-*/` for Codex, and
-`.agents/skills/.openspec-target`. Every one of them is markdown.
+`openspec init` generated nineteen files per repository at the first rollout, all of them markdown.
+OpenSpec 2 generates skills only: seven under `.agents/skills/openspec*/`, one symlink to each under
+`.claude/skills/`, and `.agents/skills/.openspec-target`.
 
 That made one measurement necessary before anything was committed, and it is the lesson [the gate
 matched itself](#the-gate-matched-itself-and-the-local-test-could-not-see-it) already paid for once:
@@ -986,8 +993,8 @@ new file before it was committed rather than by a first red run.
 The audit asks for a lockfile. There is no way to have one here: a lockfile needs a `package.json`,
 and a tracked `package.json` makes `fleet.yml` demand an `eslint.config.*` in nine repositories
 that have no code to lint. The property the audit protects is that what executes is a known version,
-and `@fission-ai/openspec@1.10.0` is exactly that — the same pin, in the same form, as
-`version: 1.29.0` in `zizmor.yml`.
+and `@fission-ai/openspec@2.4.2` is exactly that — the same pin, in the same form, as
+`version: 1.33.1` in `zizmor.yml`.
 
 So the line carries `# zizmor: ignore[adhoc-packages]` with the reason written beside it, in the same
 spirit as `#[expect(clippy::too_many_lines, reason = "...")]` at a site rather than a raised number in

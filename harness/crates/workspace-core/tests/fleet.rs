@@ -51,7 +51,7 @@ fn rust_target_receives_every_shared_generated_and_rust_file() {
         !target.join("README.md").exists(),
         "a non-fleet file was copied"
     );
-    assert!(report.withheld.is_empty());
+    assert_eq!(report.withheld, [] as [std::string::String; 0]);
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn second_run_changes_nothing() {
 
     let second = fleet_init(&source, &target, false).expect("second run succeeds");
 
-    assert!(!first.copied.is_empty());
+    assert_ne!(first.copied, [] as [std::string::String; 0]);
     assert!(
         second.copied.is_empty(),
         "second run copied {:?}",

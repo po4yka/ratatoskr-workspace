@@ -1,7 +1,8 @@
 # operation-report-authority Specification
 
 ## Purpose
-TBD - created by archiving change xr-021-fleet-round-2. Update Purpose after archive.
+Which reports Platform applies to an operation, judged by the tenant and the producer, and the risk
+that remains because the report subject is shared.
 
 ## Requirements
 
