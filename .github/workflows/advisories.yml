@@ -22,6 +22,6 @@ jobs:
     permissions:
       contents: read
       issues: write  # the called job files the finding as an issue
-    uses: po4yka/ratatoskr-workspace/.github/workflows/reusable-advisories.yml@813ebc9d03272565df451fb2a235fdc1fc13f684 # zizmor: ignore[stale-action-refs,ref-version-mismatch]
+    uses: po4yka/ratatoskr-workspace/.github/workflows/reusable-advisories.yml@42353aa155bf415d51dce8a94a2b55ecb5d5a05c # zizmor: ignore[stale-action-refs,ref-version-mismatch]
     with:
       manifest-dir: harness
