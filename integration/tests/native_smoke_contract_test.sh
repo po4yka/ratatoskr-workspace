@@ -117,6 +117,7 @@ for script in "${scripts[@]}"; do
   [[ "$(matches "$script" '(^|[^A-Za-z_])(pkill|killall)([^A-Za-z_]|$)')" == 0 ]] || fail "$script uses pkill or killall"
   [[ "$(matches "$script" '(^|[^A-Za-z_./-])/tmp/')" == 0 ]] || fail "$script writes under /tmp"
   [[ -z "$(code_lines "$script" | awk '/(^|[ \t0-9&])>>?[ \t]*\// && !/\/dev\/(null|stderr)/')" ]] || fail "$script redirects to an absolute path outside the state directory"
+  [[ "$(matches "$script" 'stat -f.*[|][|].*stat -c')" == 0 ]] || fail "$script tries the BSD form of stat first; GNU stat prints file system data for it, so the GNU form (stat -c) goes first"
   case "$script" in
     */lib/services.sh) ;;
     *) [[ "$(matches "$script" '(^|[;&|({ \t])kill[ \t]')" == 0 ]] || fail "$script calls kill; only lib/services.sh may, and only on a recorded pid" ;;

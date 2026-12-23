@@ -52,7 +52,7 @@ flow_run() {
   derived=$("$webhook" assertion-key public "$S/keys/telegram-signing-key" 2>/dev/null)
   assert assertion_key_generate_prints_the_public_key '[ -n "$public" ] && [ ${#public} = 44 ]' "length ${#public}"
   assert assertion_key_public_agrees_with_generate '[ "$public" = "$derived" ]'
-  assert seed_file_mode_is_0600 '[ "$(stat -f %Lp "$S/keys/telegram-signing-key" 2>/dev/null || stat -c %a "$S/keys/telegram-signing-key")" = 600 ]'
+  assert seed_file_mode_is_0600 '[ "$(stat -c %a "$S/keys/telegram-signing-key" 2>/dev/null || stat -f %Lp "$S/keys/telegram-signing-key")" = 600 ]'
   printf '%s\n' "$KAT_SEED" >"$S/keys/kat-seed"
   assert assertion_key_known_answer_rfc8032 '[ "$("$webhook" assertion-key public "$S/keys/kat-seed")" = "$KAT_PUBLIC" ]' "RFC 8032 section 7.1 test 1"
   rm -f "$S/keys/kat-seed"
