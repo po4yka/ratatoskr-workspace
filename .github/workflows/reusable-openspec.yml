@@ -78,13 +78,14 @@ jobs:
         # was and fails on every other warning and error. It reads the JSON report and not the exit
         # code, and it fails closed: a report without an `items` list is a `jq` error.
         run: |
-          set -uo pipefail
-          openspec validate --all --strict --json > report.json
+          set -euo pipefail
+          report="$RUNNER_TEMP/openspec-report.json"
+          openspec validate --all --strict --json > "$report" || true
           jq -r '.items[] | .type as $t | .id as $i | .issues[]
                  | select(.level != "INFO" and (.message | contains("very long") | not))
-                 | "::error::\($t) \($i): \(.path): \(.message)"' report.json
+                 | "::error::\($t) \($i): \(.path): \(.message)"' "$report"
           jq -e '[.items[].issues[]
-                  | select(.level != "INFO" and (.message | contains("very long") | not))] == []' report.json
+                  | select(.level != "INFO" and (.message | contains("very long") | not))] == []' "$report"
 
       - name: No change was archived with work left undone
         # This is the one mechanically checkable part of the test-first discipline, and it is the

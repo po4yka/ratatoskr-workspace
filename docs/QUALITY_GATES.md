@@ -847,6 +847,12 @@ the check name says which of the two failed, and a network fault never masks a m
 | `annotations` | `true` | Findings appear on the diff. The action refuses this together with `advanced-security: true` |
 | `version` | `1.33.1` | Pinned, like `rust-toolchain.toml` and `Cargo.lock`. Dependabot moves the action's SHA and does not move this input, so a `zizmor` release cannot turn 18 repositories red overnight |
 
+Release 1.33 reports two audits on each call of a reusable workflow of this workspace:
+`stale-action-refs`, because the pinned commit has no tag, and `ref-version-mismatch`, because `main`
+moves past the pin. Both are true of every pin the fleet can have, since this repository publishes no
+tags, and `drift.yml` is the check that says when such a pin is old. Those lines carry an ignore for
+the two audits. Every third-party action stays under both.
+
 The two audits that `pedantic` adds and `regular` does not report at all are the two that matter
 here. `excessive-permissions` is the `permissions: write-all` that `SECURITY.md` forbids.
 `unpinned-images` is this fleet's SHA-pinning rule applied to a container image instead of an action.
