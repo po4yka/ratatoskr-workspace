@@ -8,7 +8,7 @@ static NEXT_FLEET_FIXTURE: AtomicU64 = AtomicU64::new(1);
 
 /// Files every fleet source in these fixtures carries. `dependabot-automerge.yml` is deliberately
 /// absent, so the report of files the source lacks has something to say.
-pub(crate) const SHARED: [&str; 7] = [
+pub(crate) const SHARED: [&str; 10] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
     ".github/workflows/openspec.yml",
@@ -16,6 +16,9 @@ pub(crate) const SHARED: [&str; 7] = [
     ".gitattributes",
     ".editorconfig",
     "LICENSE",
+    ".claude/settings.json",
+    ".codex/rules/git-safety.rules",
+    "opencode.json",
 ];
 
 /// One path under each prefix `openspec init` generates.

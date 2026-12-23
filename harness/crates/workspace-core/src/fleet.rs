@@ -14,7 +14,7 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::Path;
 
 /// Files every fleet repository carries identically, whatever its class.
-const SHARED_FILES: [&str; 8] = [
+const SHARED_FILES: [&str; 11] = [
     ".github/workflows/fleet.yml",
     ".github/workflows/zizmor.yml",
     ".github/workflows/openspec.yml",
@@ -23,6 +23,9 @@ const SHARED_FILES: [&str; 8] = [
     ".gitattributes",
     ".editorconfig",
     "LICENSE",
+    ".claude/settings.json",
+    ".codex/rules/git-safety.rules",
+    "opencode.json",
 ];
 
 /// The prefixes of the paths `openspec init` generates. These are the prefixes `drift.yml` names

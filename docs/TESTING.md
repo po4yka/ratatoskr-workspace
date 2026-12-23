@@ -1,7 +1,7 @@
 # Workspace testing strategy
 
 > Status: Snapshot test layers implemented; later orchestration layers proposed
-> Last reviewed: 2026-08-30
+> Last reviewed: 2026-12-23
 
 ## Required layers
 
@@ -37,19 +37,12 @@ symbolic links kept, class selection and the class-mismatch refusal, conflicts w
 `--force`, idempotence, committed-only content, the withheld `advisories.yml`, and the lists of
 absent and still-missing files. `commands.rs` covers the command line and its exit codes.
 
-Run the complete code gate from the repository root:
+`harness/crates/workspace-core/tests/agent_guards.rs` keeps the guard files of Claude Code, Codex and
+OpenCode in agreement, and checks that `drift.yml` compares them. `docs/AGENT_HARNESS.md` describes
+the files.
 
-```bash
-build-gate -- sh -lc 'cd harness && cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features --locked -- -D warnings && cargo test --workspace --all-features --locked'
-cd harness && cargo deny check
-cd ..
-./ws manifest check
-./ws lock check
-./ws status
-./ws doctor
-```
-
-The final four commands do not fetch or repair. A fresh clone must first run
+`DEVELOPMENT.md` (section Quality gates) holds the complete gate. The `ws` commands in it do not
+fetch or repair. A fresh clone must first run
 `git submodule update --init --recursive`. Snapshot success proves authority consistency and clean
 materialization, not child CI, deployment, provider access, or runtime end-to-end behavior.
 

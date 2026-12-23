@@ -2,7 +2,7 @@
 
 > Status: Implemented snapshot slice; later orchestration proposed
 > Owner: `ratatoskr-workspace`  
-> Last reviewed: 2026-08-30
+> Last reviewed: 2026-12-23
 > Related: `README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`
 
 ## Current stage
@@ -15,7 +15,7 @@ and deterministic agent runners remain proposed.
 
 ## Intended toolchain
 
-Rust, system Git, Docker Compose, GitHub APIs, and adapters for Claude Code and Codex. Toolchain versions must be pinned and used consistently by local development and CI.
+Rust, system Git, Docker Compose and GitHub APIs. The planned runner milestone adds adapters for Claude Code and Codex. Toolchain versions must be pinned and used consistently by local development and CI.
 
 ## Snapshot commands
 
@@ -40,8 +40,9 @@ drift, graph, and MCP commands remain planned and must not be documented as exec
 
 It copies, from the committed tree of `--from` (default: this workspace), the files `drift.yml`
 requires to be identical across the fleet: `fleet.yml`, `zizmor.yml`, `openspec.yml`,
-`dependabot-automerge.yml`, `.githooks/pre-commit`, `.gitattributes`, `.editorconfig`, `LICENSE`
-and every file `openspec init` generates. A target with a root `Cargo.toml` is the Rust class and
+`dependabot-automerge.yml`, `.githooks/pre-commit`, `.gitattributes`, `.editorconfig`, `LICENSE`,
+the three assistant guard files (`.claude/settings.json`, `.codex/rules/git-safety.rules`,
+`opencode.json`) and every file `openspec init` generates. A target with a root `Cargo.toml` is the Rust class and
 also gets `.github/dependabot.yml`, `skills-lock.json`, `advisories.yml` and the vendored Rust skills
 with their `.claude/skills/` symlinks; any other target gets `.github/dependabot.yml` only. Bytes,
 the executable bit and symlinks are kept exactly, and uncommitted content in the source is never
@@ -53,6 +54,8 @@ copied.
   in `harness/` and is reported as not copied; pass `--from` a Rust product repository to get it.
 - A file that exists and differs is a conflict: every conflict is listed and nothing is written,
   unless `--force` is given.
+- Write `AGENTS.md` from the shared sections of a repository of the same class, as
+  `docs/AGENT_HARNESS.md` describes.
 - Files the source lacks are reported, and so are the required files the target still has to write
   itself: `.gitignore`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, `SECURITY.md`,
   `openspec/config.yaml`, the five `docs/` files `fleet.yml` requires, and for Rust `clippy.toml`
@@ -92,7 +95,7 @@ shared wrapper would still differ from the workspace copy after the re-pin (brin
 
 1. Read `AGENTS.md` and identify the changeset.
 2. Never edit pinned submodule baselines directly.
-3. Work only in task-specific worktrees.
+3. Work only in a task worktree or in a separate clone.
 4. Keep one writer per repository and task.
 5. Run repository-local checks before workspace integration checks.
 6. Update requirements, interfaces, threat model, tests, and ADRs when behavior changes.
@@ -101,13 +104,31 @@ shared wrapper would still differ from the workspace copy after the re-pin (brin
 
 Formatting, linting, tests, generated artifacts, manifest/lock consistency, contract compatibility, integration profiles, and secret scanning must pass before a release snapshot advances `main`.
 
+This is the full gate, run from the repository root with initialized submodules. The Rust tests also
+need a `python3` that can import `jinja2`, which `sites_ingress.rs` uses. `.github/workflows/ci.yml`
+adds the container and end-to-end jobs that a workstation does not need for most changes.
+
+```bash
+(cd harness && cargo fmt --all -- --check)
+(cd harness && cargo clippy --workspace --all-targets --all-features --locked -- -D warnings)
+(cd harness && cargo test --workspace --all-features --locked)
+(cd harness && cargo deny check)
+./ws manifest check
+./ws lock check
+./ws doctor
+openspec validate --all --strict
+openspec validate --archived
+```
+
+On the shared development Mac, put `build-gate --` before each Cargo command, so that builds of
+several repositories do not run at the same time.
+
 `docs/QUALITY_GATES.md` records which of those gates exist today, in which repository, and what each one measured before it was accepted. It also lists the checks that were rejected, with the reason, so that a later reader does not add them again.
 
 Code size limits are part of that set. A function, a signature, a block and a file each have a
 maximum, the numbers live in the linter configuration of the repository they govern, and
-`docs/QUALITY_GATES.md` records each number with the command that measured it. Eight repositories
-currently have a product manifest and size-limit configuration; the other nine have no product
-code. `fleet.yml` fails when a `Cargo.toml` arrives without `clippy.toml`, or a `package.json`
+`docs/QUALITY_GATES.md` records each number with the command that measured it, and lists the
+repositories that carry the configuration. `fleet.yml` fails when a `Cargo.toml` arrives without `clippy.toml`, or a `package.json`
 without `eslint.config.js`, so a first code commit cannot land without the file that carries its
 limits.
 

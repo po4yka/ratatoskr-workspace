@@ -30,7 +30,7 @@ It is responsible for:
 - coordinating cross-repository changesets and pull requests;
 - holding the OpenSpec store the whole fleet plans against;
 - running system-level integration and restore tests;
-- generating shared Claude Code and Codex configuration;
+- keeping the shared Claude Code, Codex and OpenCode configuration identical in every repository;
 - producing reproducible deployment and release snapshots.
 
 It does **not** own runtime domain data or implement product services.
@@ -47,6 +47,8 @@ repos/
 ├── knowledge/
 ├── github/
 ├── vault/
+├── notes/
+├── sites/
 ├── integrations/
 │   ├── telegram/
 │   └── channel-digests/
@@ -61,7 +63,9 @@ repos/
     ├── web/
     ├── mobile/
     ├── browser-extension/
-    └── export-agent/
+    ├── export-agent/
+    ├── obsidian-plugin/
+    └── site-sdk/
 ```
 
 The legacy `ratatoskr` backend and its web client are retired. Their local archives, which had no
@@ -274,12 +278,12 @@ Each of the twenty-one above references it by name from its own `openspec/config
 4. Production dependencies never rely on committed relative paths between repositories.
 5. Workspace `main` always identifies a verified compatible snapshot.
 6. Secrets never enter manifests, task context, agent prompts, logs, or traces.
-7. Agents do not push, merge, or rewrite history outside the harness workflow.
+7. Agents push, merge and publish only when the task or the owner asks for it, and never rewrite published history.
 8. System-level validation uses the exact task worktrees proposed for the change.
 
 ## Milestones
 
-1. Completed: pin all sixteen product repositories and implement semantic manifest, deterministic
+1. Completed: pin every product repository, twenty-one today, and implement semantic manifest, deterministic
    lock evidence, read-only status, and strict doctor.
 2. Add task worktree creation and cleanup.
 3. Add Claude Code and Codex runners.
@@ -292,17 +296,19 @@ The snapshot slice is implemented and tested. Sections that describe task worktr
 profiles, agent runners, PR/release automation, or MCP are target architecture until their own
 changes land.
 
-The fleet is not. Fourteen of the twenty-one pinned product repositories hold code:
+All twenty-one pinned product repositories hold code. This table names what exists and the main gap.
+The README of each repository is the authority on its own state, so correct a row here when it
+disagrees.
 
 | Repository | State |
 |---|---|
-| `ratatoskr-contracts` | Rust. Seven contract crates, deterministic schema generation, fixtures, and CI. Document IR, social-source, and AI-archive contracts are implemented; packages are not published. |
-| `ratatoskr-platform` | Rust. All ten milestones: an API, an outbox and inbox, a scheduler, and a single-host deployment profile. It was installed on the target once to prove the vertical slice; that host is now frozen and what runs on it is older than `main`. |
-| `ratatoskr-extractor` | Rust. Safe bounded retrieval, HTML and direct-PDF Document IR extraction, durable command processing, and operation reporting. Browser and provider adapters remain planned. |
-| `ratatoskr-knowledge` | Rust. The bounded first article-analysis pipeline and real OpenRouter adapter. Bus integration, search, and embeddings remain planned. |
-| `ratatoskr-github` | Rust. Service foundation, operator plane, and the first current schema. Account and synchronization behavior remains planned. |
-| `ratatoskr-vault` | Rust. Service foundation, operator plane, and the first current schema. Mirror, snapshot, storage, and restore workers remain planned. |
-| `ratatoskr-telegram` | Rust. Service foundation, Bot API client, and durable secure webhook intake. Identity and domain processing remain planned. |
+| `ratatoskr-contracts` | Rust. Fifteen contract crates, deterministic JSON Schema and TypeScript generation, fixtures, public-API baselines and a compatibility job. No OpenAPI document, and no package is published. |
+| `ratatoskr-platform` | Rust. Every milestone: the public capture and operation APIs, webhook ingest, the outbox and inbox, the scheduler and a single-host deployment profile. It was installed on the target once to prove the vertical slice; that host is now frozen and runs an older revision than `main`. |
+| `ratatoskr-extractor` | Rust. Bounded retrieval, HTML and PDF extraction to Document IR, the Hacker News, Reddit and YouTube adapters, and the isolated browser worker. OCR for scanned PDFs is planned. |
+| `ratatoskr-knowledge` | Rust. Article analysis through a budgeted provider adapter, full-text search, optional embeddings, and optional bus roles that consume documents, social sources, archives, notes, repository requests and channel recaps. There is no public analysis endpoint. |
+| `ratatoskr-github` | Rust. Repository identity, star and list synchronization, repository modes, idempotent mutations and the authenticated domain API. No bus consumer delivers its sync command yet, and the OAuth PKCE flow is planned. |
+| `ratatoskr-vault` | Rust. Mirrors, signed snapshots, Git LFS, wiki targets, restore drills, replication and retention, and the backup-policy lane. Running the mirrors for enrolled targets, provider collectors and the relay of the other outbox facts are planned. |
+| `ratatoskr-telegram` | Rust. Webhook intake, the update pipeline, ordered delivery, operation projections, notifications, and the GitHub and library flows. Mini App authentication is gated. |
 | `ratatoskr-channel-digests` | Rust. An owner-scoped loopback API and a worker that reads subscribed public channels through one MTProto session, preserves post revisions, builds digest manifests, and exchanges recap requests and results with Knowledge. |
 | `ratatoskr-web` | TypeScript. Generated Edge gateway, authenticated shell, public status, search/reader and archive views, owner operational views, the notes editor and conflict view, the site administration views, the consent page of a site sign-in and the `site_owner` sessions in the session list, Vitest/Playwright accessibility coverage, build, and CI. |
 | `ratatoskr-notes` | Rust. Vault connections with one channel per vault, disconnect, the Sync supervisor, the index and the read API. The write path: pending writes, conflicts, the write mode, the device queue, and link rewrite tested against recordings of the real Obsidian app. The loopback-only internal index route that `ratatoskr-sites` reads. The upload routes of a site owner session, which are the only routes that serve it besides the conflict read. |
@@ -310,19 +316,24 @@ The fleet is not. Fourteen of the twenty-one pinned product repositories hold co
 | `ratatoskr-site-sdk` | TypeScript. The starter template: a home page that lists the pages of a release and a page view that renders the `ast` of a page, never its `html`, against a stub of the Content Delivery API. The client of the four delivery routes is generated from the API description that `ratatoskr-sites` publishes, vendored byte-exact (ADR-0012), and the template reads its release through it. Owner mode (SITE-027): sign-in with PKCE, the site event stream with resume, and edits through a blob, from the vendored Platform description. The reusable bundle workflow and the commands `ratatoskr-site login` and `ratatoskr-site deploy` (SITE-026). |
 | `ratatoskr-sites` | Rust. The service of SITE-025: the selection of the published notes, slugs, the privacy filter, the closed HTML allowlist, the canonical release with its id and its switch, the build triggers, the manifest and its approval projection, the effective set, the publication routes, and the four routes of the Content Delivery API with search. It reads the notes index over HTTP on loopback, and a removal build rebuilds from the files of the current release, so it releases no new content. It serves a single owner. The sites gateway (SITE-026) serves approved static bundles and routes reserved requests to Edge; its host enrollment is tested on a disposable host. The workspace privacy scenario reads all release pages and assets and searches the canaries through real services. |
 | `ratatoskr-export-agent` | Swift. A macOS menu-bar agent that finds and keeps the ChatGPT and Claude export archives of an inbox (the live upload is pending), and the `cli` channel of an Obsidian vault, which applies the writes of the device queue through the Obsidian CLI. No notarized build yet. |
-| `x`, `instagram`, `threads`, `chatgpt`, `claude`, `mobile`, `browser-extension` | Documents and fleet/OpenSpec gates. No product manifest or runtime yet. |
+| `ratatoskr-x` | Rust. Durable application behaviour of plan items 1 to 9. The service runs the outbox relay and the explicit capture lane. No service path synchronizes bookmarks or calls the write-back library yet, and the cutover is planned. |
+| `ratatoskr-instagram` | Rust. Explicit capture, public resolution, the official account connection, own-media synchronization and Data Export intake. It is not validated against a live provider or a real export. |
+| `ratatoskr-threads` | Rust. The service runs explicit capture, public resolution and the outbox relay. OAuth, own-post synchronization, Data Export import, media retention and privacy deletion are tested libraries that it does not start yet. Provider writes are planned. |
+| `ratatoskr-chatgpt` | Rust. Receipt, inspection, import, completeness reports, privacy deletion, reparse and portable export for the documented synthetic schema. No parser for a real export yet. |
+| `ratatoskr-claude` | Rust. The same archive lifecycle, verified against a synthetic export schema only. |
+| `ratatoskr-mobile` | Kotlin Multiplatform and Swift. Android and iOS shells, device pairing, the capture queue, the iOS Share Extension, operation status and library search. No file reaches a server: Platform has no public receipt binding. |
+| `ratatoskr-browser-extension` | TypeScript. A Manifest V3 extension with device pairing, URL capture, a bounded local queue and operation polling, packaged for Chromium and Firefox. |
 
 With `ratatoskr-notes`, `ratatoskr-obsidian-plugin` and `ratatoskr-site-sdk`, `ratatoskr-sites`
 connects Obsidian vaults and serves independent sites. `docs/NOTES_AND_SITES.md` separates implemented behavior from the remaining acceptance gates, and ADR-0010 and
 ADR-0011 record the decisions.
 
-The first domain loop now exists in source: Platform publishes
-`cmd.content.capture.requested.v1`, Extractor consumes it durably and reports the terminal operation
-outcome, and Platform projects that report without discarding its structured detail. Knowledge can
-analyse Document IR through its library pipeline, but it is not connected to that bus flow yet.
+The first domain loop exists in source: Platform publishes `cmd.content.capture.requested.v1`,
+Extractor consumes it durably and reports the terminal outcome, Platform projects that report, and the
+optional ingest role of Knowledge analyses the extracted document.
 
-The deployment target remains frozen until the workspace can pin compatible commits and validate
-them through an integration profile. `docs/DEPLOYMENT_TARGET.md` describes the machine as a
+The deployment target remains frozen. The workspace pins compatible commits, and the integration
+profiles under `integration/` validate selected flows, not the whole system. `docs/DEPLOYMENT_TARGET.md` describes the machine as a
 performance budget for the code being written now — four Cortex-A76 cores, 15 GiB, 16 KiB pages,
 one NVMe — and not as an environment anyone operates.
 

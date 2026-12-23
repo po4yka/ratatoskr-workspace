@@ -1,12 +1,12 @@
 # Workspace implementation plan
 
 > Status: Snapshot milestone implemented; later milestones proposed
-> Last reviewed: 2026-08-30
+> Last reviewed: 2026-12-23
 
 ## Milestones
 
 1. Completed: define and validate format-v1 `workspace.toml` and `workspace.lock`.
-2. Completed: materialize all sixteen product repositories as audited pinned submodules.
+2. Completed: materialize every product repository, twenty-one today, as audited pinned submodules.
 3. Completed for snapshot scope: implement `ws manifest check`, lock generate/check, status, and
    strict doctor. General graph and remote drift commands remain open.
 4. Implement idempotent task worktree creation and verification.
@@ -20,7 +20,7 @@
 
 ## Implemented vertical slice
 
-The semantic manifest describes all sixteen product repositories, Git gitlinks select exact audited
+The semantic manifest describes all twenty-one product repositories, Git gitlinks select exact audited
 commits, the generated lock records normalized authority and pinned content digests, status is
 read-only, and doctor is the strict local/hosted gate. Task lifecycle is the next vertical slice.
 

@@ -1,7 +1,7 @@
 # Workspace documentation
 
 > Status: Proposed  
-> Last reviewed: 2026-08-23
+> Last reviewed: 2026-12-23
 
 - `ARCHITECTURE.md` — target superproject, harness, worktree, integration, and release architecture.
 - `REQUIREMENTS.md` — functional and non-functional requirements.
@@ -17,6 +17,8 @@
 - `QUALITY_GATES.md` — the static analysis, linters, CI and Git hooks that the 22 repositories have,
   the checks that were measured and rejected, why there is no continuous deployment yet, and what
   arrives with the first code. `Implemented`.
+- `AGENT_HARNESS.md` — how the instructions, skills, guard files and gates divide the work of the
+  coding assistants, what the guard files refuse, and the published guidance behind it. `Implemented`.
 - `NOTES_AND_SITES.md` — the target architecture for Obsidian vault connections and independent
   sites, and the shared names that its five OpenSpec changes use. `Proposed`.
 - `adr/README.md` — ADR process and decision backlog.

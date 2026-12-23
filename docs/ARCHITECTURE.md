@@ -476,4 +476,4 @@ Initial implementation should proceed in vertical increments:
 7. Add PR coordination and release snapshot automation.
 8. Add read-only MCP resources before mutating MCP tools.
 
-Changes to the workspace operating model should be captured in ADRs under `docs/decisions/` and reflected in `AGENTS.md` when they affect coding-agent behavior.
+Changes to the workspace operating model should be captured in ADRs under `docs/adr/` and reflected in `AGENTS.md` when they affect coding-agent behavior.

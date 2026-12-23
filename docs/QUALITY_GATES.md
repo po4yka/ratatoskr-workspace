@@ -39,7 +39,7 @@ remote, shared no history with the repository counted above, and its local archi
 ## Workspace snapshot gate
 
 `.github/workflows/ci.yml` is the workspace-specific gate added with WS-013. It recursively checks
-out the sixteen public submodules and runs the pinned Rust formatter, Clippy, complete test suite,
+out the twenty-one public submodules and runs the pinned Rust formatter, Clippy, complete test suite,
 `cargo-deny` license/source/advisory policy, `./ws lock check`, and strict `./ws doctor`.
 
 The same local boundary is:
@@ -54,7 +54,7 @@ cd ..
 ./ws doctor
 ```
 
-Fixture tests prove diagnostics and non-mutation; the committed-snapshot test proves the exact 16
+Fixture tests prove diagnostics and non-mutation; the committed-snapshot test proves the exact 21
 IDs, paths, audited gitlink SHAs, nonempty pinned-object evidence, clean baselines, and lock freshness.
 Further tests in `harness/crates/workspace-core/tests/` read the pinned submodules, so they
 stay red between a child merge and the pin advance, by design. `port_allocation.rs` fails when the
@@ -281,6 +281,7 @@ All 22 repositories are public. The default branch of each repository is `main`.
 | `.gitattributes` | 22 of 22 | One line: `* text=auto eol=lf` |
 | `.editorconfig` | 22 of 22 | Editor defaults. No check enforces the file |
 | `.githooks/pre-commit` | 22 of 22 | Identical file. See [Git hooks](#git-hooks) |
+| The assistant guard files: `.claude/settings.json`, `.codex/rules/git-safety.rules`, `opencode.json` | 22 of 22 | Identical files, added on 2026-12-23. They refuse irreversible commands. See [Agent harness](AGENT_HARNESS.md#the-guard-files) |
 | Branch ruleset on `main` | 22 of 22 | `deletion`, `required_signatures` and `required_status_checks`, which lists the three shared checks and the repository's own CI jobs. See [What the ruleset requires](#what-the-ruleset-requires-and-what-it-cannot) |
 | Dependabot alerts | 22 of 22 | GitHub reports a vulnerable dependency |
 | Dependabot security updates | 22 of 22 | GitHub opens a pull request for an advisory against a locked dependency. See [Dependabot](#dependabot) |
@@ -1065,8 +1066,8 @@ pinned version.
 `sqlx migrate run` in it. The Development status in every `AGENTS.md` says there are no migrations at
 all while it holds: a schema change edits the schema definition in place. That is not a defect in the
 skill, which is written for production Rust in general, but an agent that reads it and follows it
-writes what the owner has forbidden. `AGENTS.md` in each of the fourteen names the conflict and
-resolves it, at the point where an agent reads the rest.
+writes what the owner has forbidden. The section `Rust skills` in
+the `AGENTS.md` of each of the sixteen names the conflict and resolves it.
 
 That is the only conflict found. Every other vendored skill was read against the Development status
 and against this document, and none of the others contradicts either.
@@ -1118,7 +1119,8 @@ that platform has, and every step of `fleet.yml` passes on its tree.
 
 A handful of files are the same file in every repository, and until this check nothing noticed when
 they stopped being the same file. The four wrappers `fleet.yml`, `zizmor.yml`, `openspec.yml` and
-`dependabot-automerge.yml`, `.githooks/pre-commit` and `CLAUDE.md` are byte-identical in all 22.
+`dependabot-automerge.yml`, `.githooks/pre-commit`, `CLAUDE.md` and the three assistant guard files are
+byte-identical in all 22.
 `.github/dependabot.yml` has two intended forms, one for a repository with Rust in it and one for a
 repository without Rust.
 
@@ -1139,7 +1141,7 @@ between `# BEGIN drift-pins` and `# END drift-pins`, and
 
 | Assertion | The failure it catches |
 |---|---|
-| `fleet.yml`, `zizmor.yml`, `openspec.yml`, `dependabot-automerge.yml`, `.githooks/pre-commit` and `CLAUDE.md` are one blob across the fleet | A fix applied in one repository and not the other seventeen, including a wrapper whose pin was raised in one repository only |
+| `fleet.yml`, `zizmor.yml`, `openspec.yml`, `dependabot-automerge.yml`, `.githooks/pre-commit`, `CLAUDE.md`, `.claude/settings.json`, `.codex/rules/git-safety.rules` and `opencode.json` are one blob across the fleet | A fix applied in one repository and not the others, including a wrapper whose pin was raised in one repository only |
 | Every reference to a workspace reusable workflow, in every repository's workflow files — the five wrappers and the `ci.yml` callers of `reusable-release-artifact.yml` — is, at the pinned commit, the same blob as on this workspace's `main`, and the workspace's wrappers pin all five shared checks | A check fixed in the workspace and rolled out nowhere, and a release-artifact caller left on an old revision, which the wrapper-only version of this check could not see: five did so from October to December 2026. The comparison is by the called file's blob, so a workspace commit that leaves the checks alone needs no re-pin. Each finding names `./ws fleet repin`, which makes the fix |
 | Every discovered `ratatoskr-*` repository except this workspace is declared in `workspace.toml` | A repository in the fleet with no pinned commit and no place in the snapshot. `ratatoskr-channel-digests` was outside the manifest for a month and nothing said so |
 | The 31 files `openspec init` generates are one blob each, and the SET of their paths is the same everywhere | A partial `openspec update`: the CLI raised in the repository its author was in, forgotten in the other seventeen. A release that adds a seventh command arrives as a missing path rather than a changed one |

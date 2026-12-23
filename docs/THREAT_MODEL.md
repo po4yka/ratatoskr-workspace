@@ -14,6 +14,10 @@ Developer/agent to harness; harness to Git; harness to child commands; harness t
 ## Threats
 
 - **Destructive Git mutation:** allow only scoped harness operations; block force pushes, baseline edits, and unscoped cleanup.
+- **Assistant destroys work:** the guard files of `docs/AGENT_HARNESS.md` make Claude Code, Codex and
+  OpenCode refuse the common irreversible Git commands. They match command text, so they stop a
+  mistake and not an adversary. The branch ruleset refuses the deletion of `main` but not a
+  force-push, so that risk remains.
 - **Agent path escape:** validate writable roots and launch agents inside assigned worktrees.
 - **Credential leakage:** use short-lived credentials and redact prompts, commands, logs, and fixtures.
 - **Command injection:** avoid shell interpolation; constrain executable, arguments, environment, timeout, and working directory.

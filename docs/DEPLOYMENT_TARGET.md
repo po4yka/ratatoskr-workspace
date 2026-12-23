@@ -12,9 +12,9 @@
 
 Ratatoskr runs on **one machine**, and there will not be a second one. This document is the
 canonical description of that machine and the contracts that depend on it: the storage layout, the
-port allocations, and who supervises what. Every repository's `AGENTS.md` carries a short
-`## Deployment target` section stating the same constraints in the form an agent needs while working
-inside that repository alone; this file is where the detail lives, and it is the one to change first.
+port allocations, and who supervises what. The `AGENTS.md` of `ratatoskr-platform`, `ratatoskr-notes`,
+`ratatoskr-sites` and `ratatoskr-site-sdk` carries a short `## Deployment target` section stating the
+same constraints in the form an agent needs while working inside that repository alone; this file is where the detail lives, and it is the one to change first.
 
 Before this file existed, the only place in the workspace that named the machine was a `pi-deploy`
 skill in the retired `ratatoskr` backend, an archive that has since been deleted. Sixteen live repositories describe PostgreSQL, NATS, Chromium, pgvector, S3 and

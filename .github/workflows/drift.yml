@@ -1,8 +1,8 @@
 # Twenty-two copies of a handful of files, and nothing that notices when they stop being copies.
 #
-# `fleet.yml`, `zizmor.yml`, `openspec.yml`, `.githooks/pre-commit`, `CLAUDE.md` and the command and
-# skill files `openspec init` generates for Claude Code, Codex and OpenCode are byte-identical in
-# every repository. The eighteen vendored Rust skills
+# `fleet.yml`, `zizmor.yml`, `openspec.yml`, `.githooks/pre-commit`, `CLAUDE.md`, the three guard files
+# that make each assistant refuse an irreversible command, and the command and skill files
+# `openspec init` generates for Claude Code, Codex and OpenCode are byte-identical in every repository. The eighteen vendored Rust skills
 # are byte-identical in the sixteen whose stack is Rust, and `dependabot.yml` has exactly two forms
 # — one for a repository that has Rust in it and one for a
 # repository that does not yet have any code. They are identical because they were copied there, not
@@ -97,6 +97,9 @@ jobs:
                         or (.path | endswith("/Cargo.toml"))
                         or .path == "CLAUDE.md"
                         or .path == ".githooks/pre-commit"
+                        or .path == ".claude/settings.json"
+                        or .path == ".codex/rules/git-safety.rules"
+                        or .path == "opencode.json"
                         or .path == ".github/dependabot.yml"
                         or .path == "openspec/config.yaml"
                         or .path == "skills-lock.json"
@@ -256,6 +259,9 @@ jobs:
                   ".github/workflows/openspec.yml",
                   ".github/workflows/dependabot-automerge.yml",
                   ".githooks/pre-commit",
+                  ".claude/settings.json",
+                  ".codex/rules/git-safety.rules",
+                  "opencode.json",
                   "CLAUDE.md"], repos, "the fleet")
 
           # `openspec init` and `openspec update` generate the command and skill files that put

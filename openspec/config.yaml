@@ -6,12 +6,11 @@ context: |
   change must reach the repositories, and what a consumer may rely on. Behaviour internal to one
   repository belongs in that repository's own openspec/, not here.
 
-  The fleet is twenty-two repositories: twenty-one product repositories plus this one. At the pins
-  of 2026-10-15 the workspace pins twenty of them; ratatoskr-sites, which holds Rust, is not pinned
-  yet. Fourteen pinned product repositories hold Rust code at their root — ratatoskr-contracts,
+  The fleet is twenty-two repositories: twenty-one product repositories plus this one. The
+  workspace pins all twenty-one. Fifteen of them hold Rust code at their root — ratatoskr-contracts,
   ratatoskr-platform, ratatoskr-extractor, ratatoskr-knowledge, ratatoskr-github, ratatoskr-vault,
   ratatoskr-x, ratatoskr-instagram, ratatoskr-threads, ratatoskr-chatgpt, ratatoskr-claude,
-  ratatoskr-telegram, ratatoskr-channel-digests and ratatoskr-notes. ratatoskr-web,
+  ratatoskr-telegram, ratatoskr-channel-digests, ratatoskr-notes and ratatoskr-sites. ratatoskr-web,
   ratatoskr-browser-extension, ratatoskr-obsidian-plugin and ratatoskr-site-sdk hold TypeScript,
   ratatoskr-mobile holds Kotlin, ratatoskr-export-agent holds Swift, and this workspace holds Rust
   under harness/. A change may still describe behaviour
@@ -61,8 +60,9 @@ rules:
 operations:
   apply:
     guidance:
-      - There is no code in this repository. Implementation happens through local changes in the
-        repositories the task list names, not here.
+      - There is no product code in this repository. Product behaviour is implemented in the
+        repositories the task list names. Only the ws harness, the deployment automation and the
+        integration environment are implemented here.
       - Run the new test before you write the implementation. Confirm it fails for the reason the
         task states, and not for a compile error or a typo.
       - Run the command list in the affected repository's DEVELOPMENT.md before its item is complete.
