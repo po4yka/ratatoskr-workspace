@@ -19,4 +19,4 @@ concurrency:
 
 jobs:
   openspec:
-    uses: po4yka/ratatoskr-workspace/.github/workflows/reusable-openspec.yml@d469fb14a8c6295644501732d8a07c571c0d041a # main
+    uses: po4yka/ratatoskr-workspace/.github/workflows/reusable-openspec.yml@70b8b011b4ea92a2e87e70270b89ff3389f8d4d0 # main
