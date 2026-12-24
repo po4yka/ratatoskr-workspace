@@ -1,5 +1,8 @@
 # Export Agent: composed proof and first release
 
+> Deferred by the owner on 2026-12-24 ([close-product-gaps](close-product-gaps.md)). Defects of the agent are fixed there. The
+> composed proof and the release below wait.
+
 ## Goal
 
 Prove the upload from the Export Agent through Edge to the real ChatGPT and Claude importers in one composed run, then publish the

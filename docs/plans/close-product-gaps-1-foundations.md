@@ -21,10 +21,9 @@ Nine sessions with no dependency on each other, except the Document IR evidence 
   in Knowledge that will read them, because ADR-0010 asks for both.
 - The runtime crate starts from `platform/crates/eventing` and from the supervisor in
   `knowledge/services/knowledge/src/ingest.rs:287`.
-- The coordinator meanwhile corrects the documents of this repository: `THREAT_MODEL.md` (`UMask`, tree modes),
-  `ARCHITECTURE.md` (layout), `integration/README.md`, the status of ADR-0010 and ADR-0011, and the boundary in `AGENTS.md` that
-  forbids a shared layer. It closes the `serde_json` advisory issue after it confirms that every lock file has the fixed
-  version.
+- The coordinator meanwhile corrects the documents of this repository: `THREAT_MODEL.md` (`UMask`, tree modes), `ARCHITECTURE.md`
+  (layout), `integration/README.md` and the status of ADR-0010 and ADR-0011. It closes the `serde_json` advisory issue after it
+  confirms that every lock file has the fixed version.
 
 ## Risks
 

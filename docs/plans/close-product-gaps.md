@@ -35,7 +35,8 @@ After that path works, it runs on the host, and the integrations and the clients
 The owner did not choose these. They follow from the decisions, and approving the plan accepts them.
 
 - The runtime crate lives in `ratatoskr-contracts`. It uses the envelope types, and Cargo gives one type only when both come from
-  one revision. 15 repositories already pin that revision. An ADR changes the boundary that forbids a shared layer today.
+  one revision. 15 repositories already pin that revision. An ADR there changes the boundary of that repository, which
+  excludes storage adapters and general helpers today.
 - One embedding provider is active at a time, because vectors of two models cannot be compared.
 - The site SDK becomes `@po4yka/ratatoskr-site-sdk`, because GitHub Packages accepts only the scope of the owning account.
 - The contracts of the account erasure stay in place without a consumer, for the time of several users.

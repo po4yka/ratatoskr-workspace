@@ -1,6 +1,6 @@
 # ADR-0011: Independent sites read releases through a public API and run on the host
 
-> Status: Proposed  
+> Status: Accepted  
 > Date: 2026-10-13  
 > Changes: [`add-site-publications`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-publications) (SITE-025),
 > [`add-site-gateway-hosting`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-site-gateway-hosting) (SITE-026),

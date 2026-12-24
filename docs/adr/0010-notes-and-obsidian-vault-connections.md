@@ -1,6 +1,6 @@
 # ADR-0010: A notes service connects Obsidian vaults through one channel each
 
-> Status: Proposed  
+> Status: Accepted  
 > Date: 2026-10-13  
 > Changes: [`add-notes-vault-connections`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-notes-vault-connections) (OBS-023),
 > [`add-notes-write-back`](https://github.com/po4yka/ratatoskr-workspace/tree/238d0f1/openspec/changes/add-notes-write-back) (OBS-024)  
