@@ -7,22 +7,22 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/37"]
   - path: repos/knowledge
     role: ends the operation of a post; reads sent_link and content_truncated
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/38", "https://github.com/po4yka/ratatoskr-knowledge/pull/39"]
   - path: repos/platform
     role: accepts Knowledge as the second reporter for a capture that X, Instagram or Threads does; then sends a link to a post to the service of its provider
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/37"]
   - path: repos/social/x
     role: accepts sent_link and hands the operation over
     pull_requests: []
   - path: repos/social/instagram
-    role: accepts sent_link; a link without a text ends in this service
-    pull_requests: []
+    role: accepts sent_link; a link without a text ends in this service; the command on the bus is the only way in
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/26", "https://github.com/po4yka/ratatoskr-instagram/pull/27", "https://github.com/po4yka/ratatoskr-instagram/pull/28", "https://github.com/po4yka/ratatoskr-instagram/pull/29", "https://github.com/po4yka/ratatoskr-instagram/pull/30"]
   - path: repos/social/threads
     role: accepts sent_link; a link without a text ends in this service
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/25"]
   - path: repos/integrations/channel-digests
     role: cuts a post above 16,384 bytes and marks it with content_truncated
-    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/20"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/20", "https://github.com/po4yka/ratatoskr-channel-digests/pull/22"]
 dependency_order:
   - contracts
   - knowledge, which reads the new values

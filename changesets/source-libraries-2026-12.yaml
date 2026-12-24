@@ -10,7 +10,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/24"]
   - path: repos/social/threads
     role: read routes for posts and data exports; the product listener moves to port 8101
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/23"]
   - path: repos/social/x
     role: read routes for posts and bookmarks on port 8094
     pull_requests: []
@@ -28,7 +28,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/37"]
   - path: repos/platform
     role: one Edge prefix for each service; broker rights for their notifications; the public description of the routes and of the lookup
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/35"]
   - path: repos/clients/web
     role: a live view for each source
     pull_requests: []

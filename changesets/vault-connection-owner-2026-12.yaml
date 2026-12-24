@@ -1,0 +1,21 @@
+id: vault-connection-owner-2026-12
+state: implementing
+goal: A release build reads only a vault connection that belongs to the owner of the site.
+repositories:
+  - path: repos/notes
+    role: the index route takes the owner, first as an optional parameter and at the end as a required one
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/13"]
+  - path: repos/sites
+    role: each read of the index names the owner of the site
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/18"]
+dependency_order:
+  - notes accepts the parameter `owner` of `GET /internal/connections/{connection_id}/files`
+  - sites sends it
+  - notes refuses a request without it
+compatibility:
+  strategy: The parameter is optional until sites sends it. A connection of another owner answers like a missing one, 404 `notes.connection.not_found`, which sites already reports as `sites.connection_not_found`.
+  unsafe_order: A notes that requires the owner makes every build of an earlier sites fail.
+rollback: Revert in the reverse order, first the required parameter in notes, then sites, then the optional parameter.
+evidence: {}
+open_risks:
+  - Until the last step is deployed, a publication can still name the connection of another user. The installation has one owner today.

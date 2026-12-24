@@ -10,7 +10,7 @@ repositories:
     pull_requests: []
   - path: repos/sites
     role: the same signer commit in its example configuration and its tests
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/17"]
 dependency_order:
   - site-sdk, whose workflow signs the bundles
   - this repository, which gives the server the signer commit

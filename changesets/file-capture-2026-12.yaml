@@ -1,0 +1,28 @@
+id: file-capture-2026-12
+state: implementing
+goal: A user can send a PDF from the phone or the web, and it becomes a document with an analysis as a link does.
+repositories:
+  - path: repos/extractor
+    role: reads the blob root of Platform next to the one of Telegram, read-only
+    pull_requests: []
+  - path: repos/platform
+    role: takes the file in chunks, checks it, keeps it below a root that it owns and dispatches the capture
+    pull_requests: []
+  - path: repos/clients/mobile
+    role: uploads a shared PDF, and refuses a shared image or text file at once
+    pull_requests: []
+  - path: repos/clients/web
+    role: offers the upload of a PDF
+    pull_requests: []
+dependency_order:
+  - extractor, which accepts the owner ratatoskr-platform
+  - platform, which dispatches such a capture
+  - the clients
+compatibility:
+  strategy: The command and its blob reference do not change. Only a new owner appears in the reference, and the Extractor of today refuses it with blob_owner.
+  media_types: Only application/pdf, because Extractor reads nothing else from a file.
+  storage: Extractor copies the verified bytes into its own store. Platform deletes its copy when no live operation names the digest.
+rollback: In the opposite order. The clients lose the upload, and a link still works.
+evidence: {}
+open_risks:
+  - The host needs the group ratatoskr-platform-blobs and the root before the Extractor unit of this change starts.
