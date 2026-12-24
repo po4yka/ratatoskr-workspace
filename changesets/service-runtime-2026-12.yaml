@@ -19,8 +19,7 @@ repositories:
     role: facts without a contract move from the outbox to their own table
     pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/22", "https://github.com/po4yka/ratatoskr-vault/pull/23", "https://github.com/po4yka/ratatoskr-vault/pull/24"]
   - path: repos/ai-archive/claude
-    role: the revision of the contracts only
-    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/21"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/21", "https://github.com/po4yka/ratatoskr-claude/pull/25"]
   - path: repos/integrations/telegram
     role: the revision of the contracts only; one consumer and no relay do not need the crate
     pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/29", "https://github.com/po4yka/ratatoskr-telegram/pull/30", "https://github.com/po4yka/ratatoskr-telegram/pull/31"]

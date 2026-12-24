@@ -4,7 +4,7 @@ goal: A user can send a PDF from the phone or the web, and it becomes a document
 repositories:
   - path: repos/extractor
     role: reads the blob root of Platform next to the one of Telegram, read-only
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/31"]
   - path: repos/platform
     role: takes the file in chunks, checks it, keeps it below a root that it owns and dispatches the capture
     pull_requests: []

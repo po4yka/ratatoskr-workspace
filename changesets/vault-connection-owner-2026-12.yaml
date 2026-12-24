@@ -4,7 +4,7 @@ goal: A release build reads only a vault connection that belongs to the owner of
 repositories:
   - path: repos/notes
     role: the index route takes the owner, first as an optional parameter and at the end as a required one
-    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/13"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/13", "https://github.com/po4yka/ratatoskr-notes/pull/14"]
   - path: repos/sites
     role: each read of the index names the owner of the site
     pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/18"]
