@@ -264,7 +264,9 @@ scenario trusts and that Chromium accepts by its key alone.
 
 - A site and another user. The Sites service would add a fifth Rust build and its verifier tools.
   `run-site-owner-editing.sh` runs Sites with a second user's document and checks that a site search does
-  not return it. It has no request of a second user for the site itself.
+  not return it. It has no request of a second user for the site itself. The Platform test
+  `crates/public-api/tests/site_ownership.rs` checks the `404` for two routes, the withdrawal of the
+  approval and the sign-in to the site, with a stub of Sites.
 - A document of more than one page. The scenario follows `next_offset` and reads once from the middle, but
   the pages here fit into one answer.
 - A real model, a real embedding model, Telegram itself, the rendering of a page in a browser worker, PDF
