@@ -1,6 +1,6 @@
 # Web operational integration profile
 
-This is one executable acceptance profile, not the planned workspace harness. It builds Platform
+This is one executable acceptance profile. It builds Platform
 Edge and the Web production bundle from explicit local checkouts, then starts isolated PostgreSQL
 and NATS dependencies with synthetic data.
 
@@ -123,10 +123,8 @@ foreign-scope refusal, favorite preservation, and health-backed capability disap
 Raw output remains under ignored `evidence/<namespace>/`; the reviewed boundary is
 [`evidence/TG-011.md`](evidence/TG-011.md).
 
-The workspace harness and generated `workspace.lock` are still unimplemented by repository
-decision (`DEVELOPMENT.md`). TG-011 therefore pins its inputs through required full revision
-variables and refuses dirty, mismatched, or unpublished revisions instead of fabricating lockfile
-metadata. `RATATOSKR_ALLOW_DIRTY_SOURCES=1` and `RATATOSKR_ALLOW_UNPUBLISHED=1` exist only for a
+This profile does not read `workspace.lock`. TG-011 pins its inputs through required full revision
+variables, and refuses dirty, mismatched, or unpublished revisions. `RATATOSKR_ALLOW_DIRTY_SOURCES=1` and `RATATOSKR_ALLOW_UNPUBLISHED=1` exist only for a
 clearly labelled pre-publication smoke; their output cannot satisfy the exact-revision evidence row.
 
 ## Native smoke (no Docker)
@@ -134,8 +132,8 @@ clearly labelled pre-publication smoke; their output cannot satisfy the exact-re
 `integration/native/` drives the cross-repository flows through Edge on one machine without Docker,
 with the deployed NATS ACL and the checked-in PostgreSQL provisioning, on the production loopback
 ports. It is a manual run and not a CI gate. Read [`native/README.md`](native/README.md) before
-running it: it states what each flow does, what is faked or seeded, what it cannot show, and that
-none of the committed flows has been run through `run.sh` yet. `tests/native_smoke_contract_test.sh`
+running it: it states what each flow does, what is faked or seeded, what it cannot show, and what the
+last run of each flow through `run.sh` gave. `tests/native_smoke_contract_test.sh`
 checks the scripts without starting a service.
 
 ## Site owner editing and notes write-back

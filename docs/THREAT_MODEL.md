@@ -56,10 +56,14 @@ Mitigations:
 
 - `ob` runs as `ratatoskr-notes-sync`, a user that shares its group with no other user. The
   clients root is mode 0700. The working trees are under a separate trees root, which is setgid
-  with the group `ratatoskr-notes-trees`; `ratatoskr-notes` is its only member, so the notes service
-  reads the trees and no other user can. The sync and login units run with `UMask=0027`, and
-  `ob login` runs with the umask 0077, so the client state is 0700 and a tree is 2750 with files
-  0640. The cleanup unit runs with `UMask=0077`. The units run with `ProtectSystem=strict`, and
+  with the group `ratatoskr-notes-trees`. `ratatoskr-notes` and `ratatoskr-notes-sync` are its only
+  members, and no other user can enter the trees. The sync and login units run with `UMask=0007`, so
+  a folder of a tree is 2770 and a file is 0660: the notes service can write into every tree and not
+  only read it, because the write-back needs that (OBS-024, decision 7.11). A compromised notes
+  service can therefore change the notes that `ob` sends to Obsidian Sync on a connection with
+  write-back. `ob login` runs with the
+  umask 0077, so the client state is 0700 and the notes service cannot read it. The cleanup unit runs
+  with `UMask=0077`. The units run with `ProtectSystem=strict`, and
   they write only under the trees root and the clients root.
 - The sync units log to their own journal namespace, `ratatoskr-notes-sync`. An ACL gives
   `ratatoskr-notes` read access to that namespace only, so the notes service is not in the group

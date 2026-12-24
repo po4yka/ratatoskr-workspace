@@ -92,6 +92,8 @@ ratatoskr-workspace/
 │   ├── knowledge/
 │   ├── github/
 │   ├── vault/
+│   ├── notes/
+│   ├── sites/
 │   ├── social/
 │   │   ├── x/
 │   │   ├── instagram/
@@ -106,9 +108,10 @@ ratatoskr-workspace/
 │       ├── web/
 │       ├── mobile/
 │       ├── browser-extension/
-│       └── export-agent/
+│       ├── export-agent/
+│       ├── obsidian-plugin/
+│       └── site-sdk/
 ├── harness/
-├── agent-kit/
 ├── changesets/
 ├── integration/
 ├── deploy/
@@ -127,7 +130,7 @@ The exact layout may evolve, but repository IDs and dependency semantics must re
 
 `deploy/` exists and holds `deploy/ansible/`: the single-host playbook that provisions the host from
 the pinned commits and their attested artifacts (ADR-0009, `docs/DEPLOYMENT_TARGET.md`
-"Provisioning"). The rest of the target layout above stays a plan until its own change lands.
+"Provisioning"). Every directory above exists. `agent-kit/` (section 9.1) is planned and not in the tree.
 
 ## 5. Workspace harness
 
@@ -306,7 +309,7 @@ The workspace owns impact analysis and rollout ordering; `ratatoskr-contracts` o
 
 ### 9.1. Neutral configuration
 
-`agent-kit/` is the neutral source for policies, roles, skills, and hooks. Generated integrations are written to:
+`agent-kit/` is planned as the neutral source for policies, roles, skills, and hooks. Generated integrations would be written to:
 
 ```text
 .agents/
@@ -352,10 +355,12 @@ The workspace MCP server exposes repository topology, task context, dependency g
 
 The workspace owns cross-service test environments.
 
-Current implementation is intentionally smaller than this target. The repository has one manual
-`web-operational` profile with explicit checkout/revision inputs, ephemeral loopback ports, bounded
-synthetic seed data, browser/API smoke, dependency-loss recovery, and project-scoped teardown. It
-does not read a workspace manifest or lockfile and is not exposed through `ws`.
+Current implementation is intentionally smaller than this target. `integration/compose/` holds five manual
+Docker profiles: `web-operational`, `telegram-library`, `telegram-notification`, `site-owner-editing` and
+`export-agent-product`. Each one takes explicit checkouts and revisions, uses ephemeral loopback ports and
+synthetic data, and removes only what it created. `integration/native/` runs the cross-repository flows
+without Docker, against the pinned commits. No profile is exposed through `ws`. The layout below is the
+target.
 
 ```text
 integration/
