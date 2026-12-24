@@ -191,6 +191,86 @@ requests read every release page and asset and search all private canaries. The 
 `sites-integration` job runs this profile on arm64 against the exact committed child pins.
 `result.json` is published only after source validation and successful teardown.
 
+## Reading path
+
+`run-reading-path.sh` follows one page from its address to the reader. It builds and composes the real
+Platform, Knowledge, Extractor, Telegram and web client with PostgreSQL/pgvector and NATS.
+
+### What it checks
+
+- A page in `windows-1251` with Cyrillic text, a nested list, code, a table and a quote is captured
+  through Edge, fetched by the Extractor and analysed by Knowledge. The operation ends with the analysis
+  as its result. Edge returns every block with its exact text, the summary, the address of the page, and
+  citations that lead to the cited blocks.
+- A Russian query finds the Russian text by another word form, with the form of the text marked. The same
+  query ranks an English text on the same subject above an English text on another subject, and stops
+  finding it when the embeddings fail.
+- A link that is sent to the bot becomes one message, which ends as the title, the summary and the key
+  points. Chromium opens the exact address of its "Open" button, gets the sign-in page, signs in with the
+  code that the bot sent on `/login`, and shows the same analysis and every block.
+- A cancel while the model works ends the operation as `cancelled`. The answer that comes after it breaks
+  the contract. Knowledge asks once more in such a case, which a second page without a cancel shows, so a
+  call after the cancel would be seen.
+- Another signed-in user gets `404` for the analysis and for the document, the same as for an unknown id.
+
+Each check is recorded with what it saw, also after an earlier one failed. The run fails when one check
+fails.
+
+### How to run it
+
+The runner needs Docker with Compose, `go`, `openssl`, `python3` 3.11 or later, and Node.js with
+Playwright and its Chromium where `require("playwright")` finds them, for example with `NODE_PATH`. The
+contract test needs `rg`.
+
+Set a unique `RATATOSKR_TASK_NAMESPACE`, and `RATATOSKR_<REPO>_CONTEXT` and `RATATOSKR_<REPO>_REVISION`
+for `PLATFORM`, `KNOWLEDGE`, `EXTRACTOR`, `TELEGRAM` and `WEB`. Each revision must be the clean HEAD of
+its checkout and belong to its `origin/main`.
+
+```sh
+bash integration/tests/reading_path_profile_test.sh   # the contract of the profile, starts no service
+integration/run-reading-path.sh --validate            # renders the composition
+integration/run-reading-path.sh
+```
+
+- `RATATOSKR_ALLOW_UNPUBLISHED=1` accepts a revision that is not on `main`. `inputs.txt` records it, and
+  such a run is no evidence for a pin.
+- `RATATOSKR_READING_PATH_<REPO>_DOCKERFILE` names another Dockerfile, for a network that cannot build the
+  committed one. `inputs.txt` records it as a build deviation.
+- `RATATOSKR_READING_PATH_SUBNET` replaces the address range of the page server, `11.94.17.0/24`.
+
+The evidence goes to `evidence/<namespace>/`: `checks.json` after a failed run, `result.json` after a
+passed one, the logs, and a picture of the reader. The runner removes its containers, volumes and private
+directory in both cases. The images stay, so that the next run builds faster.
+
+### What is fake or seeded
+
+- The web site, the model provider and the Bot API are `fixtures/reading-path/fakes.py`. All text is
+  invented.
+- The answers of the model are scripted for each page. They say nothing about the quality of an analysis.
+- The embeddings come from a table of concepts: words of one subject share one direction, in both
+  languages. The table replaces a multilingual model, so the check proves the way of a vector through
+  storage and ranking, not that a real model connects the two languages.
+- The second user gets one row in `telegram.identities` by SQL, because only the owner is admitted by
+  configuration. Platform learns both users from the real sign-in.
+- The keys, the certificate, the bot token and the webhook secret are made for each run.
+
+The Extractor refuses loopback and private addresses, and nothing here changes that. The page server is a
+container of its own with an address in a range that is public for the Extractor. Inside the composition
+this hides the real owner of the range. The other containers share one network namespace, because the
+domain listeners accept loopback peers only. TLS ends in the web container with a certificate that the
+scenario trusts and that Chromium accepts by its key alone.
+
+### What it does not show
+
+- A site and another user. The Sites service would add a fifth Rust build and its verifier tools.
+  `run-site-owner-editing.sh` runs Sites with a second user's document and checks that a site search does
+  not return it. It has no request of a second user for the site itself.
+- A document of more than one page. The scenario follows `next_offset` and reads once from the middle, but
+  the pages here fit into one answer.
+- A real model, a real embedding model, Telegram itself, the rendering of a page in a browser worker, PDF
+  files, notifications, and the permissions of the host. The containers read their private keys as a
+  disposable root user.
+
 ## Public OCI proof capability probe (SITE-028)
 
 `integration/tests/site_bundle_real_proof.sh` verifies the real public Sites service-release OCI

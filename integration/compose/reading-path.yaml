@@ -1,0 +1,307 @@
+name: ratatoskr-${RATATOSKR_TASK_NAMESPACE:?set a unique task namespace}
+
+x-ratatoskr-inputs:
+  platform_context: ${RATATOSKR_PLATFORM_CONTEXT:?set the Platform checkout}
+  platform_revision: ${RATATOSKR_PLATFORM_REVISION:?set the Platform revision}
+  knowledge_context: ${RATATOSKR_KNOWLEDGE_CONTEXT:?set the Knowledge checkout}
+  knowledge_revision: ${RATATOSKR_KNOWLEDGE_REVISION:?set the Knowledge revision}
+  extractor_context: ${RATATOSKR_EXTRACTOR_CONTEXT:?set the Extractor checkout}
+  extractor_revision: ${RATATOSKR_EXTRACTOR_REVISION:?set the Extractor revision}
+  telegram_context: ${RATATOSKR_TELEGRAM_CONTEXT:?set the Telegram checkout}
+  telegram_revision: ${RATATOSKR_TELEGRAM_REVISION:?set the Telegram revision}
+  web_context: ${RATATOSKR_WEB_CONTEXT:?set the Web checkout}
+  web_revision: ${RATATOSKR_WEB_REVISION:?set the Web revision}
+
+x-fast-check: &fast-check
+  interval: 1s
+  timeout: 5s
+  retries: 90
+
+services:
+  # The domain listeners accept loopback peers only. All services share the namespace of this
+  # container; the page server does not.
+  network:
+    image: nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
+    entrypoint: [/bin/sh, -c]
+    command: [sleep infinity]
+    init: true
+    ports:
+      - 127.0.0.1::8182
+      - 127.0.0.1::8443
+      - 127.0.0.1::18080
+      - 127.0.0.1::18081
+
+  # The web site that is captured. The Extractor refuses loopback and private addresses, so this
+  # container has its own address in a range that counts as public (see `networks`).
+  pages:
+    image: python@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
+    init: true
+    command: [python3, -B, /fixtures/fakes.py, pages, "80"]
+    networks:
+      default:
+        aliases: [pages.reading-path.example]
+    healthcheck:
+      <<: *fast-check
+      test: [CMD, python3, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1/health', timeout=2)"]
+    volumes:
+      - ../fixtures/reading-path:/fixtures:ro
+
+  # Loopback, because Knowledge accepts a plain-http provider only there.
+  fake-model:
+    image: python@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
+    init: true
+    network_mode: service:network
+    command: [python3, -B, /fixtures/fakes.py, model, "18081"]
+    healthcheck:
+      <<: *fast-check
+      test: [CMD, python3, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:18081/health', timeout=2)"]
+    volumes:
+      - ../fixtures/reading-path:/fixtures:ro
+
+  fake-bot:
+    image: python@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
+    init: true
+    network_mode: service:network
+    command: [python3, -B, /fixtures/fakes.py, bot, "18080"]
+    healthcheck:
+      <<: *fast-check
+      test: [CMD, python3, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:18080/health', timeout=2)"]
+    volumes:
+      - ../fixtures/reading-path:/fixtures:ro
+
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    network_mode: service:network
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=und-x-icu --encoding=UTF8
+    healthcheck:
+      <<: *fast-check
+      test: [CMD-SHELL, "psql -h 127.0.0.1 -U postgres -d ratatoskr -Atqc 'select 1' >/dev/null"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ${RATATOSKR_PLATFORM_CONTEXT}/deploy/postgres/01-database-and-roles.sql:/docker-entrypoint-initdb.d/01-platform.sql:ro
+      - ${RATATOSKR_KNOWLEDGE_CONTEXT}/deploy/postgres/role.sql:/docker-entrypoint-initdb.d/02-knowledge.sql:ro
+      - ${RATATOSKR_EXTRACTOR_CONTEXT}/deploy/postgres/role.sql:/docker-entrypoint-initdb.d/03-extractor.sql:ro
+      - ${RATATOSKR_TELEGRAM_CONTEXT}/deploy/postgres/role.sql:/docker-entrypoint-initdb.d/04-telegram.sql:ro
+
+  nats:
+    image: nats@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
+    network_mode: service:network
+    command: [-c, /run/reading-path/nats/ratatoskr.conf]
+    healthcheck:
+      <<: *fast-check
+      test: [CMD-SHELL, "wget -q -O- http://127.0.0.1:8222/healthz | grep -q ok"]
+    volumes:
+      - nats-data:/data
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR:?set the private runtime directory}:/run/reading-path:ro
+
+  # Edge creates the streams and the consumers of the bus, so every domain service waits for it.
+  platform:
+    build:
+      context: ${RATATOSKR_PLATFORM_CONTEXT}
+      dockerfile: ${RATATOSKR_READING_PATH_PLATFORM_DOCKERFILE:-Dockerfile}
+      args:
+        RATATOSKR_GIT_SHA: ${RATATOSKR_PLATFORM_REVISION}
+    network_mode: service:network
+    # A disposable root identity reads the private keys of the run. This is no proof of host permissions.
+    user: "0:0"
+    command: [ratatoskr-edge]
+    environment:
+      RATATOSKR__ADMIN__BIND: 127.0.0.1:9464
+      RATATOSKR__PUBLIC__BIND: 127.0.0.1:8080
+      # Edge starts only when this covers the budget of a gateway route of the class `stream`.
+      RATATOSKR__PUBLIC__REQUEST_TIMEOUT_SECONDS: 300
+      RATATOSKR__DATABASE__URL: postgres://ratatoskr_edge@127.0.0.1:5432/ratatoskr
+      RATATOSKR__BUS__URL: nats://127.0.0.1:4222
+      RATATOSKR__BUS__NKEY_SEED_PATH: /run/reading-path/nats/edge.nkey
+      RATATOSKR__IDENTITY__ASSERTION_KEY: ${RATATOSKR_READING_PATH_ASSERTION_PUBLIC_KEY:?set by the runner}
+      RATATOSKR__IDENTITY__WEB_ORIGIN: ${RATATOSKR_READING_PATH_WEB_ORIGIN:?set by the runner}
+      RATATOSKR__GATEWAY__ROUTES__KNOWLEDGE__PREFIX: /v1/k
+      RATATOSKR__GATEWAY__ROUTES__KNOWLEDGE__LISTENER: 127.0.0.1:8091
+      RATATOSKR__GATEWAY__ROUTES__KNOWLEDGE__CLASS: stream
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test:
+        - CMD
+        - bash
+        - -ec
+        - "exec 3<>/dev/tcp/127.0.0.1/9464; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"
+    volumes:
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+
+  knowledge:
+    build:
+      context: ${RATATOSKR_KNOWLEDGE_CONTEXT}
+      dockerfile: ${RATATOSKR_READING_PATH_KNOWLEDGE_DOCKERFILE:-Dockerfile}
+      args:
+        RATATOSKR_GIT_SHA: ${RATATOSKR_KNOWLEDGE_REVISION}
+    network_mode: service:network
+    user: "0:0"
+    environment:
+      RATATOSKR__API__LISTEN_ADDRESS: 127.0.0.1:8091
+      RATATOSKR__ADMIN__LISTEN_ADDRESS: 127.0.0.1:9081
+      RATATOSKR__STORAGE__DATABASE_URL: postgres://ratatoskr_knowledge@127.0.0.1:5432/ratatoskr
+      RATATOSKR__STORAGE__BLOB_ROOT: /data/knowledge-blobs
+      RATATOSKR__INGEST__ENABLED: "true"
+      RATATOSKR__INGEST__PROVIDER_MODE: openrouter
+      RATATOSKR__INGEST__BUS_ENDPOINT: nats://127.0.0.1:4222
+      RATATOSKR__INGEST__BUS_CREDENTIALS_FILE: /run/reading-path/nats/knowledge.nkey
+      RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET: ${RATATOSKR_READING_PATH_UNUSED_README_SECRET:?set by the runner}
+      RATATOSKR__CHANNEL_RECAP__ENABLED: "false"
+      # The prices and the key are invented; the provider is the fake of this composition.
+      RATATOSKR__PROVIDER__OPENROUTER__API_KEY: synthetic-provider-key
+      RATATOSKR__PROVIDER__OPENROUTER__MODEL: scripted/article
+      RATATOSKR__PROVIDER__OPENROUTER__BASE_URL: http://127.0.0.1:18081/v1
+      RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN: "1000000"
+      RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN: "1000000"
+      RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER: openai
+      RATATOSKR__PROVIDER__EMBEDDINGS__API_KEY: synthetic-provider-key
+      RATATOSKR__PROVIDER__EMBEDDINGS__MODEL: concept-table
+      RATATOSKR__PROVIDER__EMBEDDINGS__BASE_URL: http://127.0.0.1:18081/v1
+      RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN: "1000000"
+      RATATOSKR__LIMITS__EMBEDDINGS_POLL_INTERVAL_MS: 500
+      # The scenario repeats a search until the vectors exist, and a query over the limit gets text only.
+      RATATOSKR__LIMITS__EMBEDDINGS_REQUESTS_PER_MINUTE: 600
+      # The scripted model holds one call open while the scenario cancels.
+      RATATOSKR__LIMITS__PROVIDER_TIMEOUT_MS: 60000
+    depends_on:
+      platform: {condition: service_healthy}
+      fake-model: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test:
+        - CMD
+        - bash
+        - -ec
+        - "exec 3<>/dev/tcp/127.0.0.1/9081; printf 'GET /ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"
+    volumes:
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+      - knowledge-blobs:/data/knowledge-blobs
+
+  extractor:
+    build:
+      context: ${RATATOSKR_EXTRACTOR_CONTEXT}
+      dockerfile: ${RATATOSKR_READING_PATH_EXTRACTOR_DOCKERFILE:-Dockerfile}
+      args:
+        RATATOSKR_GIT_SHA: ${RATATOSKR_EXTRACTOR_REVISION}
+    network_mode: service:network
+    user: "0:0"
+    environment:
+      RATATOSKR__ADMIN__BIND: 127.0.0.1:9088
+      RATATOSKR__BLOBS__ROOT: /data/extractor-blobs
+      RATATOSKR__BLOBS__TELEGRAM_ROOT: /data/telegram-blobs
+      RATATOSKR__DATABASE__URL: postgres://ratatoskr_extractor@127.0.0.1:5432/ratatoskr
+      RATATOSKR__BUS__URL: nats://127.0.0.1:4222
+      RATATOSKR__BUS__NKEY_SEED_PATH: /run/reading-path/nats/extractor.nkey
+      RATATOSKR__RENDER__ENABLED: "false"
+    depends_on:
+      platform: {condition: service_healthy}
+      pages: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test:
+        - CMD
+        - bash
+        - -ec
+        - "exec 3<>/dev/tcp/127.0.0.1/9088; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"
+    volumes:
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+      - extractor-blobs:/data/extractor-blobs
+      - telegram-blobs:/data/telegram-blobs:ro
+
+  telegram-webhook:
+    image: ratatoskr-${RATATOSKR_TASK_NAMESPACE}-telegram
+    build:
+      context: ${RATATOSKR_TELEGRAM_CONTEXT}
+      dockerfile: ${RATATOSKR_READING_PATH_TELEGRAM_DOCKERFILE:-Dockerfile}
+      args:
+        RATATOSKR_GIT_SHA: ${RATATOSKR_TELEGRAM_REVISION}
+    network_mode: service:network
+    user: "0:0"
+    command: [ratatoskr-telegram-webhook]
+    environment:
+      RATATOSKR__ADMIN__BIND: 127.0.0.1:9467
+      RATATOSKR__WEBHOOK__BIND: 0.0.0.0:8182
+      RATATOSKR__WEBHOOK__SECRET_TOKEN_FILE: /run/reading-path/keys/webhook-secret
+      RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID: "900700601"
+      RATATOSKR__INGESTION__BLOB_ROOT: /data/telegram-blobs
+      RATATOSKR__DATABASE__URL: postgres://ratatoskr_telegram@127.0.0.1:5432/ratatoskr
+      RATATOSKR__BOT_API__BASE_URL: http://127.0.0.1:18080
+      RATATOSKR__BOT_API__TOKEN_FILE: /run/reading-path/keys/bot-token
+      RATATOSKR__PLATFORM__BASE_URL: http://127.0.0.1:8080
+      RATATOSKR__PLATFORM__ASSERTION_SIGNING_KEY_FILE: /run/reading-path/keys/telegram-signing-key
+      RATATOSKR__PLATFORM__WEB_BASE_URL: ${RATATOSKR_READING_PATH_WEB_ORIGIN}
+    depends_on:
+      platform: {condition: service_healthy}
+      fake-bot: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test:
+        - CMD
+        - bash
+        - -ec
+        - "exec 3<>/dev/tcp/127.0.0.1/9467; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"
+    volumes:
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+      - telegram-blobs:/data/telegram-blobs
+
+  telegram-dispatcher:
+    image: ratatoskr-${RATATOSKR_TASK_NAMESPACE}-telegram
+    network_mode: service:network
+    user: "0:0"
+    command: [ratatoskr-telegram-dispatcher]
+    environment:
+      RATATOSKR__ADMIN__BIND: 127.0.0.1:9468
+      RATATOSKR__DATABASE__URL: postgres://ratatoskr_telegram@127.0.0.1:5432/ratatoskr
+      RATATOSKR__BOT_API__BASE_URL: http://127.0.0.1:18080
+      RATATOSKR__BOT_API__TOKEN_FILE: /run/reading-path/keys/bot-token
+      RATATOSKR__PLATFORM__BASE_URL: http://127.0.0.1:8080
+      RATATOSKR__PLATFORM__ASSERTION_SIGNING_KEY_FILE: /run/reading-path/keys/telegram-signing-key
+      RATATOSKR__PLATFORM__WEB_BASE_URL: ${RATATOSKR_READING_PATH_WEB_ORIGIN}
+      RATATOSKR__NOTIFICATION_BUS__ENDPOINT: nats://127.0.0.1:4222
+      RATATOSKR__NOTIFICATION_BUS__CREDENTIALS_FILE: /run/reading-path/nats/telegram.nkey
+    depends_on:
+      # The webhook creates the schema that both roles use.
+      telegram-webhook: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test:
+        - CMD
+        - bash
+        - -ec
+        - "exec 3<>/dev/tcp/127.0.0.1/9468; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"
+    volumes:
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+
+  web:
+    build:
+      context: ${RATATOSKR_WEB_CONTEXT}
+      dockerfile: ${RATATOSKR_READING_PATH_WEB_DOCKERFILE:?set by the runner}
+    network_mode: service:network
+    depends_on:
+      platform: {condition: service_healthy}
+    healthcheck:
+      <<: *fast-check
+      test: [CMD, nc, -z, 127.0.0.1, "8443"]
+    volumes:
+      - ../nginx/reading-path.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${RATATOSKR_READING_PATH_RUNTIME_DIR}:/run/reading-path:ro
+
+networks:
+  default:
+    ipam:
+      config:
+        # A range that is public for the Extractor. Inside this composition it hides the real one.
+        - subnet: ${RATATOSKR_READING_PATH_SUBNET:-11.94.17.0/24}
+
+volumes:
+  postgres-data:
+  nats-data:
+  knowledge-blobs:
+  extractor-blobs:
+  telegram-blobs:
