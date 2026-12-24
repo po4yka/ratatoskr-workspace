@@ -23,7 +23,8 @@ After that path works, it runs on the host, and the integrations and the clients
 - **Text:** the Document IR gets `list`, `code`, `quote` and `table`. Search uses Russian and English dictionaries, and
   embeddings come from OpenRouter, OpenAI or Gemini directly.
 - **Integrations:** a fine-grained PAT for GitHub, without OAuth. Vault keeps local snapshots and an S3 copy. X syncs bookmarks,
-  and Instagram and Threads stay at capture by link. The AI archive parsers follow the shape of a real export, never its text.
+  and Instagram and Threads stay at capture by link. The AI archive parsers follow the
+  [public descriptions](ai-archive-export-shapes.md) of the exports.
 - **Behaviour:** Extractor, Knowledge and the archive importers obey a cancel. Slugs are transliterated. The bot reports a
   failed background job, a failed backup, a reached LLM budget and a published site.
 - **Clients:** every web view gets live data. The extension, Android (a signed APK) and iOS (TestFlight) are released. The
@@ -58,10 +59,10 @@ The owner did not choose these. They follow from the decisions, and approving th
 | Before | Action |
 |---|---|
 | Wave 3 | Unfreeze the host, choose the public domain (a passkey is bound to it), and give the OpenRouter, OpenAI or Gemini key |
-| Wave 4 | Run the shape script on a real ChatGPT and Claude export; create the GitHub PAT, the S3 bucket and keys, and the X app with a spending limit |
+| Wave 4 | Create the GitHub PAT, the S3 bucket and keys, and the X app with a spending limit |
 | Wave 5 | Give the extension store account, the Android keystore and the Apple Developer account; accept each release |
 
 ## Check
 
 Each wave page ends with its own check. The program is done when all five pass, the pins of `main` name the proven commits,
-every changeset is `complete`, and these six pages are deleted.
+every changeset is `complete`, and these seven pages are deleted.
