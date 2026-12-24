@@ -1,0 +1,25 @@
+id: browser-session-2026-12
+state: implementing
+goal: The web client signs in with a one-time code from the bot, and later with a passkey, and holds its session in an HttpOnly cookie. A script in the page never sees a credential.
+repositories:
+  - path: repos/platform
+    role: the one-time code, the cookie session, its refresh and its end; passkeys; Retry-After on a 429
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/23", "https://github.com/po4yka/ratatoskr-platform/pull/24", "https://github.com/po4yka/ratatoskr-platform/pull/29"]
+  - path: repos/integrations/telegram
+    role: the command /login sends the code to a linked person
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/25"]
+  - path: repos/clients/web
+    role: signs in with the code, shares the end of the session between tabs, and pairs, lists and revokes devices; signs in with a passkey, and adds, lists and removes passkeys
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/23", "https://github.com/po4yka/ratatoskr-web/pull/24", "https://github.com/po4yka/ratatoskr-web/pull/25"]
+dependency_order:
+  - platform
+  - telegram
+  - web
+compatibility:
+  strategy: The bearer sessions of the bot, the extension and the mobile client do not change. The web client needs the same origin as Edge, so VITE_API_BASE_URL is gone.
+  configuration: Edge needs RATATOSKR__IDENTITY__WEB_ORIGIN for the cookie and RATATOSKR__IDENTITY__PASSKEY_RP_ID for passkeys. A passkey is bound to that domain.
+privacy:
+  code: Telegram sends the code once and directly. It is not in the outbound queue, in a log or in the database of the bot.
+rollback: The web client first, then telegram, then platform.
+evidence:
+  web_operational_profile: On 2026-12-24 integration/run-web-operational.sh passed with platform d9579ae0 and web 555b4f97 (sign-in with a one-time code in Chromium, the accessibility check, the owner and the member, the loss and the return of the broker). The images were built outside the Dockerfiles of the two repositories, so those builds are not part of this evidence.

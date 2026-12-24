@@ -182,7 +182,7 @@ unsigned proof, a changed artifact digest, a foreign immutable repository ID and
 then stores, retries and activates the exact valid artifact through Edge. It records the combined
 Sites/tool cgroup peak and limits in `verifier-memory.json`. This run uses a disposable root user;
 Molecule checks the service users, installed tool ownership and host permissions separately.
-The fixture is public source `009afe32df0d5e10aaef79ae3e6bd6ecb3a989c9`, with signed evidence committed
+The fixture is public source `c88dd4fd1bd291fe38909d31d6c1681a460bddc4`, with signed evidence committed
 under `integration/fixtures/site028-real-proof/`. The registry artifact remains an external input.
 
 The same run includes [the SITE-025 privacy scenario](sites-privacy/README.md). It uploads the

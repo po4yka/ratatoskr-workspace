@@ -48,6 +48,8 @@ services:
       RATATOSKR__BUS__NKEY_SEED_PATH: /run/web012/nats/edge.nkey
       RATATOSKR__BUS__URL: nats://nats:4222
       RATATOSKR__DATABASE__URL: postgres://platform@postgres:5432/platform
+      # The browser smoke opens the web client under this origin, whatever the port of the host is.
+      RATATOSKR__IDENTITY__WEB_ORIGIN: http://localhost
       RATATOSKR__PUBLIC__BIND: 0.0.0.0:8080
       RATATOSKR__TELEMETRY__LOG_FILTER: info
     depends_on:

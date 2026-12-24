@@ -10,7 +10,7 @@
 ## Context
 
 SITE-025 task 3.6 said that `ratatoskr-contracts` adds the Content Delivery API to "the published
-API description", and design D10 said that `@ratatoskr/site-sdk` generates its types from that
+API description", and design D10 said that the site SDK generates its types from that
 description. `ratatoskr-contracts` publishes message schemas and documents (`sites/release.v1`,
 `sites/page.v1`, `sites/site-manifest.v1`), not HTTP route descriptions. Platform's routes are
 described in Platform's own `openapi/openapi.json`, and `ratatoskr-web` pins that file with a digest

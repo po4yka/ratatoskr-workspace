@@ -1,7 +1,7 @@
 # Real SDK bundle proof
 
 This fixture is public signed evidence from
-[SDK run 38951611259](https://github.com/po4yka/ratatoskr-site-sdk/actions/runs/38951611259).
+[SDK run 51672078806](https://github.com/po4yka/ratatoskr-site-sdk/actions/runs/51672078806).
 It contains no vault data or credentials. `identity.json` records the immutable source commit,
 OCI digest and trusted workflow revision. `manifest.json` is the exact OCI manifest; `proof.json`
 is its Sigstore bundle, fetched by descriptor digest. Do not reformat either signed input.

@@ -128,6 +128,56 @@ jobs:
           bash integration/tests/no_unauthenticated_broker_test.sh
           bash integration/run-site-owner-editing.sh
 
+  # One captured page from its address to the reader, through the real Platform, Knowledge, Extractor,
+  # Telegram and web client of the pinned commits. The site, the model and the Bot API are fakes.
+  reading-path:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: repos/clients/web/.nvmrc
+
+      - name: Install the reading path host tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ripgrep golang-go
+          # Playwright at the version that the web client locks, outside its checkout, which goes into an image.
+          mkdir "$RUNNER_TEMP/playwright"
+          cp repos/clients/web/package.json repos/clients/web/package-lock.json "$RUNNER_TEMP/playwright/"
+          cd "$RUNNER_TEMP/playwright"
+          npm ci --legacy-peer-deps --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run the pinned reading path profile
+        shell: bash
+        env:
+          # Go 1.22 requests nonexistent go1.25 for the generator's language-only directive.
+          GOTOOLCHAIN: go1.25.0+auto
+        run: |
+          set -euo pipefail
+          export RATATOSKR_TASK_NAMESPACE="reading-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          export RATATOSKR_EVIDENCE_DIR="$RUNNER_TEMP/reading-path-evidence"
+          export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
+          for entry in platform:platform knowledge:knowledge extractor:extractor \
+            telegram:integrations/telegram web:clients/web; do
+            upper=$(printf '%s' "${entry%%:*}" | tr '[:lower:]' '[:upper:]')
+            context="$GITHUB_WORKSPACE/repos/${entry#*:}"
+            git -C "$context" fetch --no-tags origin main:refs/remotes/origin/main
+            export "RATATOSKR_${upper}_CONTEXT=$context"
+            export "RATATOSKR_${upper}_REVISION=$(git -C "$context" rev-parse HEAD)"
+          done
+          bash integration/tests/reading_path_profile_test.sh
+          bash integration/run-reading-path.sh
+
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 20

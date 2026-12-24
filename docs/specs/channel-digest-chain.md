@@ -189,8 +189,8 @@ Tests: `ratatoskr-channel-digests/tests/run_deadline.rs`.
 - A transient failure of the recap inbox, the run lookup, the manifest attempt or the manifest load is redelivered with the delay
   `min(2 s * 2^(delivered-1), 60 s)`, and each redelivery raises `knowledge_channel_recap_redeliveries_total`. No failure code
   exists for a stuck run: the deadline in channel-digests ends it.
-- `RATATOSKR__CHANNEL_RECAP__FETCH_BATCH` defaults to 1. The worker acknowledges progress every 10 seconds while it processes a
-  message, so a message does not outlive the 30 second acknowledgement wait of the durable.
+- The worker takes one message at a time and acknowledges progress every 10 seconds while it processes the message, so a message
+  does not outlive the 30 second acknowledgement wait of the durable.
 - `RATATOSKR__CHANNEL_RECAP__PROVIDER_MODE` defaults to `openrouter`, which requires the provider key when
   `RATATOSKR__CHANNEL_RECAP__ENABLED=true`. `scripted` answers with fixed text. It is accepted only when `RATATOSKR__CHANNEL_RECAP__BUS_ENDPOINT` is a loopback
   `nats://` URL and no credentials file is set, and the process logs a warning with the mode at start.

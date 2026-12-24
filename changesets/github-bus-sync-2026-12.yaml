@@ -1,0 +1,21 @@
+id: github-bus-sync-2026-12
+state: implementing
+goal: A schedule of Platform starts a GitHub synchronisation through the bus and shows its result as an operation. GitHub is connected with a fine-grained personal access token only.
+repositories:
+  - path: repos/contracts
+    role: the contract of github.sync.requested.v1
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/31", "https://github.com/po4yka/ratatoskr-contracts/pull/32", "https://github.com/po4yka/ratatoskr-contracts/pull/35"]
+  - path: repos/platform
+    role: the durable ratatoskr_github_sync_requests, the kind github.sync and the lane of ratatoskr-github
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/25"]
+  - path: repos/github
+    role: consumes the command and reports the operation; connect-pat; no OAuth, no legacy import
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/22", "https://github.com/po4yka/ratatoskr-github/pull/23", "https://github.com/po4yka/ratatoskr-github/pull/24", "https://github.com/po4yka/ratatoskr-github/pull/26", "https://github.com/po4yka/ratatoskr-github/pull/27"]
+dependency_order:
+  - contracts
+  - platform
+  - github
+compatibility:
+  strategy: The command is new, and nothing consumed the former kind github.sync.requested.
+  configuration: RATATOSKR__GITHUB_OAUTH__* must leave the environment of github before the deployment, because the service refuses unknown settings.
+rollback: GitHub first, then platform. An account that was connected with a token stays connected.

@@ -1,0 +1,38 @@
+id: reading-path-2026-12
+state: implementing
+goal: A captured link becomes an analysis that its owner reads in Telegram and in the web client, with the whole text and its structure, and a cancel stops the work.
+repositories:
+  - path: repos/contracts
+    role: the block kinds list, code, quote and table; the cancel command; operation_id in content.document.extracted.v1; Knowledge as a reporter
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/28", "https://github.com/po4yka/ratatoskr-contracts/pull/29", "https://github.com/po4yka/ratatoskr-contracts/pull/33"]
+  - path: repos/knowledge
+    role: reads the new block kinds; serves one analysis and its document; Russian and English search; embeddings of three providers; ends the operation of a capture; obeys a cancel; keeps an analysis that waits for a budget or an operator
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/22", "https://github.com/po4yka/ratatoskr-knowledge/pull/23", "https://github.com/po4yka/ratatoskr-knowledge/pull/24", "https://github.com/po4yka/ratatoskr-knowledge/pull/25", "https://github.com/po4yka/ratatoskr-knowledge/pull/26", "https://github.com/po4yka/ratatoskr-knowledge/pull/27", "https://github.com/po4yka/ratatoskr-knowledge/pull/28", "https://github.com/po4yka/ratatoskr-knowledge/pull/30", "https://github.com/po4yka/ratatoskr-knowledge/pull/31", "https://github.com/po4yka/ratatoskr-knowledge/pull/32", "https://github.com/po4yka/ratatoskr-knowledge/pull/33", "https://github.com/po4yka/ratatoskr-knowledge/pull/34", "https://github.com/po4yka/ratatoskr-knowledge/pull/35", "https://github.com/po4yka/ratatoskr-knowledge/pull/36"]
+  - path: repos/platform
+    role: every command in the contract envelope; public routes for one analysis and its document; accepts the report of Knowledge; keeps the saved text when an operation goes silent; says which operation can be stopped; tags, collections and the favorite
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/25", "https://github.com/po4yka/ratatoskr-platform/pull/26", "https://github.com/po4yka/ratatoskr-platform/pull/27", "https://github.com/po4yka/ratatoskr-platform/pull/29", "https://github.com/po4yka/ratatoskr-platform/pull/30", "https://github.com/po4yka/ratatoskr-platform/pull/31", "https://github.com/po4yka/ratatoskr-platform/pull/33"]
+  - path: repos/extractor
+    role: the encoding of the page; several captures at once within a memory budget; the new block kinds; a limit on the work of a parse; hands a capture over to its analysis; obeys a cancel
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/23", "https://github.com/po4yka/ratatoskr-extractor/pull/24", "https://github.com/po4yka/ratatoskr-extractor/pull/25", "https://github.com/po4yka/ratatoskr-extractor/pull/26", "https://github.com/po4yka/ratatoskr-extractor/pull/27", "https://github.com/po4yka/ratatoskr-extractor/pull/29", "https://github.com/po4yka/ratatoskr-extractor/pull/28"]
+  - path: repos/integrations/telegram
+    role: the message of a capture becomes the summary with a button to the web client
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/27"]
+  - path: repos/clients/web
+    role: search and the reader on the live library, with the analysis, its citations and the whole text
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/26", "https://github.com/po4yka/ratatoskr-web/pull/27", "https://github.com/po4yka/ratatoskr-web/pull/28", "https://github.com/po4yka/ratatoskr-web/pull/29", "https://github.com/po4yka/ratatoskr-web/pull/30"]
+dependency_order:
+  - contracts
+  - platform, which creates the cancel durables and accepts the second reporter
+  - knowledge, which reads the new block kinds and reports nothing without operation_id
+  - extractor, which emits the new block kinds and hands an operation over
+  - telegram and web
+compatibility:
+  strategy: Every change of a contract is additive. Knowledge without operation_id behaves as before, and an extractor that does not set it ends a capture itself.
+  unsafe_order: An extractor that hands an operation over to a Knowledge that does not report leaves the capture in the status running until Platform ends it as stale.
+  block_kinds: A reader refuses a document with an unknown block kind, so Knowledge comes before the extractor.
+database:
+  strategy: The current schema.sql of platform, knowledge and extractor changes in place. Development databases are created again.
+  migration_artifacts: none
+rollback: In the opposite order. The extractor first stops the new block kinds and the hand-over, then Knowledge, then Platform. Documents with the new block kinds stay readable only for a Knowledge that knows them.
+evidence:
+  reading_path_profile: On 2026-12-24 integration/run-reading-path.sh passed 22 of 22 checks with platform d9579ae0, knowledge 6b4c34c1, extractor d37b1006, telegram 06ab0325 and web 555b4f97. The images were built outside the Dockerfiles of the repositories, so those builds are not part of this evidence. Two earlier runs with knowledge before pull request 34 failed, because Edge refused a stored time whose fraction ended in zero.

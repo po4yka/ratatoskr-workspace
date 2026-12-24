@@ -42,6 +42,8 @@ an observation of other people, read on 2026-12-24. "Verify" marks a point on wh
 
 - ChatGPT needs `conversations.json` at the root, does not open nested archives, and reads each entry whole into memory.
 - Claude reads only the first `.json` entry of an archive, and cannot join the parts of one export.
+- Claude parses `created_at` with `WireTimestamp`, which refuses a fraction that ends in 0 (`…00.123450Z`) and an offset
+  (`+00:00`). Such a conversation or message is stored without its time, and nothing reports it (`reparse.rs`).
 - Platform refuses an archive above 2 GiB (`DEFAULT_MAX_ARCHIVE_BYTES`). One source had a 5 GB ChatGPT export ([2]).
 
 ## Rules for the parsers

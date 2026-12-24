@@ -16,6 +16,8 @@ The main path runs on the Raspberry Pi. It starts when the check of wave 2 passe
   files.
 - A passkey is bound to its domain. The owner chooses the domain before the first registration, because a later change of domain
   makes every passkey useless. The code from the bot stays as the way back in.
+- Nothing on the host restarts a service because `/health/ready` answers `503`. A service without its broker is not ready but it
+  still works and connects again by itself. Only `/health/live` may lead to a restart.
 - The first deployment holds only the services of the main path: Platform, Extractor, Knowledge, Telegram, Notes, Sites and web.
   The others join in wave 4, each with its own unit.
 

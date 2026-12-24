@@ -57,7 +57,13 @@ Tests: `crates/public-api/tests/site_route_classes.rs`, `crates/public-api/tests
 The sites service refuses a request with Edge's anonymous claim on every route outside
 `/v1/sites/{site}/content/`, the draft routes included, with 401 `sites.request.unauthenticated` and no data.
 
-Tests: `services/sites/tests/route_classes.rs` in `ratatoskr-sites`.
+A site belongs to one user, and only the sites service knows who that is. The owner grant alone does not open a
+site: for another user the sites service answers as for a site that does not exist. Edge compares the user itself only
+where it answers without the sites service: the withdrawal of an approval and the sign-in code need the user who
+approved the site, and every other caller gets the 404 of a site without an approval.
+
+Tests: `services/sites/tests/route_classes.rs` in `ratatoskr-sites`, `crates/public-api/tests/site_ownership.rs` in
+`ratatoskr-platform`.
 
 ## The client capability `sites.manage`
 

@@ -33,10 +33,15 @@ Tests: `crates/publications/tests/selection.rs` in `ratatoskr-sites`.
 
 ## Slugs
 
-- Each page has a slug that is unique in its release: the frontmatter key `slug`, or else the vault path without
-  `.md`, lower-cased, with each run of characters other than ASCII letters, digits and `/` replaced by one `-`.
+- Each page has a slug that is unique in its release: the frontmatter key `slug`, or else a slug from the vault
+  path without `.md`. The path is put in Unicode NFC and lower-cased, its Cyrillic letters are transliterated, and
+  each run of characters other than ASCII letters, digits and `/` is replaced by one `-`. `Заметка о сети.md`
+  gives `zametka-o-seti`. A path of ASCII characters only is never transliterated.
+- One table serves Russian, Ukrainian and Belarusian; `docs/specs/sites-releases.md` in `ratatoskr-sites` holds
+  it. A character outside the table becomes part of a `-` run.
 - When two selected files get the same slug, the build fails with `sites.slug_collision`, which names both files.
-  A slug outside the grammar fails with `sites.slug_invalid`. The current release stays current.
+  A slug outside the grammar fails with `sites.slug_invalid`. So does a folder or file name that has a non-ASCII
+  character and gives no ASCII letter or digit, and the error names the file. The current release stays current.
 
 Tests: `crates/publications/tests/slug.rs` in `ratatoskr-sites`.
 

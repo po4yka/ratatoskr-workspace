@@ -117,9 +117,20 @@ Tests: `crates/instagram-archive/tests/snapshot_digest.rs` in `ratatoskr-instagr
 - An inaccessible or transient outcome removes nothing: the app-only token cannot tell a protected post from a
   restricted one.
 - A later capture of a restored post is a new source, admitted because its capture time is after the removal.
-- The bookmark and compliance lane of X is dormant and does not follow this rule.
+- The compliance lane of X is dormant and does not follow this rule.
 
 Tests: `crates/x-sync/tests/public_capture/removal.rs` in `ratatoskr-x`.
+
+## Bookmarks of X
+
+- A bookmark is not an explicit capture: it has no operation and no report. The program `ratatoskr-x-bookmarks` reads
+  the bookmarks of a connected account through the paid API and stores them as sources. The service does not run it.
+- Exit status 75 means that the same command can go on later, 77 that the owner has to act, and 78 that the
+  configuration is not usable.
+- X lists the 800 newest bookmarks at most and does not say that a list is complete. The program therefore never
+  concludes that a bookmark was removed.
+
+Specs: `docs/specs/live-bookmark-source.md` and `docs/specs/bookmark-incremental-scan.md` in `ratatoskr-x`.
 
 ## Permalinks
 

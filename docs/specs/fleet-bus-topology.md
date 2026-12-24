@@ -33,21 +33,34 @@ Tests: `ratatoskr-contracts/tools/contractsc/tests/live_message_types.rs`,
 - The client sees a permission denial only as a missing acknowledgement. The error text tells the operator to look for a
   `Publish Violation` in the log of the NATS server.
 - A transient failure (broker unreachable, publish error, acknowledgement error or timeout) gets a capped backoff. It
-  never dead-letters or deletes the row, however long the outage lasts. Platform's own outbox is the exception: it dead-letters a row
-  after 12 failed attempts, with at most 300 seconds between them, and shows it in `platform_outbox_dead_lettered`.
-- In X, Instagram, GitHub, the extractor, ChatGPT and Claude a permanent failure (the serialized envelope is larger than the server's
-  `max_payload` minus 1 KiB, or it cannot be serialized) marks the row undeliverable at once, raises `<service>_outbox_undeliverable_total{class}`, logs only the
-  class and goes on with the next rows. An undeliverable row does not make the service unready.
+  never dead-letters or deletes the row, however long the outage lasts. Platform removes a command that waits when its operation
+  ends, so that a long outage does not start work that was already given up. The request to cancel stays.
+- In X, Instagram, GitHub, ChatGPT and Claude a permanent failure (the serialized envelope is larger than the server's
+  `max_payload` minus 1 KiB, or it cannot be serialized) marks the row undeliverable at once, logs only the
+  class and goes on with the next rows. An undeliverable row does not make the service unready. These services count such rows in
+  `<service>_outbox_undeliverable_total{class}`.
+- A service that uses `ratatoskr-service-runtime` does the same, and shows the number of rows that it holds now in the gauge
+  `ratatoskr_<service>_outbox_undeliverable`. The name in Platform is `platform_outbox_dead_lettered`.
+- Such a service deletes a published row after 7 days, the extractor after 24 hours and Platform after 30 days, and a consumed inbox row after 8 days. A
+  redelivery cannot be older than the stream, so the rows are no longer needed to stop a second publication or a second effect. A service that sends a published
+  row again until it gets an answer keeps the rows (`keep_published: None`) and deletes them itself.
 
-Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`.
+Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`,
+`ratatoskr-contracts/crates/service-runtime/tests/cleanup.rs`.
 
 ## Readiness
 
 - When a relay, publisher or consumer task returns before an orderly shutdown, the service sets its bus readiness to
-  false and exits non-zero.
+  false and exits non-zero. A service that uses `ratatoskr-service-runtime` keeps running instead. The task is logged with its error,
+  its readiness component is down, and it starts again after 1 to 30 seconds. Its outbox component is down while the oldest pending
+  message has 3 failed attempts, or has failed and is older than 300 seconds. `docs/specs/service-runtime.md` of
+  `ratatoskr-contracts` describes it.
+- Edge has one check for its outbox and one for each of its seven consumers. A failed one makes Edge answer `503` on
+  `/health/ready`, except the two consumers of archive reports. When a consumer is down while the broker answers, Edge creates again
+  the streams and durables that are missing, also those of the other services.
 - A service with a bus consumer must also have the credentials and endpoints that it needs to finish the work. Otherwise
   it exits with code 78 and an error that names the missing setting.
-- X, Instagram, GitHub, Vault and the extractor keep one `bus` readiness check. It is unhealthy when the last pass had a failed publish and
+- X, Instagram, GitHub and Vault keep one `bus` readiness check. It is unhealthy when the last pass had a failed publish and
   the oldest unpublished publishable row has `attempt_count >= 3` or is older than 300 seconds. It is healthy again after a
   pass that publishes every due row or finds none.
 - An unhealthy check stops neither the relay nor the process, and it raises a labelled counter. Threads, ChatGPT, Claude and Knowledge
@@ -58,7 +71,7 @@ Tests: `ratatoskr-github/services/catalog/tests/bus_health.rs`, `ratatoskr-x/cra
 ## Durables
 
 Edge declares the two streams, then creates every durable below and the key-value bucket `browser_worker_completions` (maximum age 24
-hours, direct get allowed). All are pull consumers with instant replay and no delivery subject. There are 30 service durables:
+hours, direct get allowed). All are pull consumers with instant replay and no delivery subject. There are 33 service durables:
 
 | Stream | Durable | Filter | Ack wait | Max deliver | Owner |
 |---|---|---|---|---|---|
@@ -71,6 +84,9 @@ hours, direct get allowed). All are pull consumers with instant replay and no de
 | commands | `ratatoskr_vault_backup_policy` | `cmd.vault.backup_policy.apply_requested.v1` | 30 s | unlimited | VAULT |
 | commands | `ratatoskr_notes_write_requests` | `cmd.notes.file.write_requested.v1` | 30 s | unlimited | NOTES |
 | commands | `ratatoskr_sites_release_builds` | `cmd.sites.release.build_requested.v1` | 300 s | unlimited | SITES |
+| commands | `ratatoskr_github_sync_requests` | `cmd.github.sync.requested.v1` | 300 s | unlimited | GITHUB |
+| commands | `ratatoskr_extractor_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | EXTRACTOR |
+| commands | `ratatoskr_knowledge_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_documents` | `evt.content.document.extracted.v1` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_social_sources` | `evt.social.source.>` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_ai_archive` | `evt.ai_archive.>` | 120 s | unlimited | KNOWLEDGE |
@@ -92,6 +108,9 @@ hours, direct get allowed). All are pull consumers with instant replay and no de
 | events | `ratatoskr_sites_note_changes` | `evt.notes.file.changed.v1` | 120 s | unlimited | SITES |
 | events | `ratatoskr_sites_vault_disconnections` | `evt.notes.vault.disconnected.v1` | 30 s | unlimited | SITES |
 | events | `ratatoskr_sites_approvals` | `evt.platform.site_approval.changed.v1` | 30 s | unlimited | SITES |
+
+The cancel command does not name a service. So each service that reads it has a durable of its own, gets every
+cancellation and ignores the operations that it does not run.
 
 `ratatoskr_extractor_render_awaits` uses no acknowledgement and delivers only messages that are published after its creation. Every other
 one uses explicit acknowledgement and delivers all messages.
@@ -116,7 +135,8 @@ These durables have a 30 second wait, unlimited deliveries and explicit acknowle
   or delivery limit.
 - A worker fetches its durable by name and checks filter, acknowledgement policy and wait. A mismatch keeps it unready. It never creates
   or updates a durable on a `ratatoskr_*` stream. The start order is NATS, Edge, then the other services. If Edge has not created the
-  durable yet, the service fails its start and its supervisor starts it again.
+  durable yet, the service fails its start and its supervisor starts it again. A service that uses
+  `ratatoskr-service-runtime` starts anyway, also while the bus is down: it is live and not ready, and becomes ready without a restart.
 - A development switch for a local broker without authentication may create topology. It is refused together with an nkey
   seed.
 - A consumer acknowledges after the durable outcome is committed and terminates a permanently invalid message. For a transient failure it asks for
@@ -126,7 +146,7 @@ These durables have a 30 second wait, unlimited deliveries and explicit acknowle
 - `RATATOSKR__INGEST__ACK_WAIT_SECONDS` of Knowledge must be 120, and `RATATOSKR__CHANNEL_RECAP__ACK_WAIT_SECONDS` must be 30. Any other
   value is refused with a message that names the value that Edge fixes.
 - The owning repository holds the durable name and the filter as string literals. The harness compares them with Platform's
-  table and counts the 30 rows.
+  table and counts the 33 rows.
 
 Tests: `ratatoskr-platform/crates/eventing/tests/stream_table.rs`,
 `ratatoskr-platform/crates/eventing/tests/fixed_topology.rs`,
@@ -139,8 +159,9 @@ THREADS, EXTRACTOR, EXTRACTOR_BROWSER_WORKER, KNOWLEDGE, GITHUB, VAULT, CHANNEL_
 
 - Each public nkey is a unique placeholder `UREPLACE_ME_WITH_THE_PUBLIC_NKEY_OF_RATATOSKR_<NAME>_<X+>`. The name ends at the last
   underscore.
-- EDGE may publish exactly `cmd.>`, `evt.platform.site_approval.changed.v1`, `$JS.API.>` and `$JS.ACK.>`. It has a `deny` for
-  `$JS.API.STREAM.DELETE.>` and `$JS.API.STREAM.PURGE.>`, so it can delete one message and never a whole stream.
+- EDGE may publish exactly `cmd.>`, `evt.platform.site_approval.changed.v1`, `evt.platform.notification.raised.v1`, `$JS.API.>` and
+  `$JS.ACK.>`. It has a `deny` for `$JS.API.STREAM.DELETE.>` and `$JS.API.STREAM.PURGE.>`, so it can delete one message
+  and never a whole stream.
 - No other identity has a `deny` block, `$JS.API.>`, `evt.>`, `cmd.>`, or a right to create a consumer, a durable or a
   stream, to update a stream, or to get a message or a direct message on a `ratatoskr_*` stream.
 - No other identity may publish under `$JS.API.STREAM.`, except the read-only `$JS.API.STREAM.INFO.KV_<bucket>`. So
@@ -161,8 +182,9 @@ These identities may publish a command:
 
 - NOTES publishes `evt.notes.conflict.raised.v1` and `evt.notes.conflict.resolved.v1` beside its vault and file events, and no
   command. Only EDGE publishes `cmd.notes.file.write_requested.v1`.
-- SITES publishes `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1` and `evt.platform.operation.reported.v1`, and no
-  command. Only EDGE publishes `cmd.sites.release.build_requested.v1`.
+- SITES publishes `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1`, `evt.platform.operation.reported.v1` and
+  `evt.platform.notification.raised.v1`, and no command. Only EDGE publishes `cmd.sites.release.build_requested.v1`.
+- Only EDGE, KNOWLEDGE, SITES and VAULT publish `evt.platform.notification.raised.v1`.
 - A service keeps a copy of its stanza in `deploy/nats/identity*.conf`. It equals the deployed stanza when comments, whitespace and the
   nkey are ignored. There are fourteen copies, one for each identity except EDGE. The extractor has no
   `extractor-permissions.conf`.
@@ -186,10 +208,12 @@ Tests: `ratatoskr-platform/crates/eventing/tests/deployed_inbox_prefixes.rs`,
 
 ### The shared report subject
 
-Seven identities publish `evt.platform.operation.reported.v1`: extractor, X, Instagram, Threads, channel-digests, notes and
-sites. Its authenticity rests only on the `producer` field of the envelope. One of them can therefore forge a report for another one, and X can read the
+Nine identities publish `evt.platform.operation.reported.v1`: extractor, Knowledge, X, Instagram, Threads, channel-digests, notes,
+sites and github. Its authenticity rests only on the `producer` field of the envelope. One of them can therefore forge a report for another one, and X can read the
 report metadata of every tenant through its durable. The lane check in Platform limits a forged report to the lanes of the forger.
-The lane of sites is the kind `sites.release.build`, reported only by `ratatoskr-sites`. No code or test may claim more. To close the gap,
+The lane of sites is the kind `sites.release.build`, reported only by `ratatoskr-sites`, and the lane of github is the kind
+`github.sync`, reported only by `ratatoskr-github`. Knowledge has no lane of its own: it may end a capture in the lane of the
+extractor and nothing else. No code or test may claim more. To close the gap,
 each producer would need a subject of its own.
 
 ## The broker

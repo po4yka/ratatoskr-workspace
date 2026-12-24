@@ -1,7 +1,8 @@
-# Library search and read state
+# Library search, read state, tags and collections
 
-How a client searches or browses its library and sets the read state of an item. Knowledge owns the data,
-Platform (Edge) serves the public routes, and Web, sites and Telegram use only those routes.
+How a client searches or browses its library, sets the read state and the favorite of an item, and sorts items with
+tags and collections. Knowledge owns the data, Platform (Edge) serves the public routes, and Web, sites and Telegram
+use only those routes.
 
 ## Search
 
@@ -9,6 +10,8 @@ Platform (Edge) serves the public routes, and Web, sites and Telegram use only t
 - `q` is optional. A missing or whitespace-only `q` means recency browse. It has at most 512 Unicode scalar
   values.
 - `read_state` is optional, and its only values are `read` and `unread`.
+- `tag_id` is optional and keeps only the items with this tag. An unknown tag, also one of another user, gives an
+  empty page.
 - `limit` is 1 to 100 (default 25). `offset` is zero or more (default 0).
 - A longer `q`, an unknown `read_state`, a page bound outside its range or any public tenant selector, such as a
   `tenant` parameter, gets the stable invalid-request error. Knowledge is not queried.
@@ -19,6 +22,8 @@ Platform (Edge) serves the public routes, and Web, sites and Telegram use only t
 
 - An item has the accepted analysis id, its document id, a title of at most 256 Unicode scalar values and the
   effective state `read` or `unread`. An accepted analysis without a state row is `unread`.
+- A note, a social post, an archived conversation or project and a repository appear once, with the analysis of the current
+  version. A web page that is captured again with another text is another item.
 - A match can also have a snippet of at most 512 Unicode scalar values and a finite positive relevance score.
 - Matches are in descending relevance with a deterministic tie-break. Browse is in deterministic descending
   recency, and it never has a snippet or a score.
@@ -35,16 +40,39 @@ Platform (Edge) serves the public routes, and Web, sites and Telegram use only t
 - The write keeps favorite, tags, collections, highlights, feedback, analysis evidence and every other field.
 - An analysis of another tenant and one that does not exist get the same scoped not-found error, and no state
   changes.
+- `PUT /v1/library/items/{analysis_id}/favorite` does the same for the favorite: its body has exactly one field,
+  `favorite`, and it changes no read state, tag or collection.
+
+## Tags and collections
+
+- `/v1/library/tags` and `/v1/library/collections` list, create, rename and delete. `PUT` and `DELETE` of
+  `/v1/library/items/{analysis_id}/tags/{tag_id}` and of
+  `/v1/library/collections/{collection_id}/items/{analysis_id}` place an analysis and take it out.
+  `GET /v1/library/collections/{collection_id}` has the name of the collection, the count of all its items, and a page of
+  them by position.
+- Deleting a tag or a collection never deletes an analysis.
+- A name is trimmed and has at most 128 characters for a tag and 256 for a collection. It is unique for its user
+  without regard to case. A used name is `409 platform.library.name_taken`, and nothing is merged. The creation has
+  no idempotency key: after a lost answer a client gets this conflict and reads the list.
+- A user can give an analysis at most 100 tags. One more is `409 platform.library.tag_limit_reached`.
+- `PUT` of a collection item takes an optional `position` from 0. It adds the analysis there, or moves it. Without a
+  position a new item goes to the end, and an old one stays.
+- When search starts to show a newer analysis of the same source, its tags, its favorite and its places in collections move to
+  that analysis. The new analysis is unread. A move can give an analysis more than 100 tags.
+- An object of another user and one that does not exist get the same not-found error.
 
 ## Capabilities
 
 - `GET /v1/capabilities` uses the names `library.search` and `library.read_state`. A name appears only when the
   route is implemented, the caller is authorized, and the last bounded observation found the session and
   database path and the Knowledge surface available.
+- The routes for tags, collections and one analysis have no name of their own. A client offers them together with
+  `library.search`.
 - When Knowledge becomes unavailable, both names disappear. A request that races with the failure gets a stable,
   retryable unavailable error, never stale or invented data.
 
-Tests: `crates/public-api/tests/library.rs` in `ratatoskr-platform`.
+Tests: `crates/public-api/tests/library.rs` and `crates/public-api/tests/library_organize.rs` in `ratatoskr-platform`,
+`crates/knowledge/tests/library_follows_source.rs` in `ratatoskr-knowledge`.
 
 ## Telegram commands
 

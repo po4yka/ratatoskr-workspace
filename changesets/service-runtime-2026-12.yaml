@@ -1,0 +1,48 @@
+id: service-runtime-2026-12
+state: implementing
+goal: One crate holds the outbox relay, the inbox, the supervision of consumers and their readiness, and every Rust service builds against one revision of the contracts.
+repositories:
+  - path: repos/contracts
+    role: the crate ratatoskr-service-runtime and its ADR
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/30", "https://github.com/po4yka/ratatoskr-contracts/pull/34", "https://github.com/po4yka/ratatoskr-contracts/pull/35", "https://github.com/po4yka/ratatoskr-contracts/pull/36"]
+  - path: repos/platform
+    role: the relay and the seven consumers of Edge; the end of an operation removes its command that did not go out
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/32"]
+  - path: repos/knowledge
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/29", "https://github.com/po4yka/ratatoskr-knowledge/pull/31"]
+  - path: repos/sites
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/12", "https://github.com/po4yka/ratatoskr-sites/pull/16"]
+  - path: repos/extractor
+    role: published rows stay for 24 hours, because a document can have 8 MB
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/30"]
+  - path: repos/vault
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/22", "https://github.com/po4yka/ratatoskr-vault/pull/23"]
+  - path: repos/ai-archive/claude
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/21"]
+  - path: repos/integrations/telegram
+    role: the revision of the contracts only; one consumer and no relay do not need the crate
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/29", "https://github.com/po4yka/ratatoskr-telegram/pull/30", "https://github.com/po4yka/ratatoskr-telegram/pull/31"]
+  - path: repos/github
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/27"]
+  - path: repos/notes
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/12"]
+  - path: repos/integrations/channel-digests
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/17"]
+  - path: repos/social/instagram
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/23"]
+  - path: repos/social/threads
+    role: the revision of the contracts only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/22"]
+dependency_order:
+  - contracts
+  - each service alone, in any order
+compatibility:
+  retention: The relay deletes a published row after 7 days unless the service sets a shorter time, and the inbox a consumed one after 8 days. A service that sends a published row again, or whose tables refer to it, sets keep_published to None and deletes the rows itself.
+  strategy: The crate changes no message. A service that uses it keeps running when a relay or consumer task stops, and shows the stop in its readiness.
+rollback: Each service alone, by reverting its commit and recreating its development database.

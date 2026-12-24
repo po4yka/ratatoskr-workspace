@@ -53,7 +53,8 @@ channel from the site back to the system.
 - A new repository `ratatoskr-sites` (path `repos/sites`, Rust) owns the site registry,
   publications, the release builder, the Content Delivery API and the sites gateway.
 - A new repository `ratatoskr-site-sdk` (path `repos/clients/site-sdk`, TypeScript) publishes
-  `@ratatoskr/site-sdk` and a starter template. A site is the owner's own repository and is not a
+  `@po4yka/ratatoskr-site-sdk` and a starter template. (The name was `@ratatoskr/site-sdk` until
+  2026-12: GitHub Packages accepts only the owner of the repository as the scope.) A site is the owner's own repository and is not a
   fleet member.
 - **The site manifest** (`ratatoskr-site.toml`) names the hostname, the publications and the
   capabilities. The owner approves it before the site serves.

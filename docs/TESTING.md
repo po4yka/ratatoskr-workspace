@@ -48,6 +48,11 @@ materialization, not child CI, deployment, provider access, or runtime end-to-en
 
 ## Implemented integration smoke
 
+`integration/run-reading-path.sh` follows one page from its address to the reader: Edge, the Extractor,
+Knowledge, the bot and the web client are real, and the web site, the model and the Bot API are fakes. CI
+runs it against the pinned commits, so a pin cannot move while the main path is broken.
+`integration/README.md` lists its checks and what it does not show.
+
 `integration/tests/web_operational_profile_test.sh` checks the static isolation and phase contract
 for the first profile. `integration/run-web-operational.sh` then builds exact published Contracts,
 Platform, and Web revisions and observes:

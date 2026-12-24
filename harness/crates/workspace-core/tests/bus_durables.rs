@@ -78,10 +78,11 @@ const fn durable(name: &'static str, filter: &'static str, owner: &'static str) 
     }
 }
 
-/// The 30 service-owned entries of CONTRACTS S04 (`DOMAIN_CONSUMERS`), as amended by R5-11, by
+/// The 33 service-owned entries of CONTRACTS S04 (`DOMAIN_CONSUMERS`), as amended by R5-11, by
 /// OBS-023, which added the two Knowledge durables of the notes events, by OBS-024, which added
-/// the notes durable of the write command, and by SITE-025, which added the four sites durables.
-const DOMAIN: [Durable; 30] = [
+/// the notes durable of the write command, by SITE-025, which added the four sites durables, and by
+/// github-bus-sync-2026-12 and reading-path-2026-12, which added the sync and the two cancels.
+const DOMAIN: [Durable; 33] = [
     durable(
         "ratatoskr_extractor_capture",
         "cmd.content.capture.requested.v1",
@@ -116,6 +117,21 @@ const DOMAIN: [Durable; 30] = [
         "ratatoskr_vault_backup_policy",
         "cmd.vault.backup_policy.apply_requested.v1",
         "vault",
+    ),
+    durable(
+        "ratatoskr_github_sync_requests",
+        "cmd.github.sync.requested.v1",
+        "github",
+    ),
+    durable(
+        "ratatoskr_extractor_operation_cancels",
+        "cmd.platform.operation.cancel_requested.v1",
+        "extractor",
+    ),
+    durable(
+        "ratatoskr_knowledge_operation_cancels",
+        "cmd.platform.operation.cancel_requested.v1",
+        "knowledge",
     ),
     durable(
         "ratatoskr_knowledge_documents",

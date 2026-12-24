@@ -1,0 +1,24 @@
+id: site-ownership-2026-12
+state: implementing
+goal: Only the owner of a site sees and changes it, and the owner hears from the bot when a release is published or when automatic rebuilds fail.
+repositories:
+  - path: repos/contracts
+    role: the notification classes budget_reached and site_published
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/33"]
+  - path: repos/platform
+    role: the right of Sites to publish notifications; the owner check in the routes that Edge answers from its own tables
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/27", "https://github.com/po4yka/ratatoskr-platform/pull/28"]
+  - path: repos/sites
+    role: answers another person as for an unknown site; raises the notifications
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/13", "https://github.com/po4yka/ratatoskr-sites/pull/14", "https://github.com/po4yka/ratatoskr-sites/pull/15"]
+  - path: repos/integrations/telegram
+    role: a switch for each of the two classes
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/28"]
+dependency_order:
+  - contracts
+  - platform
+  - telegram
+  - sites
+compatibility:
+  strategy: The classes are additive. A Telegram that does not know a class still delivers it, with the metric label other.
+rollback: Sites first, then the others.

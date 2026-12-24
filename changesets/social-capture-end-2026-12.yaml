@@ -1,0 +1,40 @@
+id: social-capture-end-2026-12
+state: implementing
+goal: A captured post of X, Instagram or Threads keeps its operation until its analysis ends, as a captured link does, and a link to a post that the user sends becomes such a capture.
+repositories:
+  - path: repos/contracts
+    role: operation_id in social.source.captured.v1 and social.source.updated.v1; the acquisition sent_link; the report that hands a capture over; content_truncated in a channel digest manifest
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/37"]
+  - path: repos/knowledge
+    role: ends the operation of a post; reads sent_link and content_truncated
+    pull_requests: []
+  - path: repos/platform
+    role: accepts Knowledge as the second reporter for a capture that X, Instagram or Threads does; then sends a link to a post to the service of its provider
+    pull_requests: []
+  - path: repos/social/x
+    role: accepts sent_link and hands the operation over
+    pull_requests: []
+  - path: repos/social/instagram
+    role: accepts sent_link; a link without a text ends in this service
+    pull_requests: []
+  - path: repos/social/threads
+    role: accepts sent_link; a link without a text ends in this service
+    pull_requests: []
+  - path: repos/integrations/channel-digests
+    role: cuts a post above 16,384 bytes and marks it with content_truncated
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/20"]
+dependency_order:
+  - contracts
+  - knowledge, which reads the new values
+  - platform, which accepts the second reporter; channel-digests may send content_truncated from here on
+  - x, instagram and threads, which accept sent_link and hand the operation over
+  - platform, which routes sent links
+compatibility:
+  strategy: Every change of a contract is additive, and a service that does not send a new value behaves as before.
+  unsafe_order: A reader on the earlier contracts refuses a message with sent_link and a manifest with content_truncated true. A post that is handed over to a Knowledge that does not read operation_id stays in the status running until Platform ends it as stale.
+database:
+  strategy: The current schema.sql of x, instagram, threads and channel-digests changes in place. Development databases are created again.
+  migration_artifacts: none
+rollback: In the opposite order. Platform first stops the routing of sent links, then the three services stop the hand-over, then Platform, then Knowledge.
+open_risks:
+  - Meta permits its embed feature only to show a post, so a link to Instagram or Threads has no text for an analysis. The owner decides whether the browser extension sends the text.
