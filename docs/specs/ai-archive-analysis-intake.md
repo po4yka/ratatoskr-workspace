@@ -21,8 +21,13 @@ analysis and a search result. Raw archive bytes never cross this boundary. Delet
   digest, the parser and the receipt of an updated Artifact even when it missed every earlier fact of that
   archive, and it does not fetch the raw export.
 - No fact carries raw export bytes or credentials.
+- Of a message, only its text leaves the archive. The reasoning of the model, the calls and the output of tools, standing
+  instructions and files without text are named by their kind and size in a `withheld_part`, or for a tool of Claude by the name of the
+  tool and the outcome of the call.
 
-Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`.
+Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`,
+`ratatoskr-chatgpt/crates/chatgpt-archive/tests/chatgpt_export_import.rs`,
+`ratatoskr-claude/crates/claude-archive/tests/message_text.rs`.
 
 ## Analysis of a conversation
 

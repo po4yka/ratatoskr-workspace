@@ -35,19 +35,19 @@ Tests: `ratatoskr-contracts/tools/contractsc/tests/live_message_types.rs`,
 - A transient failure (broker unreachable, publish error, acknowledgement error or timeout) gets a capped backoff. It
   never dead-letters or deletes the row, however long the outage lasts. Platform removes a command that waits when its operation
   ends, so that a long outage does not start work that was already given up. The request to cancel stays.
-- X, ChatGPT and Claude have a relay of their own. There a permanent failure (the serialized envelope is larger than the server's
+- ChatGPT and Claude have a relay of their own. There a permanent failure (the serialized envelope is larger than the server's
   `max_payload` minus 1 KiB, or it cannot be serialized) marks the row undeliverable at once, logs only the
   class and goes on with the next rows. An undeliverable row does not make the service unready. These services count such rows in
   `<service>_outbox_undeliverable_total{class}`.
 - The relay of `ratatoskr-service-runtime` does the same, and the service shows the number of rows that it holds now in a gauge:
   `ratatoskr_<service>_outbox_undeliverable`, or without the prefix `github_catalog_outbox_undeliverable`,
-  `instagram_outbox_undeliverable`, `threads_outbox_undeliverable`, `vault_outbox_undeliverable` and
+  `instagram_outbox_undeliverable`, `threads_outbox_undeliverable`, `x_outbox_undeliverable`, `vault_outbox_undeliverable` and
   `channel_digests_outbox_undeliverable`. The name in Platform is `platform_outbox_dead_lettered`.
 - Such a service deletes a published row after 7 days, the extractor after 24 hours and Platform after 30 days, and a consumed inbox row after 8 days. A
   redelivery cannot be older than the stream, so the rows are no longer needed to stop a second publication or a second effect. A service that sends a published
   row again until it gets an answer keeps the rows (`keep_published: None`) and deletes them itself.
 
-Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`,
+Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`,
 `ratatoskr-contracts/crates/service-runtime/tests/cleanup.rs`.
 
 ## Readiness
@@ -64,13 +64,10 @@ Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crate
   it exits with code 78 and an error that names the missing setting.
 - A service with the crate has the check `bus` for the first connection, `outbox` for the relay and one for each durable. It
   serves without the broker and is not ready until the broker answers.
-- X keeps one `bus` readiness check. It is unhealthy when the last pass had a failed publish and
-  the oldest unpublished publishable row has `attempt_count >= 3` or is older than 300 seconds. It is healthy again after a
-  pass that publishes every due row or finds none.
 - An unhealthy check stops neither the relay nor the process. In ChatGPT and Claude the check `outbox` of their own relay is
   down after a failed pass until a later pass publishes.
 
-Tests: `ratatoskr-github/services/catalog/tests/bus_health.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`.
+Tests: `ratatoskr-github/services/catalog/tests/bus_health.rs`, `ratatoskr-x/services/x/tests/smoke.rs`.
 
 ## Durables
 

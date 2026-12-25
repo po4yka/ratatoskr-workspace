@@ -1,6 +1,8 @@
 """Synthetic ChatGPT and Claude archives for the native smoke. usage: archives.py OUTDIR
 
-All content is invented. Archives are stored (uncompressed) ZIPs with fixed timestamps so digests are stable. Besides the single archives of flow F1 there is a cumulative series per provider (R3-06): export 2 repeats everything export 1 held and adds a conversation, export 3 does the same again, so deleting the oldest export must not make a conversation that a retained export still holds unsearchable. Tenant 2 gets one export per provider with distinct ids and a distinct word, which is how a flow shows that identical bytes of two tenants stay isolated."""
+All content is invented. Archives are stored (uncompressed) ZIPs with fixed timestamps so digests are stable. Besides the single archives of flow F1 there is a cumulative series per provider (R3-06): export 2 repeats everything export 1 held and adds a conversation, export 3 does the same again, so deleting the oldest export must not make a conversation that a retained export still holds unsearchable. Tenant 2 gets one export per provider with distinct ids and a distinct word, which is how a flow shows that identical bytes of two tenants stay isolated.
+
+`chatgpt-conversations-only.zip` has the publicly described shape of the real ChatGPT export. Every other ChatGPT archive has the synthetic schema, which the service recognizes only by its marker file."""
 import hashlib, json, pathlib, sys, zipfile
 
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
@@ -21,6 +23,22 @@ def conv(tag, word, extra=""):
         "id": f"message-{tag}", "parent": None, "message": {"id": f"message-{tag}", "author": {"role": "user"},
         "content": {"parts": [f"We decided to plan the {word} expedition for April. {extra}"]}}}}}
 
+def exported_conv(tag, word, hidden):
+    """One conversation in the shape of the real export: a root without a message, a question, a thought that must stay in the archive, and an answer."""
+    def node(name, parent, role, content):
+        return {"id": name, "parent": parent, "children": [], "message": {"id": f"message-{name}", "author": {"role": role, "name": None, "metadata": {}},
+                "create_time": 1787990400.5, "content": content, "metadata": {}, "recipient": "all"}}
+    question = node(f"{tag}-1", f"{tag}-0", "user", {"content_type": "text", "parts": [f"We decided to plan the {word} expedition for April."]})
+    thought = node(f"{tag}-2", f"{tag}-1", "assistant", {"content_type": "thoughts", "thoughts": [{"summary": "Invented", "content": f"Think about the {hidden} first.", "finished": True}]})
+    answer = node(f"{tag}-3", f"{tag}-2", "assistant", {"content_type": "text", "parts": ["April is a good month."]})
+    return {"id": f"conversation-{tag}", "conversation_id": f"conversation-{tag}", "title": f"{word.capitalize()} planning notes", "create_time": 1787990400.25, "update_time": 1787994000.0,
+            "mapping": {f"{tag}-0": {"id": f"{tag}-0", "parent": None, "children": [], "message": None}, f"{tag}-1": question, f"{tag}-2": thought, f"{tag}-3": answer}, "current_node": f"{tag}-3"}
+
+# The file that only an archive of the synthetic ChatGPT schema has. Without it the service reads the archive as a real export.
+MARKER = "ratatoskr-synthetic-export.json"
+def write_synthetic_chatgpt(name, members):
+    write_zip(name, {**members, MARKER: {}})
+
 def project(tag, word, assets):
     return {"id": f"project-{tag}", "title": f"{word.capitalize()} logistics project", "description": "Invented fixture only",
             "instructions": [{"id": f"instruction-{tag}", "kind": "instruction", "content": "Preserve evidence."}],
@@ -32,14 +50,14 @@ def declaration(tag):
              "media_type": "text/plain", "length_bytes": len(NOTE), "sha256": hashlib.sha256(NOTE).hexdigest()}]
 
 # ChatGPT
-write_zip("chatgpt-conversations-only.zip", {"conversations.json": [conv("cgonly", "marmot")]})
-write_zip("chatgpt-full.zip", {
+write_zip("chatgpt-conversations-only.zip", {"conversations-000.json": [exported_conv("cgonly", "marmot", "walrus")], "user.json": {"id": "user-invented"}, "chat.html": b"<html></html>\n"})
+write_synthetic_chatgpt("chatgpt-full.zip", {
     "conversations.json": [conv("cgfull", "quokka")],
     "projects.json": [project("cgfull", "quokka", ["asset-cgfull"])],
     "canvas.json": [{"id": "canvas-cgfull", "project_id": "project-cgfull", "conversation_id": "conversation-cgfull",
                      "content": ["# Inert Canvas", {"kind": "code", "text": "never execute"}]}],
     "assets.json": declaration("cgfull"), "assets/note.txt": NOTE})
-write_zip("chatgpt-asset-missing.zip", {
+write_synthetic_chatgpt("chatgpt-asset-missing.zip", {
     "conversations.json": [conv("cgmiss", "zanzibar")],
     "projects.json": [project("cgmiss", "zanzibar", ["asset-cgmiss"])],
     "assets.json": declaration("cgmiss")})
@@ -47,7 +65,7 @@ write_zip("chatgpt-asset-missing.zip", {
 pad = (b"padding-line-for-a-multi-chunk-upload\n" * 6000)
 big_decl = [{"id": "asset-cgbig", "kind": "uploaded", "display_name": "pad.txt", "archive_path": "assets/pad.txt",
              "media_type": "text/plain", "length_bytes": len(pad), "sha256": hashlib.sha256(pad).hexdigest()}]
-write_zip("chatgpt-multichunk.zip", {
+write_synthetic_chatgpt("chatgpt-multichunk.zip", {
     "conversations.json": [conv("cgbig", "narwhal")],
     "projects.json": [project("cgbig", "narwhal", ["asset-cgbig"])],
     "assets.json": big_decl, "assets/pad.txt": pad})
@@ -88,10 +106,10 @@ def chatgpt_series(n, words):
 
 CG_WORDS = ["aardvark", "bobcat", "civet"]
 for n in (1, 2, 3):
-    write_zip(f"chatgpt-series-{n}.zip", chatgpt_series(n, CG_WORDS))
-write_zip("chatgpt-u2.zip", {"conversations.json": [conv("u2cg", "tapir")], "projects.json": [project("u2cg", "tapir", [])], "canvas.json": []})
+    write_synthetic_chatgpt(f"chatgpt-series-{n}.zip", chatgpt_series(n, CG_WORDS))
+write_synthetic_chatgpt("chatgpt-u2.zip", {"conversations.json": [conv("u2cg", "tapir")], "projects.json": [project("u2cg", "tapir", [])], "canvas.json": []})
 # One more export per provider for the in-flight deletion leg of F6 (R6-03): a conversation no earlier flow has imported.
-write_zip("chatgpt-inflight.zip", {"conversations.json": [conv("ifcg", "quokka")], "projects.json": [project("ifcg", "quokka", [])], "canvas.json": []})
+write_synthetic_chatgpt("chatgpt-inflight.zip", {"conversations.json": [conv("ifcg", "quokka")], "projects.json": [project("ifcg", "quokka", [])], "canvas.json": []})
 
 CL_WORDS = ["fennel", "garlic", "hyssop"]
 for n in (1, 2, 3):

@@ -677,17 +677,17 @@ def s14_staging_reaper():
 
 
 def s15_scale():
-    """R5-04 (d), best-effort and labelled: one 256 MiB synthetic archive through prepare, chunks and finalize. Wall time is recorded; this is NOT the Raspberry Pi measurement. The bytes are a ZIP of one stored member of zeros-like pseudo-random padding, so the receiver reads a valid archive."""
+    """R5-04 (d), best-effort and labelled: one 256 MiB synthetic archive through prepare, chunks and finalize. Wall time is recorded; this is NOT the Raspberry Pi measurement. The archive has the shape of the real ChatGPT export: one conversation and 64 files with a file id."""
     c1 = state["cred1"]
     import zipfile
     path = FX / "chatgpt-256mib.zip"
     pad = hashlib.sha256(b"scale").digest() * (4 * 1024 * 1024 // 32)
-    conv = {"id": "conversation-scale", "title": "Okapi scale notes", "mapping": {"message-scale": {"id": "message-scale", "parent": None, "message": {"id": "message-scale", "author": {"role": "user"}, "content": {"parts": ["Scale fixture about the numbat."]}}}}}
-    info = zipfile.ZipInfo("conversations.json", (2026, 8, 31, 0, 0, 0)); info.compress_type = zipfile.ZIP_STORED
+    conv = {"id": "conversation-scale", "title": "Okapi scale notes", "mapping": {"message-scale": {"id": "message-scale", "parent": None, "message": {"id": "message-scale", "author": {"role": "user"}, "content": {"content_type": "text", "parts": ["Scale fixture about the numbat."]}}}}}
+    info = zipfile.ZipInfo("conversations-000.json", (2026, 8, 31, 0, 0, 0)); info.compress_type = zipfile.ZIP_STORED
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as z:
         z.writestr(info, json.dumps([conv]).encode() + b"\n")
         for i in range(64):
-            member = zipfile.ZipInfo(f"assets/pad-{i:02d}.bin", (2026, 8, 31, 0, 0, 0)); member.compress_type = zipfile.ZIP_STORED
+            member = zipfile.ZipInfo(f"file-ScaleFixture{i:08d}-pad.bin", (2026, 8, 31, 0, 0, 0)); member.compress_type = zipfile.ZIP_STORED
             z.writestr(member, pad)
     t0 = time.time()
     u, op, fj = full_upload("chatgpt", c1, path.name, chunk=16 * 1024 * 1024)

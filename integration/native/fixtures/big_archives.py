@@ -20,24 +20,25 @@ def text(word, size):
     return body[:size]
 
 
-def write(name, member, payload):
+def write(name, members):
     with zipfile.ZipFile(out / name, "w", compression=zipfile.ZIP_STORED) as z:
-        info = zipfile.ZipInfo(member, STAMP)
-        info.compress_type = zipfile.ZIP_STORED
-        info.create_system = 3
-        info.external_attr = 0o100600 << 16
-        z.writestr(info, json.dumps(payload, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+        for member, payload in members.items():
+            info = zipfile.ZipInfo(member, STAMP)
+            info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 3
+            info.external_attr = 0o100600 << 16
+            z.writestr(info, json.dumps(payload, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode() + b"\n")
 
 
 for (provider, label), word in WORDS.items():
     body = text(word, SIZES[label])
     if provider == "chatgpt":
-        write(f"chatgpt-large-{label}.zip", "conversations.json", [{"id": f"conversation-big-{label}", "title": f"{word.capitalize()} planning notes", "mapping": {f"message-big-{label}": {
-            "id": f"message-big-{label}", "parent": None, "message": {"id": f"message-big-{label}", "author": {"role": "user"}, "content": {"parts": [body]}}}}}])
+        write(f"chatgpt-large-{label}.zip", {"ratatoskr-synthetic-export.json": {}, "conversations.json": [{"id": f"conversation-big-{label}", "title": f"{word.capitalize()} planning notes", "mapping": {f"message-big-{label}": {
+            "id": f"message-big-{label}", "parent": None, "message": {"id": f"message-big-{label}", "author": {"role": "user"}, "content": {"parts": [body]}}}}}]})
     else:
-        write(f"claude-large-{label}.zip", "export.json", {"schema": "claude-export-2026-08-synthetic", "projects": [{
+        write(f"claude-large-{label}.zip", {"export.json": {"schema": "claude-export-2026-08-synthetic", "projects": [{
             "id": f"project-big-{label}", "name": f"{word.capitalize()} plans", "description": "Seasonal notes", "instructions": "Use metric units.", "knowledge_files": []}],
             "conversations": [{"id": f"conversation-big-{label}", "project_id": f"project-big-{label}", "title": f"{word.capitalize()} calendar", "created_at": "2026-08-01T08:00:00Z",
             "messages": [{"id": f"message-big-{label}-1", "role": "user", "content": [{"type": "text", "text": body}]},
-                         {"id": f"message-big-{label}-2", "parent_id": f"message-big-{label}-1", "role": "assistant", "model": "claude-synthetic", "content": [{"type": "text", "text": "After the last frost."}]}]}]})
+                         {"id": f"message-big-{label}-2", "parent_id": f"message-big-{label}-1", "role": "assistant", "model": "claude-synthetic", "content": [{"type": "text", "text": "After the last frost."}]}]}]}})
 print(sorted(p.name for p in out.iterdir()))

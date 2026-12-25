@@ -7,10 +7,10 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/39", "https://github.com/po4yka/ratatoskr-contracts/pull/41"]
   - path: repos/social/instagram
     role: keeps the text of a capture, asks Meta nothing for any capture, and hands the operation over to Knowledge
-    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/32"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/32", "https://github.com/po4yka/ratatoskr-instagram/pull/37", "https://github.com/po4yka/ratatoskr-instagram/pull/38"]
   - path: repos/social/threads
     role: the same for Threads
-    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/27"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/27", "https://github.com/po4yka/ratatoskr-threads/pull/31"]
   - path: repos/social/x
     role: takes the text of the extension before it asks the paid API of X
     pull_requests: []

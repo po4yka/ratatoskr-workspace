@@ -164,6 +164,7 @@ flow_run() {
   assert archive_import_terminal '[[ "$ARCHIVE_STATUS" =~ ^(succeeded|partially_succeeded)$ ]]' "$ARCHIVE_STATUS"
   untilt '[ "$(q ratatoskr "select count(*) from knowledge.search_documents")" -ge 3 ]' 90
   assert conversation_found_by_a_word_from_its_messages '[ "$(search_count marmot)" -ge 1 ] && [ "$(knowledge_count "$U1" marmot)" -ge 1 ]' "$(curl -s "127.0.0.1:8091/internal/search?tenant=user:$U1&q=marmot" | jq -c "[.results[]|{title,snippet}]" | cut -c1-300)"
+  assert reasoning_of_the_model_stays_in_the_archive '[ "$(knowledge_count "$U1" walrus)" = 0 ] && [ "$(q ratatoskr "select count(*) from chatgpt_archive.content_parts where part_kind = '"'"'thinking'"'"' and payload::text like '"'"'%walrus%'"'"'")" -ge 1 ]' "hits: $(knowledge_count "$U1" walrus)"
   local scaffold
   for scaffold in message_id family conversation_id; do
     assert "scaffold_token_not_searchable_$scaffold" '[ "$(search_count "$scaffold")" = 0 ] && [ "$(knowledge_count "$U1" "$scaffold")" = 0 ]' "R3-09: ids and prompt scaffold are not indexed"

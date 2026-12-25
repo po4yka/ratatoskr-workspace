@@ -356,6 +356,14 @@ three = {c["id"] for c in json.loads(zipfile.ZipFile(f"{fx}/chatgpt-series-3.zip
 assert one < three and len(three) == 3, (one, three)
 assert open(f"{fx}/chatgpt-series-1.zip", "rb").read() != open(f"{fx}/chatgpt-series-3.zip", "rb").read()
 ' "$scratch/fx" || fail "the cumulative series is not cumulative"
+# The ChatGPT service reads an archive without the marker as a real export, and there the synthetic schema has other rules. One archive has the shape of the real export, and it must not have the marker.
+"$PY" -I "$native/fixtures/big_archives.py" "$scratch/fx" >/dev/null
+"$PY" -I -c '
+import pathlib, sys, zipfile
+for path in sorted(pathlib.Path(sys.argv[1]).glob("chatgpt-*.zip")):
+    marked = "ratatoskr-synthetic-export.json" in zipfile.ZipFile(path).namelist()
+    assert marked != (path.name == "chatgpt-conversations-only.zip"), path.name
+' "$scratch/fx" || fail "a ChatGPT archive has the wrong marker"
 [[ "$(head -c 9 "$scratch/fx/corrupt.zip")" != "PK"* ]] || fail "corrupt.zip is a ZIP"
 "$PY" -I "$native/fixtures/make_pki.py" "$scratch/pki"
 if command -v openssl >/dev/null 2>&1; then
@@ -452,7 +460,7 @@ rm -f "$scratch/run/fake-status"
 "$PY" -I "$native/fixtures/big_archives.py" "$scratch/big2" >/dev/null
 for archive in chatgpt-large-2mib chatgpt-large-7p9mb claude-large-2mib claude-large-7p9mb; do
   cmp -s "$scratch/big/$archive.zip" "$scratch/big2/$archive.zip" || fail "big_archives.py is not deterministic: $archive"
-  "$PY" -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None and len(z.namelist()) == 1' "$scratch/big/$archive.zip" || fail "$archive.zip is not a valid one-member ZIP"
+  "$PY" -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None and z.namelist()[-1] in ("conversations.json", "export.json")' "$scratch/big/$archive.zip" || fail "$archive.zip is not a valid ZIP of one export"
 done
 [[ "$(wc -c <"$scratch/big/chatgpt-large-7p9mb.zip" | tr -d ' ')" -lt 8000000 ]] || fail "the large ChatGPT conversation does not stay below RATATOSKR__RECEIPT__MAX_EVENT_BYTES (8000000)"
 [[ "$(wc -c <"$scratch/big/claude-large-2mib.zip" | tr -d ' ')" -gt 2097152 ]] || fail "the 2 MiB conversation is smaller than 2 MiB"

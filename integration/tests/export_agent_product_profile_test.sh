@@ -132,7 +132,7 @@ do
   assert_contains "$runner" "$assertion" "runner lacks system assertion $assertion"
 done
 
-for marker in chatgpt claude conversations.json projects.json user.json users.json; do
+for marker in chatgpt claude conversations.json projects.json user.json users.json ratatoskr-synthetic-export.json; do
   assert_contains "$fixture_builder" "$marker" "fixture builder lacks $marker evidence"
 done
 

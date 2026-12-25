@@ -43,10 +43,10 @@ repositories:
     pull_requests: []
   - path: repos/social/x
     role: pins it
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/28"]
   - path: repos/ai-archive/chatgpt
     role: pins it
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/27"]
 dependency_order:
   - any order. The revision only adds optional members, new types and new values.
 compatibility:
