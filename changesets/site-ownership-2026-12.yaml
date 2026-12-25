@@ -1,5 +1,5 @@
 id: site-ownership-2026-12
-state: implementing
+state: complete
 goal: Only the owner of a site sees and changes it, and the owner hears from the bot when a release is published or when automatic rebuilds fail.
 repositories:
   - path: repos/contracts
@@ -22,3 +22,6 @@ dependency_order:
 compatibility:
   strategy: The classes are additive. A Telegram that does not know a class still delivers it, with the metric label other.
 rollback: Sites first, then the others.
+evidence:
+  site_owner_profile: On 2026-12-25 integration/run-site-owner-editing.sh passed in the CI of po4yka/ratatoskr-workspace#44 with platform d9579ae0, notes f1e301fc and sites 453be988. The owner signs in on the site, edits and publishes a release.
+  not_covered: The profile has no second person and no Telegram. The answer to another person and the two notifications are covered by the tests of each repository only.
