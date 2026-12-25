@@ -10,10 +10,10 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/43"]
   - path: repos/clients/mobile
     role: uploads a shared PDF, and refuses a shared image or text file at once
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-mobile/pull/21"]
   - path: repos/clients/web
     role: offers the upload of a PDF
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/34"]
 dependency_order:
   - extractor, which accepts the owner ratatoskr-platform
   - platform, which dispatches such a capture
