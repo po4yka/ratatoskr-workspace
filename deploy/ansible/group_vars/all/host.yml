@@ -81,6 +81,7 @@ ratatoskr_users:
   - {name: ratatoskr-instagram, groups: [ratatoskr]}
   - {name: ratatoskr-threads, groups: [ratatoskr]}
   - {name: ratatoskr-claude, groups: [ratatoskr]}
+  - {name: ratatoskr-x, groups: [ratatoskr]}
   # The API and the worker of channel-digests are two users, so that only the worker reads the
   # Telegram session. A user name has at most 31 characters, so the worker's is the shorter one.
   - {name: ratatoskr-channel-digests-api, groups: [ratatoskr]}
@@ -182,9 +183,10 @@ ratatoskr_generated_secrets:
   - {path: /etc/ratatoskr/secrets/channel-digests-service-secret, owner: root, group: root, mode: "0600"}
   - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: root, mode: "0600"}
   - {path: /etc/ratatoskr/secrets/github-readme-service-secret, owner: root, group: root, mode: "0600"}
-  # The keys of the stored tokens of GitHub and Threads. Without its key a token is lost, and the
+  # The keys of the stored tokens of GitHub, X and Threads. Without its key a token is lost, and the
   # owner connects the account again.
   - {path: /etc/ratatoskr/secrets/github-credentials-key, owner: root, group: root, mode: "0600"}
+  - {path: /etc/ratatoskr/secrets/x-token-encryption-key, owner: root, group: root, mode: "0600", encoding: urlsafe}
   - {path: /etc/ratatoskr/threads-token.key, owner: root, group: ratatoskr-threads, mode: "0440"}
   # Vault signs the manifest of each snapshot with it. Without it nobody can check an old manifest.
   - {path: /etc/ratatoskr/secrets/vault-manifest-signing-seed, owner: root, group: root, mode: "0600"}
@@ -204,11 +206,15 @@ ratatoskr_operator_files:
   - {secret: vault_s3_access_key, path: /etc/ratatoskr/secrets/vault-s3-access-key, group: root, mode: "0600"}
   - {secret: vault_s3_secret_access_key, path: /etc/ratatoskr/secrets/vault-s3-secret-access-key, group: root, mode: "0600"}
   - {secret: threads_app_secret, path: /etc/ratatoskr/threads-app.secret, group: ratatoskr-threads, mode: "0440"}
+  - {secret: x_client_secret, path: /etc/ratatoskr/secrets/x-client-secret, group: root, mode: "0600"}
+  - {secret: x_bearer_token, path: /etc/ratatoskr/x-public-capture.token, group: ratatoskr-x, mode: "0440"}
 
-# Two optional parts, off while empty: the S3 bucket for a second copy of the snapshots of Vault, and
-# the Meta app that reads the owner's own posts at Threads. The vault file sets them.
+# Three optional parts, off while empty: the S3 bucket for a second copy of the snapshots of Vault,
+# the Meta app that reads the owner's own posts at Threads, and the X app that reads the bookmarks of
+# the owner and the posts of sent links. The vault file sets them.
 ratatoskr_vault_replica: {}
 ratatoskr_threads_app: {}
+ratatoskr_x_app: {}
 
 # The Platform user of the owner. Edge makes it when the owner first writes to the bot, and
 # roles/postgres/tasks/owner.yml reads it before the services are configured.

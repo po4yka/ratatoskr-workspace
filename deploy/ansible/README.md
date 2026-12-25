@@ -42,7 +42,7 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | Telegram webhook secret | generated on the host | no |
 | Secrets that two services share: channel-digests with Edge and Knowledge, its recap results with Knowledge, the README endpoint of GitHub with Knowledge | generated on the host, `/etc/ratatoskr/secrets/`, readable by root only | no |
 | Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; [keep a copy](../../docs/FIRST_DEPLOYMENT.md#10-after-the-smoke-test) |
-| Keys of the stored tokens of GitHub and Threads, and the signing seed of Vault | generated on the host, `/etc/ratatoskr/secrets/github-credentials-key`, `/etc/ratatoskr/threads-token.key` and `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | no; keep a copy of them too |
+| Keys of the stored tokens of GitHub, X and Threads, and the signing seed of Vault | generated on the host, `/etc/ratatoskr/secrets/github-credentials-key`, `/etc/ratatoskr/secrets/x-token-encryption-key`, `/etc/ratatoskr/threads-token.key` and `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | no; keep a copy of them too |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
 | OpenRouter API key and embeddings API key of Knowledge | the operator's vault file | copied once, with `no_log` |
 | The secrets of the optional parts | the operator's vault file | copied once, with `no_log` |
@@ -83,7 +83,7 @@ curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
   | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
 ```
 
-Three more parts are off until the vault file has all their values. Preflight refuses only some of
+Four more parts are off until the vault file has all their values. Preflight refuses only some of
 them.
 
 ```yaml
@@ -96,11 +96,29 @@ ratatoskr_operator_secrets:
   vault_s3_secret_access_key: "<secret key>"
   # Threads: the own posts of the owner, with ratatoskr_threads_app
   threads_app_secret: "<app secret>"
+  # X: the bookmarks of the owner and the posts of sent links, with ratatoskr_x_app
+  x_client_secret: "<OAuth 2.0 client secret>"
+  x_bearer_token: "<bearer token of the same app>"
   # Vault: a token that reads the private repositories to mirror. It belongs to no part.
   vault_github_token: "<fine-grained token with the repository permission Contents: read>"
 ratatoskr_vault_replica: {endpoint: "https://<endpoint>", bucket: "<bucket>", region: "<region>", key_prefix: "<optional>"}
 ratatoskr_threads_app: {app_id: "<number>", redirect_uri: "<https address of the app at Meta>"}
+ratatoskr_x_app:
+  client_id: "<OAuth 2.0 client id>"
+  daily_posts: 500
+  daily_cost_micro_usd: 2000000
+  link_post_micro_usd: 5000
+  link_user_micro_usd: 10000
+  bookmark_post_micro_usd: 1000
+  bookmark_user_micro_usd: 10000
 ```
+
+X bills every read, and its service counts the money of a day with these prices. They are what X
+documented on 24 December 2026, so compare them with the X console first. One limit of a day covers
+the bookmarks and the sent links together. A daily cost below 220000 lets no bookmark run start with
+these prices, because a run reserves 20 posts and 20 authors before it asks. The app is a confidential
+client ("Web App") with the redirect address `http://127.0.0.1:8917/callback`. Set a spending limit in
+the X console too: it is the only one that X enforces itself.
 
 The bucket is private, and its keys can read, write and delete only there. Vault has 3 hours for the
 upload and the read-back of one snapshot, which is 10 GiB at about 2 MB/s; a slower line needs a
@@ -218,9 +236,10 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
 
 ## What it does not do
 
-- It does not deploy ChatGPT and X, which ship no unit yet. It provisions their database roles and
-  nkeys.
-- It connects no account of the owner: GitHub, Threads and Telegram channels each have a command of
+- It does not deploy ChatGPT, which ships no unit yet. It provisions its database role and nkey.
+- It does not start the bookmark run of X. It installs `ratatoskr-x-bookmarks.timer`, and the owner
+  enables it, because each run costs money.
+- It connects no account of the owner: GitHub, X, Threads and Telegram channels each have a command of
   their service, in [the first deployment](../../docs/FIRST_DEPLOYMENT.md#8-connect-the-accounts).
 - It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
 - It does not create the tunnel, its credentials or a DNS record.

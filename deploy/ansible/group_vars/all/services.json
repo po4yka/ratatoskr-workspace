@@ -216,6 +216,32 @@
       }
     },
     {
+      "name": "x",
+      "repository": "x",
+      "unit": "ratatoskr-x.service",
+      "binary": "ratatoskr-x",
+      "user": "ratatoskr-x",
+      "config_example": "deploy/systemd/x.conf.example",
+      "config": "/etc/ratatoskr/x.conf",
+      "database_role": "ratatoskr_x",
+      "role_file": true,
+      "operator_port": 9087,
+      "ready_path": "/health/ready",
+      "settings": {
+        "RATATOSKR__SECURITY__TOKEN_ENCRYPTION_KEY": "{file:/etc/ratatoskr/secrets/x-token-encryption-key}",
+        "RATATOSKR__OAUTH__CLIENT_ID": "{{ ratatoskr_x_app.client_id | default('') }}",
+        "RATATOSKR__OAUTH__CLIENT_SECRET": "{{ '{file:/etc/ratatoskr/secrets/x-client-secret}' if ratatoskr_x_app else '' }}",
+        "RATATOSKR__OAUTH__REDIRECT_URI": "{{ 'http://127.0.0.1:8917/callback' if ratatoskr_x_app else '' }}",
+        "RATATOSKR__PUBLIC_CAPTURE__BEARER_TOKEN_PATH": "{{ '/etc/ratatoskr/x-public-capture.token' if ratatoskr_x_app else '' }}",
+        "RATATOSKR__PUBLIC_CAPTURE__POST_PRICE_MICROUSD": "{{ ratatoskr_x_app.link_post_micro_usd | default('') }}",
+        "RATATOSKR__PUBLIC_CAPTURE__USER_PRICE_MICROUSD": "{{ ratatoskr_x_app.link_user_micro_usd | default('') }}",
+        "RATATOSKR__LIVE_BOOKMARKS__DAILY_POST_LIMIT": "{{ ratatoskr_x_app.daily_posts | default('') }}",
+        "RATATOSKR__LIVE_BOOKMARKS__DAILY_COST_LIMIT_MICROUSD": "{{ ratatoskr_x_app.daily_cost_micro_usd | default('') }}",
+        "RATATOSKR__LIVE_BOOKMARKS__POST_PRICE_MICROUSD": "{{ ratatoskr_x_app.bookmark_post_micro_usd | default('') }}",
+        "RATATOSKR__LIVE_BOOKMARKS__USER_PRICE_MICROUSD": "{{ ratatoskr_x_app.bookmark_user_micro_usd | default('') }}"
+      }
+    },
+    {
       "name": "channel-digests-api",
       "repository": "channel-digests",
       "unit": "ratatoskr-channel-digests-api.service",
@@ -310,7 +336,9 @@
     {"repository": "notes", "unit": "ratatoskr-notes-sync-bidi@.service", "manager": "ratatoskr-notes"},
     {"repository": "notes", "unit": "ratatoskr-notes-sync-pull@.service", "manager": "ratatoskr-notes"}
   ],
-  "ratatoskr_timer_units": [],
+  "ratatoskr_timer_units": [
+    {"service": "x", "unit": "ratatoskr-x-bookmarks.service", "timer": "ratatoskr-x-bookmarks.timer", "binary": "ratatoskr-x-bookmarks"}
+  ],
   "ratatoskr_database_roles": [
     {"repository": "extractor", "role": "ratatoskr_extractor"},
     {"repository": "telegram", "role": "ratatoskr_telegram"},
@@ -332,7 +360,7 @@
     {"identity": "extractor", "group": "ratatoskr-extractor"},
     {"identity": "chatgpt", "group": "root"},
     {"identity": "claude", "group": "ratatoskr-claude"},
-    {"identity": "x", "group": "root"},
+    {"identity": "x", "group": "ratatoskr-x"},
     {"identity": "instagram", "group": "ratatoskr-instagram"},
     {"identity": "threads", "group": "ratatoskr-threads"},
     {"identity": "extractor-browser-worker", "group": "root"},

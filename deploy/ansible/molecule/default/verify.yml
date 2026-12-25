@@ -209,6 +209,7 @@
         - ratatoskr-instagram
         - ratatoskr-threads
         - ratatoskr-claude
+        - ratatoskr-x
         - ratatoskr-channel-digests-api
         - ratatoskr-channel-digests
 
@@ -588,10 +589,8 @@
 
     # --- notes_blob_read_group ---------------------------------------------------------------------
     # The blob root of ratatoskr-notes is setgid with the read group, and Knowledge and Sites are its
-    # only members (design D12; SITE-025, design D3). The playbook creates no ratatoskr-x user while
-    # X is not enrolled, so the case refuses a read by EVERY ratatoskr-* user outside the group,
-    # which includes ratatoskr-x whenever it exists. The fixture blob is written as ratatoskr-notes
-    # writes, with umask 0027.
+    # only members (design D12; SITE-025, design D3). The case refuses a read by EVERY ratatoskr-*
+    # user outside the group. The fixture blob is written as ratatoskr-notes writes, with umask 0027.
     - name: "notes_blob_read_group: the group"
       ansible.builtin.command: getent group ratatoskr-notes-blobs
       register: notes_blob_group
@@ -1091,6 +1090,33 @@
       failed_when: waiting_before.stdout_lines != ['disabled', 'disabled', 'inactive', 'inactive']
       changed_when: false
 
+    # --- paid_bookmarks_wait ------------------------------------------------------------------------
+    # Each bookmark run at X is paid, so a run of the playbook starts none: the program, its unit and
+    # its timer are there, and the owner enables the timer. The program takes the configuration of the
+    # service, and it ends with 77 before any request while no account is connected.
+    - name: "paid_bookmarks_wait: the timer and its unit"
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl show -p LoadState -p ActiveState -p UnitFileState ratatoskr-x-bookmarks.timer;
+          systemctl show -p LoadState -p ActiveState -p ExecMainStartTimestampMonotonic ratatoskr-x-bookmarks.service
+      register: bookmarks
+      changed_when: false
+
+    - name: "paid_bookmarks_wait: installed, not enabled, and never started"
+      ansible.builtin.assert:
+        that: >-
+          bookmarks.stdout_lines | sort == ['ActiveState=inactive', 'ActiveState=inactive',
+          'ExecMainStartTimestampMonotonic=0', 'LoadState=loaded', 'LoadState=loaded', 'UnitFileState=disabled']
+        fail_msg: "{{ bookmarks.stdout }}"
+
+    - name: "paid_bookmarks_wait: the configuration is complete, and without an account nothing is read"
+      ansible.builtin.command:
+        argv: [systemd-run, --wait, --collect, --quiet, --uid=ratatoskr-x, -p, EnvironmentFile=/etc/ratatoskr/x.conf,
+               /usr/local/bin/ratatoskr-x-bookmarks, sync]
+      register: bookmarks_run
+      failed_when: bookmarks_run.rc != 77
+      changed_when: false
+
     # --- notes_secrets_key --------------------------------------------------------------------------
     # The one generated secret that its reader wants as bytes and as its own. Notes reads it only when
     # a sync connection is made, so its readiness does not show a wrong file.
@@ -1238,14 +1264,14 @@
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
     # --- operator_values ----------------------------------------------------------------------------
-    - name: "operator_values: a vault file without the embeddings, with a price in dollars and half a Threads app"
+    - name: "operator_values: a vault file without the embeddings, with a price in dollars, half a Threads app and an X app without prices"
       ansible.builtin.shell:
         cmd: >-
           {{ playbook }}
           -e '{"ratatoskr_knowledge_embeddings": {},
           "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
           "output_micro_usd_per_mtoken": 220000},
-          "ratatoskr_threads_app": {"app_id": "1"}}'
+          "ratatoskr_threads_app": {"app_id": "1"}, "ratatoskr_x_app": {"client_id": "1", "daily_posts": "many"}}'
           > {{ scratch }}/values.log 2>&1
       register: values
       failed_when: values.rc == 0
@@ -1260,7 +1286,8 @@
             lookup('ansible.builtin.file', scratch ~ '/values.log') is search('no valid value for
             ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken; ratatoskr_knowledge_embeddings\.provider;
             ratatoskr_knowledge_embeddings\.model; ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken;
-            ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none\.')
+            ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
+            [a-z ]+, with [a-z_.]+ and x_bearer_token, all or none\.')
           - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
 
     - name: "operator_values: the models and prices in the configuration of Knowledge"
@@ -1407,6 +1434,7 @@
         cmd: |
           set -o pipefail
           cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey /etc/ratatoskr/threads-app.secret \
+              /etc/ratatoskr/x-public-capture.token \
               $(find /etc/ratatoskr/secrets -maxdepth 1 -type f ! -name channel-digests-api-id) \
             | sed '/^$/d'
         executable: /bin/bash

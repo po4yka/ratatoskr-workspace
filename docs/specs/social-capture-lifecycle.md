@@ -162,7 +162,10 @@ Tests: `crates/x-sync/tests/public_capture/removal.rs` in `ratatoskr-x`.
 ## Bookmarks of X
 
 - A bookmark is not an explicit capture: it has no operation and no report. The program `ratatoskr-x-bookmarks` reads
-  the bookmarks of a connected account through the paid API and stores them as sources. The service does not run it.
+  the bookmarks of each connected account through the paid API and stores them as sources. The service does not run it:
+  `ratatoskr-x-bookmarks.timer` starts it once a day at 21:17 UTC or up to 20 minutes later. Each run costs money, so the
+  owner enables the timer after the connection.
+- Knowledge analyses a bookmark like a captured post, and the text comes with the page that lists it.
 - Exit status 75 means that the same command can go on later, 77 that the owner has to act, and 78 that the
   configuration is not usable.
 - X lists the 800 newest bookmarks at most and does not say that a list is complete. The program therefore never

@@ -69,6 +69,19 @@
           {{ [ratatoskr_threads_app.app_id, ratatoskr_threads_app.redirect_uri,
               ratatoskr_operator_secrets.threads_app_secret]
              | map('default', '', true) | select | length in [0, 3] }}
+      # Every read at X costs money, and the limits of a day count with these prices.
+      - name: >-
+          ratatoskr_x_app.client_id, the two daily limits and the four prices as whole numbers, with
+          ratatoskr_operator_secrets.x_client_secret and x_bearer_token, all or none
+        valid: >-
+          {{ [ratatoskr_x_app.client_id, ratatoskr_operator_secrets.x_client_secret,
+              ratatoskr_operator_secrets.x_bearer_token] | map('default', '', true) | select | length
+             + [ratatoskr_x_app.daily_posts, ratatoskr_x_app.daily_cost_micro_usd,
+                ratatoskr_x_app.link_post_micro_usd, ratatoskr_x_app.link_user_micro_usd,
+                ratatoskr_x_app.bookmark_post_micro_usd, ratatoskr_x_app.bookmark_user_micro_usd]
+               | map('default', '', true) | map('string') | select('match', '^[1-9][0-9]*$') | length
+             in ([9] if ratatoskr_x_app or ratatoskr_operator_secrets.x_client_secret | default('')
+                 or ratatoskr_operator_secrets.x_bearer_token | default('') else [0]) }}
   no_log: true
   run_once: true
   delegate_to: localhost

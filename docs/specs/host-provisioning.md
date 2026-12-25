@@ -83,16 +83,17 @@ binary, unit or config changed.
 ## Secrets
 
 - Database passwords, nkey seeds, the Telegram assertion key, the secrets that two services share, the signing seed of
-  Vault, and the keys that encrypt the stored tokens of GitHub and Threads and the Obsidian passwords of notes are
+  Vault, and the keys that encrypt the stored tokens of GitHub, X and Threads and the Obsidian passwords of notes are
   generated on the host and never leave it.
 - Only root reads a secret whose value the playbook copies into a configuration.
 - Operator secrets come from an encrypted file outside the repository.
 - The same file holds the other operator values: the owner's Telegram user id, the web hostname, and the models and
   token prices of Knowledge for analysis and embeddings. None has a default. While one is missing or not valid, a run
   exits non-zero before its first change and names it.
-- Three parts are optional: channel digests (the API id and hash of Telegram), the S3 bucket for the second copy of the
-  snapshots of Vault, and the Threads app that reads the owner's own posts. The file has all values of such a part or
-  none. A run that finds only some of them exits non-zero before its first change.
+- Four parts are optional: channel digests (the API id and hash of Telegram), the S3 bucket for the second copy of the
+  snapshots of Vault, the Threads app that reads the owner's own posts, and the X app that reads the owner's bookmarks
+  and the posts of sent links. The file has all values of such a part or none, for X also its prices and daily limits. A
+  run that finds only some of them exits non-zero before its first change.
 - A setting without a value is left out of the configuration, so the service sees no part of an unused feature.
 - No secret value appears in the repository, the inventory, a command line, the process list or the output, also
   not with verbose output.

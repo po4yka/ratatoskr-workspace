@@ -4,7 +4,7 @@
 > Owner: `ratatoskr-workspace`
 
 How the owner brings Ratatoskr to the host for the first time: Platform, Extractor, Knowledge, Telegram, Notes, Sites, the
-web client, and the integrations GitHub, Vault, Instagram, Threads, Claude and channel digests. ChatGPT and X come
+web client, and the integrations GitHub, Vault, X, Instagram, Threads, Claude and channel digests. ChatGPT comes
 later. `deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
 [host-provisioning](specs/host-provisioning.md)). This page has what the playbook does not do: the look before it, the
 backup, the bot, the accounts, the smoke test and the way back.
@@ -22,8 +22,8 @@ the host.
   the playbook allows no second rule for the first one.
 - **The vault file** with the bot token, the keys, the models and the real prices. The README of the playbook has its
   shape in the section Secrets.
-- **The optional parts** of the same file: channel digests, the S3 copy of Vault, and the own posts at Threads. Each can
-  come with a later run.
+- **The optional parts** of the same file: channel digests, the S3 copy of Vault, the own posts at Threads, and the paid
+  reads at X. Each can come with a later run. Without the X part, a link to a post of X is saved without its text.
 - **The exports.** Meta, Anthropic and OpenAI prepare an export for hours or days, so ask for them now. At Meta, set the
   language of the Instagram and Threads account to English first, and choose "Saved" and the format JSON: the services
   know the labels of the English export.
@@ -207,14 +207,29 @@ public. The command prints an address, and it takes the address to which the bro
 sudo systemd-run --pty --wait --collect --uid=ratatoskr-threads -p EnvironmentFile=/etc/ratatoskr/threads.conf /usr/local/bin/ratatoskr-threads-archive connect <uuid>
 ```
 
+**The bookmarks at X**, when the vault file has the app. The app belongs to the account whose bookmarks are read. The
+command prints an address, and it takes the address to which the browser is sent back. That page does not load, because
+nothing listens there:
+
+```bash
+sudo systemd-run --pty --wait --collect --uid=ratatoskr-x -p EnvironmentFile=/etc/ratatoskr/x.conf /usr/local/bin/ratatoskr-x-bookmarks connect <uuid>
+```
+
+Each run costs money, so the playbook installs the timer and does not start it. This starts one run each day, late in the
+evening UTC:
+
+```bash
+sudo systemctl enable --now ratatoskr-x-bookmarks.timer
+```
+
 **Claude, Instagram and Threads archives** need no connection. Upload each export in the web client.
 
 ## 9. Smoke test
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: sixteen of Ratatoskr, or seventeen with the worker of channel digests, and nginx |
-| 2 | Open `https://<hostname of the web client>/v1/status` | `degraded`, because Edge has routes to ChatGPT and X, which are not deployed yet. API, storage and command delivery are operational |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: seventeen of Ratatoskr, or eighteen with the worker of channel digests, and nginx |
+| 2 | Open `https://<hostname of the web client>/v1/status` | `degraded`, because Edge has a route to ChatGPT, which is not deployed yet. API, storage and command delivery are operational |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
 | 5 | Register a passkey, sign out, and sign in with it | The library again |
@@ -233,12 +248,13 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
 ## 10. After the smoke test
 
 - Install the dump and the off-host copy of Platform: `repos/platform/deploy/backup/README.md`.
-- Keep a copy of these four files outside the host. No backup holds them, and they are secrets.
+- Keep a copy of these five files outside the host. No backup holds them, and they are secrets.
 
   | File | Without it |
   |---|---|
   | `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | Nobody can prove that an earlier snapshot of Vault is genuine |
   | `/etc/ratatoskr/secrets/github-credentials-key` | GitHub has to be connected again |
+  | `/etc/ratatoskr/secrets/x-token-encryption-key` | X has to be connected again |
   | `/etc/ratatoskr/threads-token.key` | Threads has to be connected again |
   | `/etc/ratatoskr/notes-secrets.key` | Each Obsidian vault has to be connected again |
 
