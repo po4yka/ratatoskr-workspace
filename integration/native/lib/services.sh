@@ -206,15 +206,25 @@ conf_scheduler() {
     "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_scheduler)"
 }
 
-# X. The only X-specific deviation is the fake API base URL and the throwaway CA for it (R3-15).
+# X. conf_x [DAILY_POST_LIMIT [untrusted]]: without a limit the example as it is shipped, which reads no link. With one, the paid read with a token, the two prices and the two daily limits, against the fake API and its throwaway CA (R3-15); "untrusted" leaves the CA out, so that every connection fails.
 conf_x() {
-  [[ -f "$S/keys/x-public-capture.token" ]] || (umask 077 && printf 'dummy-app-only-bearer-token-for-the-fake-x-api' >"$S/keys/x-public-capture.token")
-  render_conf x x.conf.example x \
-    "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_x)" \
-    "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey x)" \
-    "--set RATATOSKR__PUBLIC_CAPTURE__BEARER_TOKEN_PATH=$S/keys/x-public-capture.token" \
-    "--set RATATOSKR__PUBLIC_CAPTURE__API_BASE_URL=https://127.0.0.1:$FAKE_X_PORT" \
-    "--uncomment RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE=$S/pki/ca.pem"
+  local rules=(
+    "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_x)"
+    "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey x)"
+    "--set RATATOSKR__PUBLIC_CAPTURE__API_BASE_URL=https://127.0.0.1:$FAKE_X_PORT"
+  )
+  if [[ -n "${1:-}" ]]; then
+    [[ -f "$S/keys/x-public-capture.token" ]] || (umask 077 && printf 'dummy-app-only-bearer-token-for-the-fake-x-api' >"$S/keys/x-public-capture.token")
+    rules+=(
+      "--uncomment RATATOSKR__PUBLIC_CAPTURE__BEARER_TOKEN_PATH=$S/keys/x-public-capture.token"
+      "--uncomment RATATOSKR__PUBLIC_CAPTURE__POST_PRICE_MICROUSD=5000"
+      "--uncomment RATATOSKR__PUBLIC_CAPTURE__USER_PRICE_MICROUSD=10000"
+      "--uncomment RATATOSKR__LIVE_BOOKMARKS__DAILY_POST_LIMIT=$1"
+      "--uncomment RATATOSKR__LIVE_BOOKMARKS__DAILY_COST_LIMIT_MICROUSD=2000000"
+    )
+    [[ "${2:-}" == untrusted ]] || rules+=("--uncomment RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE=$S/pki/ca.pem")
+  fi
+  render_conf x x.conf.example x "${rules[@]}"
 }
 
 # Instagram and Threads with their Data Export lane on: the shipped example of Instagram holds the lane as comments, and that of Threads takes exports as soon as the raw object root is set. Neither service has a key for a request to Meta.
