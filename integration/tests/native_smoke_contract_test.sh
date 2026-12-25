@@ -416,6 +416,29 @@ etag=$(curl -s -D- -o /dev/null "http://127.0.0.1:$port/repos/owner/repository" 
 printf 'changed description\n' >"$scratch/run/github-description"
 curl -s "http://127.0.0.1:$port/repos/owner/repository" | jq -e '.description == "changed description"' >/dev/null || fail "the fake GitHub ignored its description control file"
 rm -f "$scratch/run/github-description"
+# The account of the fake GitHub: what the catalog sends for the stars and the star lists, a token that is refused, and no token in the log.
+gh_as() { curl -s -w '%{http_code}' -o "$scratch/body" -H "Authorization: Bearer $1" "${@:3}" "http://127.0.0.1:$port$2"; }
+star_json='Accept: application/vnd.github.star+json'
+[[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/user")" == 401 ]] || fail "the fake GitHub serves the account without a token"
+[[ "$(gh_as old-fixture /user -A '')" == 403 ]] || fail "the fake GitHub answers a request without a User-Agent"
+[[ "$(gh_as old-fixture /user)" == 200 ]] && jq -e '.id == 4242 and .login == "smoke"' "$scratch/body" >/dev/null || fail "the fake GitHub does not serve the account of a token"
+star_pages=''
+for page in 1 2 3; do
+  [[ "$(gh_as old-fixture "/user/starred?page=$page&per_page=100" -H "$star_json")" == 200 ]] || fail "the fake GitHub does not serve page $page of the stars"
+  star_pages+="$(jq length "$scratch/body") "
+  [[ "$page" != 1 ]] || jq -e '(map(.starred_at) | . == (unique | reverse)) and .[0].repo.full_name == "synthetic/star-101"' "$scratch/body" >/dev/null || fail "the stars of the fake GitHub are not ordered newest first"
+done
+[[ "$star_pages" == "100 1 0 " ]] || fail "the fake GitHub does not cross a page boundary and end with an empty page: $star_pages"
+gh_lists() { gh_as old-fixture /graphql -X POST --data "$(jq -nc --argjson after "$1" '{query: "query($after: String) { viewer { lists(first: 100, after: $after) { edges { node { id } } } } }", variables: {after: $after}}')"; }
+[[ "$(gh_lists null)" == 200 ]] && jq -e '.data.viewer.lists | (.edges | length) == 1 and (.edges[0].node.items.edges | length) == 2 and .pageInfo.endCursor != null' "$scratch/body" >/dev/null || fail "the fake GitHub does not serve its star list"
+[[ "$(gh_lists "$(jq .data.viewer.lists.pageInfo.endCursor "$scratch/body")")" == 200 ]] && jq -e '.data.viewer.lists | .edges == [] and .pageInfo.endCursor == null' "$scratch/body" >/dev/null || fail "the fake GitHub does not end the star lists with an empty page"
+printf '1\n' >"$scratch/run/github-new-stars"
+gh_as old-fixture "/user/starred?page=1&per_page=1&sort=created&direction=desc" -H "$star_json" >/dev/null
+jq -e 'map(.repo.full_name) == ["synthetic/star-102"]' "$scratch/body" >/dev/null || fail "the fake GitHub ignored its control file of new stars"
+printf '%s' old-fixture | shasum -a 256 | cut -d' ' -f1 >"$scratch/run/github-refused-tokens"
+[[ "$(gh_as old-fixture /user)" == 401 && "$(gh_as new-fixture /user)" == 200 ]] || fail "the fake GitHub does not refuse exactly the token that its control file names"
+rm -f "$scratch/run/github-new-stars" "$scratch/run/github-refused-tokens"
+! rg --quiet 'old-fixture|new-fixture' "$scratch/gh.jsonl" || fail "the fake GitHub logged a token"
 
 port=$(free_port)
 "$PY" -I "$native/fixtures/fake_bot_api.py" "$port" "$scratch/bot.jsonl" "$scratch/botfiles" &

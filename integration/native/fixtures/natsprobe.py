@@ -300,11 +300,14 @@ if __name__ == "__main__":
                     envelope = json.loads(m["data"])
                     payload = envelope.get("payload") if isinstance(envelope.get("payload"), dict) else {}
                     source = payload.get("source") if isinstance(payload.get("source"), dict) else {}
-                    # Identifiers only, never content: a flow filters on them with jq. The members of a social fact say which post it is, how it came and which operation waits for its analysis; has_text says whether it carries a text.
+                    # Identifiers only, never content: a flow filters on them with jq. The members of a social fact say which post it is, how it came and which operation waits for its analysis; has_text says whether it carries a text. mode belongs to a sync command, enabled to a schedule registration, class and operation_ref to a notification, status and stage to an operation report.
                     print(json.dumps({"seq": m["seq"], "subject": subject, "producer": envelope.get("producer"), "tenant_id": envelope.get("tenant_id"), "aggregate_id": envelope.get("aggregate_id"),
                                       "event_id": envelope.get("event_id"), "document_id": payload.get("document_id"), "outcome": payload.get("outcome"), "refusal": payload.get("refusal"),
                                       "acknowledged_event_id": payload.get("acknowledged_event_id"), "family": payload.get("family"),
-                                      "operation_id": payload.get("operation_id"), "social_source_id": source.get("social_source_id"), "acquisition": source.get("acquisition"), "has_text": bool(source.get("text"))}))
+                                      "operation_id": payload.get("operation_id"), "social_source_id": source.get("social_source_id"), "acquisition": source.get("acquisition"), "has_text": bool(source.get("text")),
+                                      "command_id": envelope.get("command_id"), "mode": payload.get("mode"), "name": payload.get("name"), "enabled": payload.get("enabled"),
+                                      "class": payload.get("class"), "operation_ref": payload.get("operation_ref"),
+                                      "status": payload.get("status"), "stage": payload.get("stage")}))
                 except json.JSONDecodeError:
                     print(json.dumps({"seq": m["seq"], "subject": subject, "unparsed": True}))
     elif cmd == "tombstone":
