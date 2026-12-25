@@ -1,0 +1,36 @@
+# Alert rules over the series of ratatoskr-readiness.py, in the Prometheus rule-file format. The bus
+# has its own file, which Platform ships.
+
+groups:
+  - name: ratatoskr-host
+    interval: 30s
+    rules:
+      # Ten minutes, because a restart after a deployment or a short outage of PostgreSQL ends before.
+      - alert: RatatoskrServiceNotReady
+        expr: ratatoskr_service_ready == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} is not ready"
+          description: "{{ $labels.service }} has not answered its readiness check with 200 for ten minutes. Look at its journal on the host."
+
+      # Without this one a program that stopped would look like nineteen services that are fine.
+      - alert: RatatoskrReadinessUnknown
+        expr: absent(ratatoskr_service_ready)
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nobody checks the readiness of the services"
+          description: "ratatoskr-readiness has given no answer for ten minutes, so an outage of a service would raise no alert."
+
+      # An archive of 10 GiB needs 21 GiB while it is imported. A tenth of the NVMe is 46 GB.
+      - alert: RatatoskrVolumeAlmostFull
+        expr: ratatoskr_volume_available_bytes / ratatoskr_volume_size_bytes < 0.1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The volume {{ $labels.volume }} has less than a tenth of its space left"
+          description: "{{ $value | humanizePercentage }} of {{ $labels.volume }} is free. PostgreSQL and the bus stop when it is full."

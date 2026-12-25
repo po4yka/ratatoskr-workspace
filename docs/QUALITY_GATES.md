@@ -138,6 +138,11 @@ says what it cannot see.
   word list shows up as an unknown series and fails, the safe direction. It does not prove that the
   file parses (flow F0 parses it with the selected interpreter's YAML library or Ruby), that a threshold
   is sensible, or that the producers export the series the last alert names.
+- `host_monitoring.rs` starts `ratatoskr-readiness.py` against small HTTP servers and scrapes it: a
+  service that answers 503, one that refuses the connection and one that hangs are 0, several that
+  hang do not add up, and the answer has the space of each volume. It also fails when an alert of
+  `ratatoskr-host-alerts.rules.yml` uses a series that the program does not give, or when no alert
+  covers the absence of the series. It does not prove that vmalert loads the file.
 - `base_urls.rs` fails when a key that points one fleet service at another (twenty are listed: the
   Knowledge README and digest-source origins, the channel-digests Knowledge origin, the Telegram Platform
   origin, Platform's channel-digests and route listeners, and the receivers' listeners) names a port other
@@ -268,7 +273,7 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   changes, and then runs the verify cases in `deploy/ansible/molecule/default/verify.yml`: host facts,
   byte-identical units, the notes template units with their client and polkit rule, the notes blob
   read group, the broker's keys and seed modes, readiness of every service, the monitoring
-  lines, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a cluster
+  lines, one scrape of the readiness program, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a cluster
   without pgvector or with a foreign database, a pin
   that disagrees with the lock, a tampered artifact cache, no secret in a verbose run, and
   `ratatoskr.target` stopping every service.

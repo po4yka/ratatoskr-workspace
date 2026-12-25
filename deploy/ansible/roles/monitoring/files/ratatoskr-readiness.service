@@ -1,0 +1,41 @@
+[Unit]
+Description=Ratatoskr readiness and free space, for the metrics collector
+Documentation=https://github.com/po4yka/ratatoskr-workspace
+# Not a part of ratatoskr.target: a target that stopped is one of the things that it reports.
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+ExecStart=/usr/bin/python3 -I /usr/local/lib/ratatoskr/ratatoskr-readiness.py /etc/ratatoskr-readiness.json
+Restart=always
+RestartSec=10s
+
+# One thread for each service and one for each scrape.
+TasksMax=64
+MemoryMax=96M
+
+# localhost has the services, and 172.16/12 the collector.
+IPAddressDeny=any
+IPAddressAllow=localhost 172.16.0.0/12
+RestrictAddressFamilies=AF_INET
+
+CapabilityBoundingSet=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

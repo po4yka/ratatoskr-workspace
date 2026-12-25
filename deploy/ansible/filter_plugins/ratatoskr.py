@@ -1,6 +1,7 @@
 # ratatoskr_lock reads workspace.lock, the generated snapshot of the pinned commits, for the
 # controller-side preflight. tomllib is in the standard library from Python 3.11, which the
-# controller needs. ratatoskr_waiting says which services wait for the operator.
+# controller needs. ratatoskr_waiting says which services wait for the operator, and ratatoskr_probes
+# where the readiness of the others is asked.
 
 import tomllib
 
@@ -47,6 +48,23 @@ def ratatoskr_waiting(services, files):
     return {"services": waiting, "unconfigured": unconfigured}
 
 
+def ratatoskr_probes(services, waiting):
+    """Name, port and path of the readiness check of each service that waits for nothing."""
+    return [
+        {
+            "name": service["name"],
+            "port": service["operator_port"],
+            "path": service.get("ready_path", "/health/ready"),
+        }
+        for service in services
+        if service["name"] not in waiting
+    ]
+
+
 class FilterModule:
     def filters(self):
-        return {"ratatoskr_lock": ratatoskr_lock, "ratatoskr_waiting": ratatoskr_waiting}
+        return {
+            "ratatoskr_lock": ratatoskr_lock,
+            "ratatoskr_probes": ratatoskr_probes,
+            "ratatoskr_waiting": ratatoskr_waiting,
+        }

@@ -152,9 +152,11 @@ the host, the backup, the bot, the smoke test and the way back.
 
 PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook does not
 create it. Before the first change it checks that the container runs PostgreSQL 17 with pgvector, and
-that it holds no database `ratatoskr` of an earlier installation. The monitoring role edits three things in the stack
-at `ratatoskr_monitoring_dir`: Platform's scrape job, Platform's bus alert rule file, and
-`extra_hosts` on the `victoriametrics` service. It skips them when that stack is absent.
+that it holds no database `ratatoskr` of an earlier installation. The monitoring role installs
+`ratatoskr-readiness`, which reports the readiness of every service and the free space. In the stack
+at `ratatoskr_monitoring_dir` it edits only the scrape jobs of Platform and of that program, their two
+alert rule files, and `extra_hosts` on the `victoriametrics` service. It skips all of this when that
+stack is absent.
 
 ## Services that wait for the owner
 
@@ -219,7 +221,7 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - every started service ready, and the key of notes as that service reads it;
 - the three services that wait for the owner: installed and not started, and ChatGPT and Claude
   started by the run that finds the owner's user;
-- the monitoring lines;
+- the monitoring lines, and one scrape of `ratatoskr-readiness`;
 - the provisioning order;
 - a role file that fails;
 - the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed

@@ -1,7 +1,8 @@
-# The three lines the monitoring stack needs for Ratatoskr (DEPLOYMENT_TARGET.md, Metrics and
-# alerting), and nothing else in a stack the playbook does not own: the scrape job Platform ships,
-# the alert rule file Platform ships, and `extra_hosts` on the collector so that
-# host.docker.internal resolves inside it.
+# What the monitoring stack needs for Ratatoskr (DEPLOYMENT_TARGET.md, Metrics and alerting), and
+# nothing else in a stack the playbook does not own: two scrape jobs, two alert rule files, and
+# `extra_hosts` on the collector so that host.docker.internal resolves inside it. One job and one
+# rule file come from Platform. The others belong to a small program that this role installs, because
+# the collector cannot reach the services on loopback.
 
 - name: Is the monitoring stack on this host
   ansible.builtin.stat:
@@ -37,6 +38,65 @@
         marker: "# {mark} ratatoskr scrape job (ratatoskr-workspace deploy/ansible)"
       register: ratatoskr_scrape
 
+    - name: The readiness program's directory
+      ansible.builtin.file:
+        path: /usr/local/lib/ratatoskr
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: The readiness program and its unit
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - {src: ratatoskr-readiness.py, dest: /usr/local/lib/ratatoskr/ratatoskr-readiness.py}
+        - {src: ratatoskr-readiness.service, dest: /etc/systemd/system/ratatoskr-readiness.service}
+      loop_control:
+        label: "{{ item.dest }}"
+      register: ratatoskr_readiness_files
+
+    # A service that waits for the operator does not run on purpose. The run that starts it adds it.
+    - name: The services that this run started, and the volumes
+      ansible.builtin.copy:
+        dest: /etc/ratatoskr-readiness.json
+        content: "{{ ratatoskr_readiness | to_nice_json }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+      vars:
+        ratatoskr_readiness:
+          listen: ["0.0.0.0", "{{ ratatoskr_readiness_port | int }}"]
+          volumes: "{{ ratatoskr_watched_volumes }}"
+          services: "{{ ratatoskr_services | ratatoskr_probes(ratatoskr_waiting.services) }}"
+      register: ratatoskr_readiness_config
+
+    - name: The readiness program runs now and at boot
+      ansible.builtin.systemd_service:
+        name: ratatoskr-readiness.service
+        state: "{{ 'restarted' if ratatoskr_readiness_files is changed or ratatoskr_readiness_config is changed else 'started' }}"
+        enabled: true
+        daemon_reload: true
+
+    - name: Its scrape job
+      ansible.builtin.blockinfile:
+        path: "{{ ratatoskr_monitoring_dir }}/promscrape.yml"
+        block: |2
+            - job_name: ratatoskr-readiness
+              scrape_interval: 15s
+              scrape_timeout: 5s
+              static_configs:
+                - targets: ["host.docker.internal:{{ ratatoskr_readiness_port }}"]
+                  labels:
+                    site: terrace
+                    system: ratatoskr
+        marker: "# {mark} ratatoskr readiness job (ratatoskr-workspace deploy/ansible)"
+      register: ratatoskr_readiness_scrape
+
     - name: The alert rule directory
       ansible.builtin.file:
         path: "{{ ratatoskr_monitoring_rules_dir }}"
@@ -49,6 +109,12 @@
         dest: "{{ ratatoskr_monitoring_rules_dir }}/ratatoskr-bus-alerts.rules.yml"
         mode: "0644"
 
+    - name: The alert rules for the services and the volumes
+      ansible.builtin.copy:
+        src: ratatoskr-host-alerts.rules.yml
+        dest: "{{ ratatoskr_monitoring_rules_dir }}/ratatoskr-host-alerts.rules.yml"
+        mode: "0644"
+
     - name: Is the collector running
       ansible.builtin.command:
         argv: [docker, ps, -q, -f, name=^victoriametrics$]
@@ -58,5 +124,5 @@
     - name: The collector reads a changed scrape file on SIGHUP, not before
       ansible.builtin.command:
         argv: [docker, kill, -s, HUP, victoriametrics]
-      when: ratatoskr_scrape is changed and ratatoskr_vm.stdout | length > 0
+      when: (ratatoskr_scrape is changed or ratatoskr_readiness_scrape is changed) and ratatoskr_vm.stdout | length > 0
       changed_when: true

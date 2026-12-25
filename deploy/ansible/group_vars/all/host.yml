@@ -30,7 +30,10 @@ ratatoskr_nats_box_image: "natsio/nats-box:0.20.2@sha256:5162fca0f56ebe6f78e612e
 
 # The monitoring bridge subnet and the operator ports opened to it (DEPLOYMENT_TARGET.md, Metrics).
 ratatoskr_monitoring_subnet: 172.19.0.0/16
-ratatoskr_monitoring_ports: "9464:9468"
+ratatoskr_monitoring_ports: ["9464:9468", "{{ ratatoskr_readiness_port }}"]
+# The listener of ratatoskr-readiness, and the volumes whose free space it reports.
+ratatoskr_readiness_port: "9474"
+ratatoskr_watched_volumes: [/, /mnt/nvme, /var/log]
 ratatoskr_monitoring_dir: /home/po4yka/monitoring
 ratatoskr_monitoring_compose: "{{ ratatoskr_monitoring_dir }}/docker-compose.yml"
 ratatoskr_monitoring_rules_dir: "{{ ratatoskr_monitoring_dir }}/rules"

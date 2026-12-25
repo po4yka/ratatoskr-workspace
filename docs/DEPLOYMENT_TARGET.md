@@ -308,6 +308,8 @@ shape (`27124/tcp ALLOW 172.16.0.0/12`, `6333/tcp ALLOW 172.0.0.0/8`):
 ```bash
 sudo ufw allow proto tcp from 172.19.0.0/16 to any port 9464:9468 \
   comment 'ratatoskr operator listeners, from the monitoring bridge'
+sudo ufw allow proto tcp from 172.19.0.0/16 to any port 9474 \
+  comment 'ratatoskr operator listeners, from the monitoring bridge'
 ```
 
 An earlier version of this section said the arrangement was verified end to end, and it was — with a
@@ -317,10 +319,18 @@ on the host side of that boundary, and nobody re-checked. At milestone 10 the co
 reach any of the three until the rule above existed. A verification is only evidence for the
 arrangement it was performed on.
 
-`9464:9468` are the only operator ports opened to the monitoring bridge. Every other operator port in
-the table is host only until
-someone deliberately opens it, and opening one means widening the rule above and this sentence
-together.
+`9464:9468` and `9474` are the only operator ports opened to the monitoring bridge. Every other
+operator port in the table is host only until someone deliberately opens it, and opening one means
+widening the rules above and this sentence together.
+
+**`ratatoskr-readiness` on `9474` reports for the services that the bridge cannot reach.** It is a
+small program that the playbook installs (`deploy/ansible/roles/monitoring/files/`), a unit of its own
+outside `ratatoskr.target`. For each scrape it asks the readiness check of every enrolled service on
+loopback, and it reads the free space of `/`, `/mnt/nvme` and `/var/log`. A service that waits for a
+value of the operator is not in its list. The playbook also installs three alerts over these series
+(`ratatoskr-host-alerts.rules.yml`): a service that was not ready for ten minutes, a volume with less
+than a tenth of its space left, and no answer from the program itself. The monitoring stack runs on
+the same host, so nothing here reports that the host is down.
 
 One detail the rule depends on: `host-gateway` resolves to the address of the DEFAULT bridge,
 172.17.0.1, not to the gateway of the network the collector is on. ufw matches on SOURCE, so the
@@ -380,9 +390,8 @@ The token file needs a second read-only mount on the Alertmanager service, at mo
 labels and annotations that come from the metric — an underscore or an angle bracket in one of them
 makes Telegram reject the whole message, which loses the alert at exactly the moment it matters.
 
-The node-exporter runs with `--collector.disable-defaults`, so the host has no filesystem or disk
-series at all: the two failure modes that matter most here — storage wear and a full `/var/log` —
-have no expressible query.
+The node-exporter runs with `--collector.disable-defaults`, so it gives no filesystem or disk series.
+The free space comes from `ratatoskr-readiness`, and the wear of the storage has no expressible query.
 
 ## Ports
 
@@ -423,6 +432,7 @@ bind to `0.0.0.0`.
 | 9470 | `ratatoskr-channel-digests` worker operator listener | host only |
 | 9471 | `ratatoskr-notes` operator listener | host only |
 | 9472 | `ratatoskr-sites` operator listener | host only |
+| 9474 | `ratatoskr-readiness`: the readiness of every service and the free space, for the collector | host and monitoring bridge only |
 | 9570 | `ratatoskr-vault` operator listener | host only |
 | 4222 | NATS client, a container, `ratatoskr-nats`, config in `platform/deploy/nats/`; the server binds `0.0.0.0` inside the container and the port is published on `127.0.0.1` only, and it requires an nkey; the largest message it accepts is 8 MiB (`max_payload: 8MB`, up from the 1 MiB default); every identity except Edge subscribes only to its own reply prefix, `_INBOX_telegram`, `_INBOX_chatgpt`, `_INBOX_claude`, `_INBOX_x`, `_INBOX_instagram`, `_INBOX_threads`, `_INBOX_extractor`, `_INBOX_extractor_browser_worker`, `_INBOX_knowledge`, `_INBOX_github`, `_INBOX_vault`, `_INBOX_channel_digests`, `_INBOX_notes` or `_INBOX_sites` (R3-01), so one service cannot read another's JetStream deliveries, and a service built before Round 3 times out under this ACL | host only |
 | 8222 | NATS monitoring, the same container; bound inside the container as above and published on `127.0.0.1` only | host only |

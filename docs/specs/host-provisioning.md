@@ -111,8 +111,21 @@ binary, unit or config changed.
 
 From a clean Debian 12 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
 as reset by a reflash and that Ratatoskr needs: the service users and groups, the NVMe directories and their modes,
-the groups that read the blobs of another service, Git and the CA certificates that Vault uses, the `ufw` rule for the monitoring bridge, the log location, and
+the groups that read the blobs of another service, Git and the CA certificates that Vault uses, the `ufw` rules for the monitoring bridge, the log location, and
 `ratatoskr.target`. The target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
+
+## Monitoring
+
+When the monitoring stack is on the host, provisioning installs `ratatoskr-readiness`, a program that the collector
+scrapes and that starts at boot.
+
+- One scrape names every service that the run started, with 1 when its readiness check answers 200 and 0 otherwise. A
+  service that waits for the owner is not named. A service that does not answer costs the scrape at most three seconds,
+  also when several of them hang.
+- The same scrape has the size and the free space of `/`, `/mnt/nvme` and `/var/log`.
+- An alert fires when a service was not ready for ten minutes, when a volume had less than a tenth of its space left for
+  fifteen minutes, and when nothing answered the scrape for ten minutes.
+- Without the stack nothing is installed and nothing is reported.
 
 ## Template units
 

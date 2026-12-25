@@ -261,14 +261,16 @@
       loop_control:
         label: "{{ item.item.path }}"
 
-    - name: "host_facts: the ufw rule for the monitoring bridge is recorded"
+    - name: "host_facts: the ufw rules for the monitoring bridge are recorded"
       ansible.builtin.command: ufw show added
       register: ufw
       changed_when: false
 
-    - name: "host_facts: it names the bridge subnet and the five operator ports"
+    - name: "host_facts: they name the bridge subnet, the five operator ports and the readiness port"
       ansible.builtin.assert:
-        that: ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9464:9468 proto tcp')
+        that:
+          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9464:9468 proto tcp')
+          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9474 proto tcp')
         fail_msg: "{{ ufw.stdout }}"
 
     - name: "host_facts: ratatoskr.target is enabled"
@@ -1141,7 +1143,7 @@
           {{ notes_key.stat.mode | default('') }}
 
     # --- monitoring_lines ---------------------------------------------------------------------------
-    - name: "monitoring_lines: the three lines"
+    - name: "monitoring_lines: the files of the stack"
       ansible.builtin.slurp:
         src: "{{ item }}"
       register: monitoring
@@ -1149,14 +1151,42 @@
         - /opt/monitoring-fixture/docker-compose.yml
         - /opt/monitoring-fixture/promscrape.yml
         - /opt/monitoring-fixture/rules/ratatoskr-bus-alerts.rules.yml
+        - /opt/monitoring-fixture/rules/ratatoskr-host-alerts.rules.yml
 
-    - name: "monitoring_lines: extra_hosts on the collector, the scrape job, the rule file"
+    - name: "monitoring_lines: extra_hosts on the collector, the scrape jobs, the rule files"
       ansible.builtin.assert:
         that:
           - (monitoring.results[0].content | b64decode) is search('victoriametrics:\n\s+extra_hosts:\s*\["host\.docker\.internal:host-gateway"\]')
-          - (monitoring.results[1].content | b64decode) is search('job_name:\s*ratatoskr')
-          - (monitoring.results[1].content | b64decode) is search('job_name:\s*node')
+          - (monitoring.results[1].content | b64decode | from_yaml).scrape_configs | map(attribute='job_name') | sort
+            == ['node', 'ratatoskr', 'ratatoskr-readiness']
           - (monitoring.results[2].content | b64decode | length) > 0
+          - (monitoring.results[3].content | b64decode | from_yaml).groups[0].rules | length == 3
+
+    # --- readiness_program --------------------------------------------------------------------------
+    # From loopback. No collector runs here, so nothing asks from the bridge.
+    - name: "readiness_program: one scrape"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9474/metrics
+        return_content: true
+      register: readiness
+
+    - name: "readiness_program: every service that runs is ready, and one that waits is not named"
+      ansible.builtin.assert:
+        that:
+          - readiness.content is search('ratatoskr_service_ready{service="' ~ item.name ~ '"} 1\n') or item.name in waiting
+          - (item.name in waiting) == (readiness.content is not search('service="' ~ item.name ~ '"'))
+        fail_msg: "{{ readiness.content }}"
+        quiet: true
+      loop: "{{ services }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: "readiness_program: the space of both volumes"
+      ansible.builtin.assert:
+        that:
+          - readiness.content is search('ratatoskr_volume_available_bytes{volume="/"} [1-9]')
+          - readiness.content is search('ratatoskr_volume_size_bytes{volume="/mnt/nvme"} [1-9]')
+        fail_msg: "{{ readiness.content }}"
 
     # --- provision_order ----------------------------------------------------------------------------
     - name: "provision_order: the recorded events"
