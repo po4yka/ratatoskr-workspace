@@ -234,14 +234,15 @@ Tests: `ratatoskr-platform/crates/eventing/tests/deployed_max_payload.rs`,
 
 ## Edge routes and their listeners
 
-Each address `RATATOSKR__GATEWAY__ROUTES__<NAME>__LISTENER` in Platform's Edge example with an implemented service is bound by that service's own
-example, on a listener that is not its operator listener.
+Each address `RATATOSKR__GATEWAY__ROUTES__<NAME>__LISTENER` in Platform's Edge example is bound by the own
+example of its service, on a listener that is not the operator listener.
 
 | Service | Upstream | Key | Operator listener |
 |---|---|---|---|
 | Knowledge | 8091 | `RATATOSKR__API__LISTEN_ADDRESS` | 9081 |
 | GitHub | 8092 | `RATATOSKR__API__LISTEN_ADDRESS` | 9095 |
 | Vault | 8093 | `RATATOSKR__API__BIND` | 9570 |
+| X | 8094 | `RATATOSKR__API__LISTEN_ADDR` | 9087 |
 | Instagram | 8095 | `RATATOSKR__API__LISTEN_ADDRESS` | 9082 |
 | ChatGPT | 8096 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9085 |
 | Claude | 8097 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9086 |
@@ -250,8 +251,7 @@ example, on a listener that is not its operator listener.
 | Threads | 8101 | `RATATOSKR__API__LISTEN_ADDRESS` | 9084 |
 
 - An operator listener serves health, metrics and version only, and only on the host.
-- X does not serve its route `X` 8094 yet, and Edge reports its capability as stale.
-- The harness fails when an owner does not bind a route's port, when a new route is not classified, and when two examples
+- The harness fails when an owner does not bind a route's port, when a route has no owner, and when two examples
   bind one port or a port that is not allocated.
 
 Tests: `harness/crates/workspace-core/tests/edge_upstreams.rs`,

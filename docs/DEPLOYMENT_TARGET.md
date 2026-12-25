@@ -399,7 +399,7 @@ bind to `0.0.0.0`.
 | 8091 | `ratatoskr-knowledge` domain API (`/v1/k`, `/v1/capabilities`, `/internal/search`, `/internal/user-content/*`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9081` | loopback; reached only through Edge and Platform's library client |
 | 8092 | `ratatoskr-github` domain API (`/v1/gh`), plus its internal reader routes, which Edge never exposes | loopback; reached only through Edge |
 | 8093 | `ratatoskr-vault` domain API (`/v1/vault`), a dedicated listener (`RATATOSKR__API__BIND`) next to the operator listener `9570` | loopback; reached only through Edge |
-| 8094 | `ratatoskr-x` domain API (`/v1/x`); no listener yet, so Edge reports its capability as stale, which is truthful | loopback; reached only through Edge |
+| 8094 | `ratatoskr-x` domain API (`/v1/x`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDR`) next to the operator listener `9087` | loopback; reached only through Edge |
 | 8095 | `ratatoskr-instagram` domain API (`/v1/instagram`) and the receipt of a Data Export (`POST /v1/data-exports`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9082` | loopback; reached only through Edge |
 | 8096 | `ratatoskr-chatgpt` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9085` | loopback; reached only through Platform archive acceptance |
 | 8097 | `ratatoskr-claude` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`) and domain API (`/v1/claude`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9086` | loopback; reached only through Edge |

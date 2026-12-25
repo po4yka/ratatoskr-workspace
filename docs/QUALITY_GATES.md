@@ -76,10 +76,9 @@ contacts a broker: the real-broker permission matrix lives in `ratatoskr-platfor
 lacks the info, next or ack permission of one of its four durables or one of its two event subjects,
 allows a `cmd.` subject, or when any stanza names `cmd.sites.release.build_requested.v1`, which only
 EDGE publishes, through `cmd.>`.
-`edge_upstreams.rs` fails when an address in `ratatoskr-platform`'s `edge.conf.example` for a route
-whose service exists is not bound, outside
-the operator listener, by a deploy example of the owning repository, and when a route appears that is
-in neither the implemented group nor the allow-list of routes without a service (X 8094). It cannot see that the service really serves the route on that listener; the
+`edge_upstreams.rs` fails when the address of a route in `ratatoskr-platform`'s `edge.conf.example` is not bound, outside
+the operator listener, by a deploy example of the owning repository, and when a route appears that has no owner in the
+test. It cannot see that the service really serves the route on that listener; the
 service's own tests do. `bus_durables.rs` fails when a fixed durable of `ratatoskr-platform`'s
 `crates/eventing/src/stream.rs` table (the thirty-five service-owned ones, the three social capture durables, the Telegram notification durable and the two AI-archive projections) lacks its name and
 filter as a row there, or when the owning repository's tracked `.rs` files do not hold the name and

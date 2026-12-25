@@ -3,7 +3,7 @@
 //!
 //! Regex sanity check (run against the real files before the matcher was trusted). A line is a
 //! bind when, after dropping leading `#` and whitespace, it is `RATATOSKR__<...>__BIND`,
-//! `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port`. The real matches at the XR-021 pins:
+//! `__LISTEN_ADDR`, `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port`. The real matches at the XR-021 pins:
 //!
 //! - platform `.env.example`: `ADMIN__BIND` 9464, `PUBLIC__BIND` 8080, `CHANNEL_DIGESTS__LISTENER` 8098
 //!   (the last is an upstream address, not a bind).
