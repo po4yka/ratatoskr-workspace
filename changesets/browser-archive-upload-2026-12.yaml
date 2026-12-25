@@ -43,7 +43,7 @@ evidence:
     the archive. A Mini App session gets a 404, and a request without the header of a page a 403. Against the commits that were
     pinned before, 4 assertions failed, because the upload was not offered.
   not_covered: >-
-    The web client itself did not run against a live Platform. Its tests use a mock that follows the OpenAPI document. No archive
+    The upload page itself did not run against a live Platform. Its tests use a mock that follows the OpenAPI document. No archive
     near 10 GiB was sent.
 open_risks:
   - A stolen browser session can start an import. The ceiling of 10 GiB, the room check and the separate cost limit of Knowledge for archives bound it.

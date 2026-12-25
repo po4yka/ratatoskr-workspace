@@ -64,5 +64,6 @@ evidence:
   one_revision: >-
     The test contracts_pin of the harness passed on the new pins. It compares the locked revision of the Rust repositories.
   integration: >-
-    F1 (168 assertions), F4 (92) and F6 (122) of integration/native/run.sh passed on 2026-12-25 on these pins.
+    All eight flows of integration/native/run.sh passed on 2026-12-25 on these pins: F0 157 assertions, F1 168, F2 95, F3 68, F4 92,
+    F5 176, F6 122 and F7 89.
 open_risks: []

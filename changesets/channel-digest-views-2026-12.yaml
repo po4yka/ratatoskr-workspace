@@ -51,7 +51,7 @@ evidence:
     what the page shows: the capability, the read state of a subscription, two pages of results with a cursor, the 400 for the cursor
     of another owner, and the public link behind each citation, which stays when the text of the manifest is gone.
   not_covered: >-
-    The posts come from a helper of the profile, because no session of Telegram exists there. The web client itself did not run
-    against a live Platform. The eight assertions were not run against older commits, which do not have these members.
+    The posts come from a helper of the profile, because no session of Telegram exists there. The digest page itself did not
+    run against a live Platform. The eight assertions were not run against older commits, which do not have these members.
 open_risks:
   - The answers of a real Telegram about a wrong name were not tested. The mapping follows the source of the client library.
