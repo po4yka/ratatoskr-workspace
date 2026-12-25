@@ -59,6 +59,9 @@ use only those routes.
   position a new item goes to the end, and an old one stays.
 - When search starts to show a newer analysis of the same source, its tags, its favorite and its places in collections move to
   that analysis. The new analysis is unread. A move can give an analysis more than 100 tags.
+- When the user deletes an archive and a conversation or project of it is in another archive too, its tags, favorite and
+  collection places are not shown until its new analysis is ready. They then come back on the new analysis, and the place in
+  the collection keeps its position. When the conversation is in no other archive, they are deleted within about 8 days.
 - An object of another user and one that does not exist get the same not-found error.
 
 ## Capabilities
@@ -72,7 +75,8 @@ use only those routes.
   retryable unavailable error, never stale or invented data.
 
 Tests: `crates/public-api/tests/library.rs` and `crates/public-api/tests/library_organize.rs` in `ratatoskr-platform`,
-`crates/knowledge/tests/library_follows_source.rs` in `ratatoskr-knowledge`.
+`crates/knowledge/tests/library_follows_source.rs` and `crates/knowledge/tests/waiting_labels.rs` in
+`ratatoskr-knowledge`.
 
 ## Telegram commands
 

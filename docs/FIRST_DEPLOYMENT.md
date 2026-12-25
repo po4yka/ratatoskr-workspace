@@ -230,7 +230,7 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: eighteen of Ratatoskr, or nineteen with the worker of channel digests, and nginx |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. One of them asks the others whether they are ready: `curl -s 127.0.0.1:9474/metrics` on the host gives `ratatoskr_service_ready` with `1` for each |
 | 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
