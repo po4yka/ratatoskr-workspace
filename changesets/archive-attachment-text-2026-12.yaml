@@ -8,8 +8,9 @@ repositories:
   - path: repos/ai-archive/chatgpt
     role: >-
       puts the text of an attached file into the message that attached it, if the file itself is plain UTF-8 text. An export of ChatGPT
-      holds no text that somebody extracted from a PDF or an office document.
-    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/31"]
+      holds no text that somebody extracted from a PDF or an office document. Sends the text of a message or a project that the
+      contract refused before.
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/31", "https://github.com/po4yka/ratatoskr-chatgpt/pull/33"]
   - path: repos/knowledge
     role: bounds the context of a conversation, so that a long one is analysed in part and does not wait for ever
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/42"]
