@@ -22,6 +22,7 @@ repositories:
     role: digests a file of up to 10 GiB in pieces and offers the upload on the imports page of both archives
     pull_requests:
       - https://github.com/po4yka/ratatoskr-web/pull/44
+      - https://github.com/po4yka/ratatoskr-web/pull/45
 dependency_order:
   - contracts
   - the two receivers, in any order

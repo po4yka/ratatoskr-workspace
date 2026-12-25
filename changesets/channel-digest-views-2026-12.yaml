@@ -17,7 +17,8 @@ repositories:
       - https://github.com/po4yka/ratatoskr-platform/pull/65
   - path: repos/clients/web
     role: the page for subscriptions, runs and results
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-web/pull/46
   - path: repos/knowledge
     role: has no provenance of a legacy import
     pull_requests:
