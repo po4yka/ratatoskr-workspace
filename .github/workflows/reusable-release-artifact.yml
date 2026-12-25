@@ -160,31 +160,36 @@ jobs:
           # BEGIN sbom-check
           import json, pathlib, sys, tomllib
 
-          lock = tomllib.loads(pathlib.Path(sys.argv[1]).read_text())
-          sbom = json.loads(pathlib.Path(sys.argv[2]).read_text())
+          crates = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()).get("package", [])
+          packages = json.loads(pathlib.Path(sys.argv[2]).read_text()).get("packages", [])
+          if not crates:
+              print("::error::the lock file names no crate")
+              sys.exit(1)
 
-          wanted = {(crate["name"], crate["version"]) for crate in lock.get("package", [])}
-          named = {
-              (package["name"], package.get("versionInfo"))
-              for package in sbom.get("packages", [])
+          def names(packages):
+              return {(package["name"], package.get("versionInfo")) for package in packages}
+
+          # A crate of the repository itself has no `source`, and the scanner gives it no package URL.
+          # Every other crate needs one, because a check against advisories looks for it.
+          named = names(packages)
+          with_url = names(
+              package
+              for package in packages
               if any(
                   ref["referenceLocator"].startswith("pkg:cargo/")
                   for ref in package.get("externalRefs", [])
               )
-          }
-          if not wanted:
-              print("::error::the lock file names no crate")
-              sys.exit(1)
-          missing = sorted(wanted - named)
+          )
+          missing = sorted(
+              (crate["name"], crate["version"])
+              for crate in crates
+              if (crate["name"], crate["version"]) not in (with_url if "source" in crate else named)
+          )
           if missing:
               shown = ", ".join(f"{name} {version}" for name, version in missing[:10])
-              print(f"::error::the SBOM lacks {len(missing)} of {len(wanted)} crates of the lock file: {shown}")
-              names = {name for name, _ in missing[:10]}
-              for package in sbom.get("packages", []):
-                  if package["name"] in names:
-                      print(f"in the SBOM under this name: {json.dumps(package)}")
+              print(f"::error::the SBOM lacks {len(missing)} of {len(crates)} crates of the lock file: {shown}")
               sys.exit(1)
-          print(f"the SBOM names all {len(wanted)} crates of the lock file")
+          print(f"the SBOM names all {len(crates)} crates of the lock file")
           # END sbom-check
           PY
 

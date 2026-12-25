@@ -5,13 +5,8 @@ version = 4
 name = "fixture-ok"
 version = "0.1.0"
 dependencies = [
- "fixture-library",
  "itoa",
 ]
-
-[[package]]
-name = "fixture-library"
-version = "0.1.0"
 
 [[package]]
 name = "itoa"

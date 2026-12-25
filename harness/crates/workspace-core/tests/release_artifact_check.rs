@@ -256,20 +256,25 @@ version = "0.1.0"
 source = "git+https://github.com/po4yka/ratatoskr-contracts?rev=0000000#0000000"
 "#;
 
-/// The answer of the SBOM check for `lock` and an SPDX document with these crates.
+/// The answer of the SBOM check for `lock` and an SPDX document with these crates. The scanner gives
+/// no package URL to a crate of the repository itself, because it is in no registry.
 fn check_sbom(name: &str, lock: &str, crates: &[(&str, &str)]) -> (bool, String) {
     let case = Case::new(name);
     let mut packages = vec![serde_json::json!({"name": "/tmp/out", "SPDXID": "SPDXRef-Root"})];
     packages.extend(crates.iter().map(|(name, version)| {
-        serde_json::json!({
-            "name": name,
-            "versionInfo": version,
-            "externalRefs": [{
+        let mut references = vec![serde_json::json!({
+            "referenceCategory": "SECURITY",
+            "referenceType": "cpe23Type",
+            "referenceLocator": format!("cpe:2.3:a:{name}:{name}:{version}:*:*:*:*:rust:*:*"),
+        })];
+        if *name != "svc-a" {
+            references.push(serde_json::json!({
                 "referenceCategory": "PACKAGE-MANAGER",
                 "referenceType": "purl",
                 "referenceLocator": format!("pkg:cargo/{name}@{version}"),
-            }],
-        })
+            }));
+        }
+        serde_json::json!({"name": name, "versionInfo": version, "externalRefs": references})
     }));
     let (lock_file, sbom) = (case.root.join("Cargo.lock"), case.root.join("sbom.json"));
     fs::write(&lock_file, lock).expect("write lock");
