@@ -9,13 +9,15 @@ routing of Platform and the browser extension.
 | Provider | The service knows the post from | Request to the provider |
 |---|---|---|
 | Instagram, Threads | the text that the browser extension read on the open page, or only the link | none, for no capture |
-| X | the API of X | one for each capture, with the retries below |
+| X | the text of the extension, or the paid API of X for a link without a text | none for a capture with a text or a post whose text is known; otherwise one, within the daily limit, with the retries below |
 
 - A capture with `acquisition` `browser_extension` may carry `text`: at most 65,536 bytes of UTF-8. A capture of
-  another acquisition carries none, and a text of white space only counts as none.
+  another acquisition carries none, and a text of white space only counts as none. X ignores a text in another
+  acquisition.
 - A text belongs to the user who sent it. No other user of the archive sees it, and no log line holds it.
 - A capture without a text never removes a text that the archive knows. Another text for the same post is a new
   revision. The current text is the one of the command that Platform accepted last, by the `issued_at` of its envelope.
+  For X, a text of the API wins over a text of the extension, whichever comes first.
 - A link that the user sent (`sent_link`: the bot, a phone, the web client) is a complete capture without a text. The
   text can come later, when the user captures the post with the extension.
 
@@ -30,13 +32,14 @@ routing of Platform and the browser extension.
 
 - Instagram and Threads answer a command in the transaction that claims the broker message. X and Threads write the
   `queued` report first, and Instagram does not.
-- When the archive of Instagram or Threads knows a text of the post, the report is `running` with the stage `analysis`,
-  and the fact carries `operation_id`. Knowledge then writes the terminal report
+- When the archive knows a text of the post for this user, the report is `running` with the stage `analysis`, and the
+  fact carries `operation_id`. Knowledge then writes the terminal report
   ([social-analysis-intake.md](social-analysis-intake.md)). When no text is known, nobody can analyse the post, so the
-  service itself writes `succeeded` with the stage `capture_preserved`, and the fact carries no operation.
-- X writes the `queued` report in the transaction that commits the capture and claims the broker message, and later
-  exactly one terminal report. The terminal report is an update that needs `reported_at is null` and inserts the outbox
-  row. After a redelivery, or a stop between resolving and reporting, X reports without a second fetch.
+  service itself writes `succeeded` with the stage `capture_preserved`. Instagram and Threads then publish a fact without
+  an operation, and X publishes none.
+- X writes the `queued` report in the transaction that commits the capture and claims the broker message. For a capture
+  whose text is known, that transaction also holds the fact and the `running` report. For another link a worker writes
+  the last report of X later, exactly once: the update needs `reported_at is null` and inserts the outbox row.
 - A command with a valid operation and tenant, but with a permalink that the service cannot map, gets a terminal
   `failed` report with the inaccessible error. It is never acknowledged silently.
 - The reports come from `ratatoskr_social_contracts::capture_report` (`queued_report`, `handed_over_report`,
@@ -48,7 +51,7 @@ routing of Platform and the browser extension.
   `social-capture-unavailable-retryable.json`.
 
 Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts`,
-`services/x/tests/explicit_capture_e2e.rs` in `ratatoskr-x`,
+`crates/x-capture/tests/text_capture.rs` and `services/x/tests/explicit_capture_e2e.rs` in `ratatoskr-x`,
 `crates/instagram-archive/tests/capture_text.rs` and `services/instagram-archive/tests/browser_capture_e2e.rs` in
 `ratatoskr-instagram`, `crates/threads-archive/tests/browser_capture_command.rs` and
 `crates/threads-archive/tests/capture_text.rs` in `ratatoskr-threads`, and flow F5 of the native smoke
@@ -60,14 +63,16 @@ Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts
 |---|---|---|---|
 | `social.source.deleted` | no | "The post was deleted by the provider." | deleted or not found |
 | `social.source.unavailable` | no | "The post cannot be retrieved publicly." | private, protected, unsupported, unparseable permalink, invalid payload |
-| `social.source.unavailable` | yes | "The post could not be retrieved. Try again later." | throttle, server error, timeout or transport failure |
+| `social.source.unavailable` | yes | "The post could not be retrieved. Try again later." | throttle, server error, timeout or transport failure, refused credential |
 
 Instagram and Threads use only `social.source.unavailable` with `retryable` false: for a permalink that they cannot map,
 and for a command that Platform issued before the user removed the post.
 
+X uses the second row also for a command that Platform issued at or before the time when X said that the post is deleted.
+
 ## Retries of X
 
-- X tries a capture at most five times (configurable). After the n-th transient failure it waits
+- X tries a link without a known text at most five times (configurable). After the n-th transient failure it waits
   `min(30 s * 4^(n-1), 30 min)`: 30 seconds, 2 minutes, 8 minutes, 30 minutes.
 - The fifth transient failure is the terminal retryable report. So a capture ends within one hour, far below the 24
   hour reaper of stale operations in Platform.
@@ -77,10 +82,18 @@ and for a command that Platform issued before the user removed the post.
 
 Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/public_capture/outcomes.rs` in `ratatoskr-x`.
 
-## Public lookup of X
+## Paid lookup of X
 
-- X needs a bearer token file and an HTTPS API base. When the bus is configured and the lookup is not, the process exits
-  with code 78. The bearer is app-only, so a protected post is unavailable and never preserved. It is never logged.
+- Nothing is required: the service starts without a key of X. With a bearer token file, X reads a link without a text
+  through the paid app-only API. The two prices of a captured post and the two daily limits are then required, and without
+  them the process exits with code 78.
+- The daily limit counts posts and money for the whole X app, bookmark pages and captured links together. The highest
+  cost of a read is charged before the request and corrected by the answer.
+- Without the token, when the day has no room, or when X answers 402, nothing more is sent. The link is preserved without
+  a text, and the operation ends as `succeeded` with the stage `capture_preserved`. X does not read it on the next day by
+  itself. A later capture of the link asks again, and the extension can add the text for free.
+- The token is app-only, so a protected post is inaccessible for this lookup. Its text can come only from the extension.
+  The token is never logged.
 - `RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE` is optional: an absolute, readable PEM file with at least one certificate,
   checked at start. Its certificates are added to the trust anchors of this client only.
 
@@ -88,14 +101,13 @@ Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/publi
 
 - X takes the owner from the tenant of the command envelope. A command without a tenant is a poison command. The
   capture path never reads the shared post table of the provider, an account table or any account-keyed table. So when
-  a second user captures a post, it is fetched again for that user, and nothing stored for the first user is shown.
-- When the owner captures a post again, X fetches it again, reports success, and sends `social.source.updated.v1` only
-  when the content digest changed.
+  a second user sends a link, it is fetched again for that user, and nothing stored for the first user is shown.
+- X never pays twice for a text that this user has through a capture. So it does not notice an edit of that post.
 - Instagram keeps one capture for each user and canonical URL, and one operation row for each command. Threads keeps one
   capture for each user and idempotency key, so the same permalink under another key is another capture of the same post.
-- When a text is known, each new capture of the post by Instagram or Threads publishes `social.source.updated.v1` with
-  its operation, also when nothing changed. Knowledge ends that operation with the analysis that exists, without a new
-  provider call. Without a known text a repeated capture publishes nothing.
+- When a text is known, each new capture of the post publishes `social.source.updated.v1` with its operation, also when
+  nothing changed. Knowledge ends that operation with the analysis that exists, without a new provider call. Without a
+  known text a repeated capture publishes nothing.
 
 ## Facts
 
@@ -106,7 +118,10 @@ Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/publi
   order.
 - Each fact has a new `event_id`, a UUIDv7 made when the fact is recorded, never from `captured_at`. Knowledge orders a
   removal against a later capture by the time in it.
-- A fact of Instagram and Threads without a text gives Knowledge a saved link and nothing to analyse.
+- A fact of Instagram and Threads without a text gives Knowledge a saved link and nothing to analyse. X sends no fact for
+  a link without a text. The first text makes the `captured` fact, with the same `social_source_id`.
+- A text of the extension for X has no `author` in the fact, because the contract needs the provider id of the author. The
+  `permalink` holds the handle.
 - A log line never marks a row as published.
 
 Tests: `crates/threads-archive/tests/nats_browser_capture.rs` in `ratatoskr-threads`,
@@ -124,13 +139,15 @@ Specs: `docs/specs/social-source-publishing.md` in `ratatoskr-instagram` and in 
 
 ## Deleted at the provider
 
-- When X finds a post deleted and `(owner, provider_post_id)` has a stored source, one transaction deletes the source
-  row and enqueues one `social.source.removed.v1`. The report is still `failed` with `social.source.deleted`.
+- When X finds a post deleted, one transaction keeps the time, deletes the stored source of `(owner, provider_post_id)`,
+  and enqueues one `social.source.removed.v1` when a fact about the source was published. The report is `failed` with
+  `social.source.deleted`. X asks only for a post without a known text, so it does not notice the deletion of a post whose
+  text it has.
 - The payload is `{social_source_id, owner, reason, removed_at}`. The reason is `retention_policy`, because the closed
   list has no value for a deletion by the provider.
 - An inaccessible or transient outcome removes nothing: the app-only token cannot tell a protected post from a
   restricted one.
-- A later capture of a restored post is a new source, admitted because its capture time is after the removal.
+- A command that Platform issued at or before that time is refused. A later capture of a restored post is a new source.
 - The compliance lane of X is dormant and does not follow this rule.
 
 Tests: `crates/x-sync/tests/public_capture/removal.rs` in `ratatoskr-x`.

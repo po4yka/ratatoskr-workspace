@@ -12,8 +12,8 @@ repositories:
     role: the same for Threads
     pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/27", "https://github.com/po4yka/ratatoskr-threads/pull/31"]
   - path: repos/social/x
-    role: takes the text of the extension before it asks the paid API of X
-    pull_requests: []
+    role: takes the text of the extension without a request, and reads a link without a text through the paid API within one daily limit
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/30"]
   - path: repos/knowledge
     role: orders the facts of one post by the event id, and not by the clock of the browser
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/45"]
