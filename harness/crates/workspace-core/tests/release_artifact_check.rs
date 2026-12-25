@@ -1,11 +1,11 @@
-//! The artifact check of `reusable-release-artifact.yml`, run exactly as the workflow runs it.
+//! The two checks of `reusable-release-artifact.yml`, run exactly as the workflow runs them.
 //!
 //! A reusable workflow cannot be called in a way that is expected to fail: a failed job fails the
-//! caller's run. So the decision whether to publish lives in one Python block between two marker
-//! comments in the workflow, and this test lifts that block out and runs it against fixtures it
-//! generates. Editing the block in the workflow is editing what this test runs; there is no copy.
+//! caller's run. So the decision whether to publish lives in two Python blocks, each between two
+//! marker comments in the workflow, and this test lifts them out and runs them against fixtures it
+//! generates. Editing a block in the workflow is editing what this test runs; there is no copy.
 //!
-//! The fixtures are synthetic ELF files: a 64-byte header with the machine field set, followed by
+//! The binaries are synthetic ELF files: a 64-byte header with the machine field set, followed by
 //! the `GLIBC_x.y` version strings a dynamic binary carries in `.dynstr`. That is all the check
 //! reads, so a real compiler is not needed to exercise every refusal.
 
@@ -17,31 +17,35 @@ mod checkout;
 use checkout::workspace_root;
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const WORKFLOW: &str = ".github/workflows/reusable-release-artifact.yml";
-const BEGIN: &str = "# BEGIN artifact-check";
-const END: &str = "# END artifact-check";
+const ARTIFACT: &str = "artifact-check";
+const SBOM: &str = "sbom-check";
 
 const EM_AARCH64: u16 = 183;
 const EM_X86_64: u16 = 62;
 
-/// The Python block between the markers, with the YAML indentation removed.
-fn check_script() -> String {
+/// The Python block between the markers of `name`, with the YAML indentation removed.
+fn block(name: &str) -> String {
+    let (begin_marker, end_marker) = (format!("# BEGIN {name}"), format!("# END {name}"));
     let path = workspace_root().join(WORKFLOW);
     let source = fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("{} must exist: {error}", path.display()));
     let lines = source.lines().collect::<Vec<_>>();
     let begin = lines
         .iter()
-        .position(|line| line.trim() == BEGIN)
-        .unwrap_or_else(|| panic!("{WORKFLOW} has no `{BEGIN}` line"));
+        .position(|line| line.trim() == begin_marker)
+        .unwrap_or_else(|| panic!("{WORKFLOW} has no `{begin_marker}` line"));
     let end = lines
         .iter()
-        .position(|line| line.trim() == END)
-        .unwrap_or_else(|| panic!("{WORKFLOW} has no `{END}` line"));
-    assert!(begin < end, "`{BEGIN}` must come before `{END}`");
+        .position(|line| line.trim() == end_marker)
+        .unwrap_or_else(|| panic!("{WORKFLOW} has no `{end_marker}` line"));
+    assert!(
+        begin < end,
+        "`{begin_marker}` must come before `{end_marker}`"
+    );
     let first = lines.get(begin).copied().unwrap_or_default();
     let indent = first.len() - first.trim_start().len();
     lines
@@ -51,6 +55,23 @@ fn check_script() -> String {
         .map(|line| line.get(indent..).unwrap_or("").trim_end())
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Runs a block of the workflow with two paths; returns (success, combined output).
+fn run(name: &str, dir: &Path, arguments: [&Path; 2]) -> (bool, String) {
+    let script = dir.join(format!("{name}.py"));
+    fs::write(&script, block(name)).expect("write script");
+    let output = Command::new("python3")
+        .arg(&script)
+        .args(arguments)
+        .output()
+        .expect("python3 runs");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    (output.status.success(), text)
 }
 
 /// A minimal little-endian ELF64 file for `machine` that requires the given glibc versions.
@@ -105,22 +126,12 @@ impl Case {
         self.root.join("out")
     }
 
-    /// Runs the workflow's check; returns (success, combined output).
     fn run(&self) -> (bool, String) {
-        let script = self.root.join("check.py");
-        fs::write(&script, check_script()).expect("write script");
-        let output = Command::new("python3")
-            .arg(&script)
-            .arg(self.root.join("units"))
-            .arg(self.out())
-            .output()
-            .expect("python3 runs");
-        let text = format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        (output.status.success(), text)
+        run(
+            ARTIFACT,
+            &self.root,
+            [&self.root.join("units"), &self.out()],
+        )
     }
 }
 
@@ -223,6 +234,88 @@ fn a_complete_export_is_accepted_and_summed() {
         sums, expected,
         "SHA256SUMS must be `sha256sum -c` format, sorted"
     );
+}
+
+/// A lock file with a crate of the workspace, one of a registry and one of a Git repository.
+const LOCK: &str = r#"
+version = 4
+
+[[package]]
+name = "svc-a"
+version = "0.1.0"
+dependencies = ["serde", "wire"]
+
+[[package]]
+name = "serde"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "wire"
+version = "0.1.0"
+source = "git+https://github.com/po4yka/ratatoskr-contracts?rev=0000000#0000000"
+"#;
+
+/// The answer of the SBOM check for `lock` and an SPDX document with these crates. The scanner gives
+/// no package URL to a crate of the repository itself, because it is in no registry.
+fn check_sbom(name: &str, lock: &str, crates: &[(&str, &str)]) -> (bool, String) {
+    let case = Case::new(name);
+    let mut packages = vec![serde_json::json!({"name": "/tmp/out", "SPDXID": "SPDXRef-Root"})];
+    packages.extend(crates.iter().map(|(name, version)| {
+        let mut references = vec![serde_json::json!({
+            "referenceCategory": "SECURITY",
+            "referenceType": "cpe23Type",
+            "referenceLocator": format!("cpe:2.3:a:{name}:{name}:{version}:*:*:*:*:rust:*:*"),
+        })];
+        if *name != "svc-a" {
+            references.push(serde_json::json!({
+                "referenceCategory": "PACKAGE-MANAGER",
+                "referenceType": "purl",
+                "referenceLocator": format!("pkg:cargo/{name}@{version}"),
+            }));
+        }
+        serde_json::json!({"name": name, "versionInfo": version, "externalRefs": references})
+    }));
+    let (lock_file, sbom) = (case.root.join("Cargo.lock"), case.root.join("sbom.json"));
+    fs::write(&lock_file, lock).expect("write lock");
+    let document = serde_json::json!({"spdxVersion": "SPDX-2.3", "packages": packages});
+    fs::write(&sbom, document.to_string()).expect("write SBOM");
+    run(SBOM, &case.root, [&lock_file, &sbom])
+}
+
+#[test]
+fn an_sbom_that_names_every_crate_of_the_lock_file_is_accepted() {
+    let (success, output) = check_sbom(
+        "sbom-complete",
+        LOCK,
+        &[("svc-a", "0.1.0"), ("serde", "1.0.229"), ("wire", "0.1.0")],
+    );
+    assert!(success, "the check refused a complete SBOM:\n{output}");
+}
+
+/// What a scan of the binaries alone gives, because a Rust binary does not list its crates.
+#[test]
+fn an_sbom_without_a_crate_is_refused() {
+    let (success, output) = check_sbom("sbom-empty", LOCK, &[]);
+    assert!(!success, "the check accepted an empty SBOM:\n{output}");
+    assert!(output.contains("serde 1.0.229"), "{output}");
+}
+
+#[test]
+fn an_sbom_with_another_version_of_a_crate_is_refused() {
+    let (success, output) = check_sbom(
+        "sbom-version",
+        LOCK,
+        &[("svc-a", "0.1.0"), ("serde", "1.0.228"), ("wire", "0.1.0")],
+    );
+    assert!(!success, "the check accepted a wrong version:\n{output}");
+    assert!(output.contains("serde 1.0.229"), "{output}");
+}
+
+#[test]
+fn a_lock_file_without_a_crate_is_refused() {
+    let (success, output) = check_sbom("sbom-lock", "version = 4\n", &[]);
+    assert!(!success, "the check accepted an empty lock file:\n{output}");
 }
 
 fn hex(bytes: &[u8]) -> String {

@@ -4,7 +4,7 @@
 # commit of this repository, after its own arm64 smoke test has passed. For that commit it publishes
 # `ghcr.io/po4yka/<repository>:sha-<commit>`: an OCI artifact that holds every binary a unit starts
 # (a template unit, `*@.service`, starts only a host program and is not read), `SHA256SUMS` and an
-# SPDX SBOM, with a GitHub build-provenance attestation beside it. The playbook in
+# SPDX SBOM of `Cargo.lock`, with a GitHub build-provenance attestation beside it. The playbook in
 # `deploy/ansible/` installs nothing else (`docs/specs/release-artifacts.md`, ADR-0009).
 #
 # Not an image. The services run under systemd, so the binary is what is deployed; the repository's
@@ -16,7 +16,7 @@ on:
   workflow_call:
     inputs:
       context:
-        description: Docker build context, relative to the repository root. Its Dockerfile has an `export` stage.
+        description: Docker build context, relative to the repository root. Its Dockerfile has an `export` stage, and `Cargo.lock` is beside it.
         type: string
         default: "."
       units:
@@ -135,14 +135,63 @@ jobs:
           # END artifact-check
           PY
 
-      - name: SBOM of the published binaries
+      # A Rust binary does not list its crates, so a scan of the binaries alone names none of them.
+      # The lock file of the commit names them all, and also those that only a test, a build script or
+      # another platform uses. It stays out of the export directory, whose files are published.
+      - name: The binaries and the lock file, for the SBOM
+        run: |
+          set -euo pipefail
+          cp -R "$RUNNER_TEMP/out" "$RUNNER_TEMP/sbom-source"
+          cp "$CONTEXT/Cargo.lock" "$RUNNER_TEMP/sbom-source/Cargo.lock"
+
+      - name: SBOM of the binaries and the lock file
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          path: ${{ runner.temp }}/out
+          path: ${{ runner.temp }}/sbom-source
           format: spdx-json
           output-file: ${{ runner.temp }}/sbom.spdx.json
           upload-artifact: false
           upload-release-assets: false
+
+      # Between markers for the same reason as the check above. Arguments: the lock file and the SBOM.
+      - name: The SBOM names every crate of the lock file
+        run: |
+          python3 - "$CONTEXT/Cargo.lock" "$RUNNER_TEMP/sbom.spdx.json" <<'PY'
+          # BEGIN sbom-check
+          import json, pathlib, sys, tomllib
+
+          crates = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()).get("package", [])
+          packages = json.loads(pathlib.Path(sys.argv[2]).read_text()).get("packages", [])
+          if not crates:
+              print("::error::the lock file names no crate")
+              sys.exit(1)
+
+          def names(packages):
+              return {(package["name"], package.get("versionInfo")) for package in packages}
+
+          # A crate of the repository itself has no `source`, and the scanner gives it no package URL.
+          # Every other crate needs one, because a check against advisories looks for it.
+          named = names(packages)
+          with_url = names(
+              package
+              for package in packages
+              if any(
+                  ref["referenceLocator"].startswith("pkg:cargo/")
+                  for ref in package.get("externalRefs", [])
+              )
+          )
+          missing = sorted(
+              (crate["name"], crate["version"])
+              for crate in crates
+              if (crate["name"], crate["version"]) not in (with_url if "source" in crate else named)
+          )
+          if missing:
+              shown = ", ".join(f"{name} {version}" for name, version in missing[:10])
+              print(f"::error::the SBOM lacks {len(missing)} of {len(crates)} crates of the lock file: {shown}")
+              sys.exit(1)
+          print(f"the SBOM names all {len(crates)} crates of the lock file")
+          # END sbom-check
+          PY
 
       - name: Install oras
         if: env.PUBLISH == 'true'

@@ -224,7 +224,8 @@ ships a systemd unit publishes for a commit on `main` ([spec](specs/release-arti
 native `ubuntu-24.04-arm` runner it builds the repository's Dockerfile `export` stage, and refuses
 to publish when a unit's `ExecStart=` binary is missing from the export, when the export holds a file
 that no unit starts, when a binary is not an `aarch64` ELF, or when it requires a `GLIBC_` version
-newer than 2.36. It then writes `SHA256SUMS` and an SPDX SBOM, pushes
+newer than 2.36. It then writes `SHA256SUMS` and an SPDX SBOM of the binaries and of `Cargo.lock`, refuses an SBOM that
+lacks a crate of the lock file, pushes
 `ghcr.io/po4yka/<repository>:sha-<commit>` with `oras`, refuses to move a tag that already exists, and
 attests the digest with GitHub build provenance.
 
@@ -233,7 +234,8 @@ Two checks in this repository keep it honest:
 - `release_artifact_check.rs` lifts the check block between `# BEGIN artifact-check` and
   `# END artifact-check` out of the workflow and runs it against generated ELF fixtures: a missing
   binary, an extra file, an `x86-64` binary and a `GLIBC_2.38` requirement are refused, and a
-  complete export is accepted with a `sha256sum -c` file. A reusable workflow cannot be called in a
+  complete export is accepted with a `sha256sum -c` file. It does the same with the `sbom-check` block: an SBOM without
+  a crate or with another version of one, and a lock file without a crate, are refused. A reusable workflow cannot be called in a
   way that is expected to fail, so this is where the refusals are proven.
 - The `release-artifact-selftest` job in `ci.yml` calls the workflow with `publish: false` against
   `harness/fixtures/release-artifact/`, which exports one real Debian 12 `aarch64` binary. It proves

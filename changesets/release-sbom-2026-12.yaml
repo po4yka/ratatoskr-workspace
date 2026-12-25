@@ -1,0 +1,60 @@
+id: release-sbom-2026-12
+state: implementing
+goal: The SBOM beside the binaries of a service names every crate of the commit, so that a published artifact can be checked against advisories.
+repositories:
+  - path: .
+    role: the shared release workflow makes the SBOM from Cargo.lock too, and refuses one that lacks a crate
+    pull_requests: []
+  - path: repos/platform
+    role: calls the workflow at the new commit
+    pull_requests: []
+  - path: repos/extractor
+    role: the same
+    pull_requests: []
+  - path: repos/knowledge
+    role: the same
+    pull_requests: []
+  - path: repos/github
+    role: the same
+    pull_requests: []
+  - path: repos/vault
+    role: the same
+    pull_requests: []
+  - path: repos/notes
+    role: the same
+    pull_requests: []
+  - path: repos/sites
+    role: the same
+    pull_requests: []
+  - path: repos/ai-archive/chatgpt
+    role: the same
+    pull_requests: []
+  - path: repos/ai-archive/claude
+    role: the same
+    pull_requests: []
+  - path: repos/social/x
+    role: the same
+    pull_requests: []
+  - path: repos/social/instagram
+    role: the same
+    pull_requests: []
+  - path: repos/social/threads
+    role: the same
+    pull_requests: []
+  - path: repos/integrations/telegram
+    role: the same
+    pull_requests: []
+  - path: repos/integrations/channel-digests
+    role: the same
+    pull_requests: []
+dependency_order:
+  - workspace, because a caller can pin only a commit that is on main
+  - the fourteen callers, in any order
+compatibility:
+  strategy: The artifact keeps its type, its files and its signer. Only the content of sbom.spdx.json grows. The playbook does not read it.
+  pins: Only the line of ci.yml that calls reusable-release-artifact.yml moves. The other shared workflows did not change, and their pins stay the same in every repository.
+rollback: Each caller can pin the earlier commit again. A published artifact stays as it is.
+evidence: {}
+open_risks:
+  - The SBOM names more than a binary holds, because the lock file also has what only a test, a build script or another platform uses. An advisory for such a crate is reported for the artifact too.
+  - The artifacts of earlier commits keep their SBOM without crates.
