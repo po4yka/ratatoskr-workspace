@@ -915,7 +915,7 @@
           - (notes_journal_acl.stdout | from_json).files | length > 0
           - (notes_journal_acl.stdout | from_json).files.values() | map('join', ',') | unique | list == ['ratatoskr-notes']
           - (notes_journal_acl.stdout | from_json).bytes <= 8388608
-          - notes_journal_usage.stdout is search('ratatoskr-notes-sync\) is [0-9.]+[KM], max 8\.0M')
+          - notes_journal_usage.stdout is search('ratatoskr-notes-sync\) is [0-9.]+[KM], max 8M,')
         fail_msg: >-
           files: {{ notes_journal_files.results | map(attribute='stat.checksum', default='missing') | list }};
           directory: {{ notes_journal_dir.stat.pw_name | default('') }}:{{ notes_journal_dir.stat.gr_name | default('') }}
