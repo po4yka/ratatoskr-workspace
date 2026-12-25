@@ -65,10 +65,6 @@ struct Durable {
     platform_row: bool,
 }
 
-/// Platform provisions this one, and its owner does not read it yet. Remove the exception with the
-/// pin that does.
-const CHATGPT_CANCELS: &str = "ratatoskr_chatgpt_operation_cancels";
-
 /// The subject Knowledge publishes when it has applied or refused a deletion fact (R5-11).
 const DELETION_ACKNOWLEDGED: &str = "evt.knowledge.deletion.acknowledged.v1";
 
@@ -139,7 +135,7 @@ const DOMAIN: [Durable; 35] = [
         "knowledge",
     ),
     durable(
-        CHATGPT_CANCELS,
+        "ratatoskr_chatgpt_operation_cancels",
         "cmd.platform.operation.cancel_requested.v1",
         "chatgpt",
     ),
@@ -742,15 +738,8 @@ fn every_owner_hard_codes_its_durable_name_and_filter() {
             )
         })
         .collect::<BTreeMap<_, _>>();
-    let (unread, read) = all_durables()
-        .into_iter()
-        .partition::<Vec<_>, _>(|durable| durable.name == CHATGPT_CANCELS);
-    let problems = owner_problems(&sources, &read);
+    let problems = owner_problems(&sources, &all_durables());
     assert!(problems.is_empty(), "{}", problems.join("\n"));
-    assert!(
-        !owner_problems(&sources, &unread).is_empty(),
-        "{CHATGPT_CANCELS} has a reader now; remove its exception"
-    );
 }
 
 #[test]
