@@ -1,0 +1,56 @@
+id: contracts-wave4-2026-12
+state: implementing
+goal: Every service of the snapshot pins one revision of ratatoskr-contracts, 07e556c54b702f70137860d53cacd18e63926edc.
+repositories:
+  - path: repos/contracts
+    role: the revision
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/41"]
+  - path: repos/platform
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/52"]
+  - path: repos/social/instagram
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/35"]
+  - path: repos/social/threads
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/29"]
+  - path: repos/sites
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/19"]
+  - path: repos/extractor
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/32"]
+  - path: repos/notes
+    role: pins it, and watches a new folder before it reads it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/18"]
+  - path: repos/ai-archive/claude
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/33"]
+  - path: repos/integrations/channel-digests
+    role: pins it, and gets the command that signs in to Telegram
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/24"]
+  - path: repos/integrations/telegram
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/33"]
+  - path: repos/vault
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/30"]
+  - path: repos/knowledge
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/43"]
+  - path: repos/github
+    role: pins it
+    pull_requests: []
+  - path: repos/social/x
+    role: pins it
+    pull_requests: []
+  - path: repos/ai-archive/chatgpt
+    role: pins it
+    pull_requests: []
+dependency_order:
+  - any order. The revision only adds optional members, new types and new values.
+compatibility:
+  strategy: Additive inside the first version. A service on an earlier revision reads every message that names no new value.
+rollback: The earlier pin of the service.
+evidence: {}
+open_risks: []

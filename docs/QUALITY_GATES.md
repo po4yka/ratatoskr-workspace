@@ -259,7 +259,9 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   unit must ship at its pin. The playbook installs a template unit and never starts it. It also
   fails when an enrolled service names a unit, binary or config example that its pinned repository
   lacks, when an enrolled unit does not carry `PartOf=` and `WantedBy=ratatoskr.target`, when a pinned
-  `deploy/postgres/role.sql` is not provisioned under the role it creates, and when the Ansible tree
+  `deploy/postgres/role.sql` is not provisioned under the role it creates, when a unit names an account or
+  a path that the playbook does not create, when a service cannot read the nkey seed that its config example
+  names, and when the Ansible tree
   holds a copy of a child deploy file, an unencrypted vault file, an nkey seed or a private key.
   `release_artifact_callers.rs` fails when a repository that ships a unit other than a template
   unit does not call the reusable release-artifact workflow exactly once, pinned to a commit.
@@ -268,14 +270,16 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   changes, and then runs the verify cases in `deploy/ansible/molecule/default/verify.yml`: host facts,
   byte-identical units, the notes template units with their client and polkit rule, the notes blob
   read group, the broker's keys and seed modes, readiness of every service, the monitoring
-  lines, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a pin
+  lines, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a cluster
+  without pgvector or with a foreign database, a pin
   that disagrees with the lock, a tampered artifact cache, no secret in a verbose run, and
   `ratatoskr.target` stopping every service.
 
 What it cannot see: the stand-in is a container and not the Pi. It has no NVMe, no log2ram, no 16 KiB
 pages, no real Bot API (a loopback stand-in answers `getMe`) and no host monitoring stack (a fixture
-replaces it). Its `shared-postgres` is the pgvector image, not the host's `imresamu/postgis`, so
-whether the host's cluster can create the `vector` extension is outside this gate. The ufw case reads
+replaces it). Its `shared-postgres` is the pgvector image, not the host's `imresamu/postgis`, so the
+gate does not say whether the host's cluster offers the `vector` extension. The playbook asks that
+cluster before its first change. The ufw case reads
 the recorded rule, not live netfilter. The freeze means none of it has run on the host.
 
 ## What each repository has

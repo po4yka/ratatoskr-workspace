@@ -1,0 +1,24 @@
+id: archive-attachment-text-2026-12
+state: implementing
+goal: The text of the attachments in an archive of Claude or ChatGPT takes part in the analysis and the search of its conversation.
+repositories:
+  - path: repos/ai-archive/claude
+    role: puts the text of an attachment in its place in the conversation, under a header with its name
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/31"]
+  - path: repos/ai-archive/chatgpt
+    role: the same for ChatGPT
+    pull_requests: []
+  - path: repos/knowledge
+    role: bounds the context of a conversation, so that a long one is analysed in part and does not wait for ever
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/42"]
+dependency_order:
+  - knowledge, because a fact can now be close to 8 MB, which no model takes as a whole
+  - claude and chatgpt
+compatibility:
+  strategy: An attachment is an ordinary text part of the existing fact. No contract changes.
+  scope: By a decision of the owner of 2026-12-25 only text. Reasoning and the output of tools stay out.
+  existing_data: An archive that is already imported gets the text with the next export or with a new reading of it.
+rollback: In the opposite order. Facts that are already published keep the text.
+evidence: {}
+open_risks:
+  - Claude merged before the bound of Knowledge. Until that is deployed, a conversation with much attachment text can fail or wait.

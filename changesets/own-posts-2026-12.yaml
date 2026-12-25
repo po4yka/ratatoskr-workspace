@@ -1,0 +1,29 @@
+id: own-posts-2026-12
+state: implementing
+goal: Threads reads the owner's own posts through the official API. Instagram does not, because its API serves no personal account.
+repositories:
+  - path: repos/social/threads
+    role: the operator commands connect and disconnect, one read of the own posts an hour, and the notification when a new grant is needed
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/28"]
+  - path: repos/social/instagram
+    role: loses the account connection, the token store and the synchronization of own media
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/34"]
+  - path: repos/platform
+    role: loses the relay for the OAuth callback of a provider, which no service uses any more
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/55"]
+  - path: repos/clients/web
+    role: drops the routes of the relay with its next copy of the public API description
+    pull_requests: []
+  - path: repos/clients/mobile
+    role: the same
+    pull_requests: []
+dependency_order:
+  - each part stands alone. The clients call none of the removed routes, so they follow at any time.
+compatibility:
+  strategy: The commands and their keys are new, and Threads runs without them. A removed key in a configuration stops its service with exit 78, so the configuration changes together with the binary.
+  schema: The databases of Threads, Instagram and Platform are made again.
+rollback: Earlier binaries with their configuration, and the databases made again.
+evidence: {}
+open_risks:
+  - Nobody has connected a real account yet. No page of Meta says that an account without a professional profile works, or that the listing answers for a private profile.
+  - Meta lets only public profiles of adults use the API from 2027-03-22.

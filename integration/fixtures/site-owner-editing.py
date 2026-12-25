@@ -157,7 +157,7 @@ def ack(cid, operation, content_hash, rewrites=None):
 
 def counts(cid):
     value = sql("select json_build_array((select count(*) from notes.revisions r join notes.files f using(file_id) "
-                f"where f.connection_id='{cid}'),(select count(*) from notes.outbox where event_type="
+                f"where f.connection_id='{cid}'),(select count(*) from notes.outbox where payload->>'event_type'="
                 f"'notes.file.changed.v1' and payload->'payload'->>'connection_id'='{cid}'))")
     return json.loads(value)
 
@@ -366,7 +366,7 @@ def main():
     owner_events.expect('edit.conflicted', stale)
     assert counts(cid) == before, 'a stale write changed revisions/events'
     assert sql(f"select count(*) from notes.conflicts where operation_id='{stale}'") == '1'
-    assert sql(f"select count(*) from notes.outbox where event_type='notes.conflict.raised.v1' and payload->'payload'->>'connection_id'='{cid}' and payload->'payload'->>'operation_id'='{stale}'") == '1'
+    assert sql(f"select count(*) from notes.outbox where payload->>'event_type'='notes.conflict.raised.v1' and payload->'payload'->>'connection_id'='{cid}' and payload->'payload'->>'operation_id'='{stale}'") == '1'
     passed('edit_conflicted')
     current = edit(draft['revision'])
     delivered = queue_item(cid, current)
@@ -458,14 +458,14 @@ def notes_write_back():
     ack(device_cid, rename, digest(b'# A\n'), [
         {'path': 'X.md', 'outcome': 'applied', 'sha256': digest(b'[[B]]\n')},
         {'path': 'Y.md', 'outcome': 'base_mismatch', 'local_sha256': digest(b'local edit\n')}])
-    eventually(lambda: sql(f"select exists(select 1 from notes.outbox where event_type='platform.operation.reported.v1' and payload->'payload'->>'operation_id'='{rename}' and payload->'payload'->'error'->>'code'='notes.write.partially_applied')") == 't', 'grouped rename partial failure')
+    eventually(lambda: sql(f"select exists(select 1 from notes.outbox where payload->>'event_type'='platform.operation.reported.v1' and payload->'payload'->>'operation_id'='{rename}' and payload->'payload'->'error'->>'code'='notes.write.partially_applied')") == 't', 'grouped rename partial failure')
     current = json.loads(sql(f"select json_object_agg(path,revision) from notes.files where connection_id='{device_cid}' and state='present'"))
     assert 'A.md' not in current and current['B.md'] == digest(b'# A\n'), current
     assert current['X.md'] == digest(b'[[B]]\n') and current['Y.md'] == digest(b'See [[A]] too.\n'), current
     assert counts(device_cid) == [before[0]+1, before[1]+2]
-    assert sql(f"select count(*) from notes.outbox where event_type='notes.conflict.raised.v1' and payload->'payload'->>'connection_id'='{device_cid}'") == '1'
+    assert sql(f"select count(*) from notes.outbox where payload->>'event_type'='notes.conflict.raised.v1' and payload->'payload'->>'connection_id'='{device_cid}'") == '1'
     passed('notes_write_back_grouped_rename_partial_application_has_one_conflict')
-    conflict_event = json.loads(sql(f"select payload->'payload' from notes.outbox where event_type='notes.conflict.raised.v1' and payload->'payload'->>'operation_id'='{rename}'"))
+    conflict_event = json.loads(sql(f"select payload->'payload' from notes.outbox where payload->>'event_type'='notes.conflict.raised.v1' and payload->'payload'->>'operation_id'='{rename}'"))
     assert conflict_event['path'] == 'Y.md' and conflict_event['stale_paths'] == ['Y.md'], conflict_event
     conflict_id = conflict_event['conflict_id']
     read = call('/v1/notes/conflicts/' + conflict_id, token=OWNER_TOKEN)

@@ -14,6 +14,8 @@
 - `DEPLOYMENT_TARGET.md` — **the one machine everything runs on**, and the storage, supervision, port
   and database contracts that follow from it. `Accepted`, and the first document to change when the
   host does.
+- `FIRST_DEPLOYMENT.md` — the steps of the owner for the first deployment: the look at the host, the
+  backup, the playbook, the bot, the smoke test and the way back. `Proposed`: nobody has run it yet.
 - `QUALITY_GATES.md` — the static analysis, linters, CI and Git hooks that the 22 repositories have,
   the checks that were measured and rejected, why there is no continuous deployment yet, and what
   arrives with the first code. `Implemented`.

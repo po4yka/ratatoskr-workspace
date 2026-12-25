@@ -57,6 +57,7 @@ keeps durable state off it either way.
 | Database dumps | `/mnt/nvme/backups/ratatoskr` | NVMe |
 | Off-host copies | `/mnt/backup/borg` | SATA SSD, 954 GB |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
+| Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
 | Notes blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes`, owner `ratatoskr-notes:ratatoskr-notes-blobs`, mode 2750 (setgid) | NVMe |
 | Site bundles | `/mnt/nvme/ratatoskr/sites`, owner `ratatoskr-sites:ratatoskr-sites-bundles`, mode 2750; gateway reads through the group | NVMe |
 | Sites blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-sites`, owner `ratatoskr-sites:ratatoskr-sites`, mode 0700 | NVMe |
@@ -64,6 +65,7 @@ keeps durable state off it either way.
 | Notes `ob` client state | `/mnt/nvme/ratatoskr/notes/clients`, owner `ratatoskr-notes-sync:ratatoskr-notes-sync`, mode 0700; one `<id>` for each `sync` connection, mode 0700 | NVMe |
 | Notes sync journal | `/var/log/journal/<machine id>.ratatoskr-notes-sync` (`LogNamespace=ratatoskr-notes-sync` of the sync unit), owner `root:systemd-journal`, mode 2755, with an ACL and a default ACL that name the group `ratatoskr-notes` (`r-x`) and no other group; at most 8 MiB (`journald@ratatoskr-notes-sync.conf`) | `/var/log` (log2ram tmpfs) |
 | Notes login credentials | `/run/ratatoskr-notes` (`RuntimeDirectory=` of the notes service unit, owner `ratatoskr-notes`), with `credentials/<id>/` (directory 0700, files 0600) only while a login runs | tmpfs (`/run`); never written to a disk |
+| Key of the Obsidian passwords that notes stores | `/etc/ratatoskr/notes-secrets.key`, owner `ratatoskr-notes`, mode 0400, 32 bytes; the playbook makes it once. With another key the stored passwords cannot be read, and each `sync` connection has to be made again | root filesystem |
 | Obsidian Headless client | `/opt/ratatoskr-ob` (owner root; no file writable by group or other), and `/usr/bin/ob`, a link to its `cli.js` | root filesystem |
 
 Two rules follow, and both are contracts rather than advice:
@@ -80,7 +82,7 @@ Two rules follow, and both are contracts rather than advice:
   writes there. If the group does not exist, extractor runs fail with `blob_unreadable`, which is host
   state no repository can repair. The group is a host prerequisite, not something a unit file creates.
   The notes blob root follows the same rule with the read group `ratatoskr-notes-blobs`:
-  `ratatoskr-notes` writes it with `UMask=0027` (planned, notes task 6.8), so a blob is mode 0640 with that group, and
+  `ratatoskr-notes` writes it and sets mode 0640 on each blob, whatever its `UMask=0007` leaves, and
   `ratatoskr-knowledge` and `ratatoskr-sites` (SITE-025, design D3) are the only members of the
   group. The deploy role creates the group, the memberships and the root
   (`deploy/ansible/group_vars/all/host.yml`), and the Molecule verify case `notes_blob_read_group`
@@ -179,7 +181,7 @@ service can write a delivered write into a tree and `ob` can change it (OBS-024,
 
 The playbook installs each unit that `ratatoskr_template_units` in `services.json` lists,
 byte-identical to its pin, and reloads systemd. It does not enable or start a template unit. At the
-current pin, notes ships the login, cleanup and the two sync units. One polkit rule,
+current pin, notes ships the login, cleanup and the two sync units beside the unit of its service. One polkit rule,
 `/etc/polkit-1/rules.d/60-ratatoskr-template-units.rules`, lets
 `ratatoskr-notes` start and stop an instance of these units whose instance name is a lowercase
 UUID, and allows nothing else: no other verb, unit, instance name or user, and no change to a unit
@@ -218,10 +220,14 @@ that permits it: that cluster has exactly one superuser and one login role and h
 tenant's databases, so a database owned by a Ratatoskr role is as isolated as a separate instance
 would be, and a second `shared_buffers`, WAL writer and checkpointer on four cores is avoided.
 
-Two properties of that cluster are now contracts:
+Three properties of that cluster are now contracts:
 
 - **Major version 17.** Development and CI must pin the same major, or the only verification the SQL
   gets is against a version the deployment does not run.
+- **The image has pgvector.** Knowledge needs the extension `vector`. Of the tags of
+  `imresamu/postgis`, only those with `bundle0` in the name have it. Nobody has looked yet which tag the
+  host runs. The playbook asks before its first change, and [the first deployment](FIRST_DEPLOYMENT.md#4-the-cluster)
+  says how to add the package.
 - **Collation is stated, never inherited.** The cluster's existing databases use the libc provider
   (`datlocprovider=c`, glibc 2.36). Ratatoskr's database is **not** created that way: it is created
   explicitly with `template template0 locale_provider icu icu_locale 'und-x-icu'`, which the same
@@ -381,6 +387,7 @@ bind to `0.0.0.0`.
 | 8080 | `ratatoskr-edge` public API; also the base URL Telegram's Platform client targets | `cloudflared` tunnel |
 | 8181 | `ratatoskr-ingest` webhook adapter | `cloudflared` tunnel |
 | 8183 | `ratatoskr-sites-gateway` public listener | `cloudflared` tunnel, loopback only |
+| 8184 | nginx: the web client, and Edge's `/v1/` in the same origin (ADR-0014) | `cloudflared` tunnel, loopback only |
 | 9473 | `ratatoskr-sites-gateway` operator listener | Host only |
 | 8182 | `ratatoskr-telegram-webhook` public listener | `cloudflared` tunnel |
 | 8091 | `ratatoskr-knowledge` domain API (`/v1/k`, `/v1/capabilities`, `/internal/search`, `/internal/user-content/*`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9081` | loopback; reached only through Edge and Platform's library client |
@@ -503,16 +510,14 @@ No client runs on this host. The mobile apps, the browser extension and the macO
 on the user's devices, and each one reaches Ratatoskr only through Edge's public API on 8080, through
 the `cloudflared` tunnel. None of them needs a port in the table above.
 
-The web client is the exception that is not decided yet. It builds to a static bundle, and **no
-repository serves that bundle**: Platform has no static route, and the port table allocates no port
-for it. Where the bundle is served is an open decision for the owner. Whatever is chosen gets a row
-in the port table, or a route on Edge, before it is deployed.
+The web client is the exception. It is a static bundle, and nginx on this host serves it on
+`127.0.0.1:8184` together with Edge's `/v1/`, behind a hostname of its own on the tunnel (ADR-0014,
+`docs/specs/web-client-hosting.md`). The Ansible role `web_client` installs it.
 
-Whatever serves the bundle must send `Content-Security-Policy: frame-ancestors 'none'` and
-`X-Frame-Options: DENY` with every page. The web client holds the consent page of a site sign-in
-(SITE-027), and a page that another site can frame lets that site make the owner click "Sign in"
-without seeing it. `integration/nginx/web-operational.conf` sends both headers in the
-`web-operational` profile; no Ansible role serves the bundle yet.
+Every page has the security headers that the pinned client ships, among them
+`Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. The web client holds
+the consent page of a site sign-in (SITE-027), and a page that another site can frame lets that site
+make the owner click "Sign in" without seeing it.
 
 ## Provisioning
 

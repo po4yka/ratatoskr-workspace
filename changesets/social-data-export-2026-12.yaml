@@ -1,0 +1,34 @@
+id: social-data-export-2026-12
+state: implementing
+goal: The owner uploads the Data Export of Instagram or Threads in the web client, and the saved posts of it are read and analysed like captured ones.
+repositories:
+  - path: repos/contracts
+    role: the receipt of a Data Export between Edge and a social service (module data_export_receipt)
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/41"]
+  - path: repos/social/instagram
+    role: takes the archive, reads the saved posts and their captions, and publishes them in portions
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/35"]
+  - path: repos/social/threads
+    role: the same for Threads, where a post is identified by its code alone
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/29"]
+  - path: repos/platform
+    role: the five steps of the upload under /v1/social-exports, the delivery to the service, and the end of its operation
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/52"]
+  - path: repos/clients/web
+    role: the page that uploads an export and shows the end of the import
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/38"]
+dependency_order:
+  - contracts
+  - instagram and threads, whose receipt answers 503 or is absent until its lane is on
+  - platform, which offers the upload only while the service reports the capability social_export.receipt
+  - web, which shows the page only with the capability of Edge
+compatibility:
+  strategy: The routes, the receipt and the capability are new. Without the capability no client offers the upload.
+  schema: Platform, Instagram and Threads change their schema in place, so their databases are made again.
+  format: Only the JSON export with the labels of an English account. The HTML format is refused with a code that says so.
+  pace: 20 posts an hour for Instagram and 10 for Threads, the newest first, so that an import does not use up the daily budget of the analysis.
+rollback: In the opposite order. Imported posts stay readable.
+evidence: {}
+open_risks:
+  - No test reads a real export, because it is personal content. The shapes come from public descriptions (docs/plans/social-export-shapes.md), and the owner has to try one of each.
+  - A post that is both captured and imported is analysed twice at Instagram, because a capture knows no numeric identifier. At Threads it is one post.

@@ -24,7 +24,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "14e6f36bee14526fa611695e4a5aaf11edc1976b",
+        "b4d3d3fc5e97235accd77f70a090d62a004be819",
     ),
     (
         "claude",
@@ -69,7 +69,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "notes",
         "repos/notes",
-        "e9a0eb69e2a7366d94b3e69da6d9a116787a795e",
+        "f1e301fc38a24408995012626697de328ed38d57",
     ),
     (
         "obsidian-plugin",
@@ -89,7 +89,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "sites",
         "repos/sites",
-        "081e48c0bbbb93afeeff1fd7304762c2d64d24b0",
+        "453be9889530bbf88ef245d5aafd1596c242eb57",
     ),
     (
         "telegram",
@@ -109,12 +109,12 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "web",
         "repos/clients/web",
-        "555b4f97ecc61c6ba32d66878ee039063d9439ef",
+        "7e12098361c33a0c0f638f7f48b73ffec5c2e7f4",
     ),
     (
         "x",
         "repos/social/x",
-        "072fb992aff1af22b704eed84a12730cb2597108",
+        "0072f544bae82e81410346b9d44aa1ea3f3a34fa",
     ),
 ];
 

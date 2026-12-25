@@ -10,7 +10,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/38", "https://github.com/po4yka/ratatoskr-knowledge/pull/39"]
   - path: repos/platform
     role: accepts Knowledge as the second reporter for a capture that X, Instagram or Threads does; then sends a link to a post to the service of its provider
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/37", "https://github.com/po4yka/ratatoskr-platform/pull/38"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/37", "https://github.com/po4yka/ratatoskr-platform/pull/38", "https://github.com/po4yka/ratatoskr-platform/pull/56"]
   - path: repos/social/x
     role: accepts sent_link and hands the operation over
     pull_requests: []

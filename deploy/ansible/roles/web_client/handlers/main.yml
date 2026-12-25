@@ -1,0 +1,10 @@
+- name: Reload nginx
+  ansible.builtin.systemd_service:
+    name: nginx.service
+    state: reloaded
+
+# The upstream cloudflared unit has no ExecReload. Apply a changed validated config in either case.
+- name: Reload cloudflared for the web client
+  ansible.builtin.command:
+    argv: [systemctl, reload-or-restart, cloudflared.service]
+  changed_when: true

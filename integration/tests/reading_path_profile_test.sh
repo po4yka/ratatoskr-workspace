@@ -8,6 +8,7 @@ workspace_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 profile="$workspace_root/integration/compose/reading-path.yaml"
 runner="$workspace_root/integration/run-reading-path.sh"
 proxy="$workspace_root/integration/nginx/reading-path.conf"
+site="$workspace_root/deploy/ansible/roles/web_client/files/ratatoskr-web.conf"
 fixtures="$workspace_root/integration/fixtures/reading-path"
 scenario="$fixtures/scenario.py"
 browser="$fixtures/browser.mjs"
@@ -33,7 +34,7 @@ assert_service_has() {
   service_block "$1" | rg --quiet --fixed-strings -- "$2" || fail "profile service $1 lacks $2"
 }
 
-for file in "$profile" "$runner" "$proxy" "$scenario" "$browser" "$fixtures/content.py" \
+for file in "$profile" "$runner" "$proxy" "$site" "$scenario" "$browser" "$fixtures/content.py" \
   "$fixtures/fakes.py" "$fixtures/web.Dockerfile"; do
   assert_file "$file"
 done
@@ -87,6 +88,14 @@ assert_service_has knowledge 'RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_P
 assert_service_has platform 'RATATOSKR__IDENTITY__WEB_ORIGIN'
 assert_service_has telegram-dispatcher 'RATATOSKR__PLATFORM__WEB_BASE_URL'
 
+# nginx_runs_the_site_file_of_the_host
+assert_service_has web '../../deploy/ansible/roles/web_client/files/ratatoskr-web.conf:/etc/nginx/conf.d/ratatoskr-web.conf:ro'
+[[ $(sed -n 's/^ *proxy_pass //p' "$proxy") == 'http://127.0.0.1:8184;' ]] \
+  || fail "the stand-in of cloudflared has a route of its own"
+assert_contains "$site" 'listen 127.0.0.1:8184;' "the site file listens at another address"
+assert_contains "$fixtures/web.Dockerfile" 'deploy/nginx/security-headers.conf' \
+  "the image does not take the security headers from the client"
+
 # the_broker_runs_the_deployed_authorization
 assert_contains "$runner" 'integration/lib/nats-conf.sh' "runner does not source the NATS library"
 assert_contains "$runner" 'deploy/nats/ratatoskr.conf' "runner does not render Platform's deployed file"
@@ -105,6 +114,8 @@ assert_contains "$runner" 'result.json' "runner records no result"
 
 # the_scenario_holds_every_leg_of_the_check
 for check in \
+  pages_carry_the_headers_of_the_client \
+  the_api_gets_no_header_of_a_page \
   windows_1251_page_loses_no_block \
   operation_ends_with_the_analysis \
   analysis_holds_the_scripted_summary \

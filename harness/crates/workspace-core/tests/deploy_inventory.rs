@@ -9,6 +9,7 @@
 //!   a service, a plain unit never as a template, and every listed template unit ships at its pin
 //!   and names a manager that `ratatoskr_users` of `host.yml` creates;
 //! - every enrolled unit joins `ratatoskr.target` (`PartOf=` and `WantedBy=`);
+//! - every user, group and path that an installed unit needs to start is one the playbook creates;
 //! - every pinned `deploy/postgres/role.sql` is provisioned, under the role name the file creates;
 //! - `deploy/ansible/` holds no copy of a child deploy file and no secret in plain text. The
 //!   playbook reads child files from the submodule at the pinned commit; a copy here would drift
@@ -39,6 +40,8 @@ struct Inventory {
     template_units: Vec<TemplateUnit>,
     #[serde(rename = "ratatoskr_database_roles")]
     database_roles: Vec<DatabaseRole>,
+    #[serde(rename = "ratatoskr_nats_identities")]
+    nats_identities: Vec<NatsIdentity>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -63,6 +66,13 @@ struct TemplateUnit {
 struct DatabaseRole {
     repository: String,
     role: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct NatsIdentity {
+    identity: String,
+    /// The group that reads the seed. `root` until a service with the identity is enrolled.
+    group: String,
 }
 
 fn inventory() -> Inventory {
@@ -204,14 +214,20 @@ fn tree_finding(relative: &str, text: &str) -> Option<String> {
     None
 }
 
-/// The `name:` of each entry of `ratatoskr_users` in `host.yml`. The list holds one flow mapping
-/// per line, `- {name: <user>, groups: [...]}`, and ends at the next top-level key.
-fn host_users(host: &str) -> Vec<String> {
+/// The trimmed lines of one top-level list of `host.yml`, which ends at the next top-level key.
+fn host_list<'a>(host: &'a str, key: &'a str) -> impl Iterator<Item = &'a str> {
     host.lines()
-        .skip_while(|line| line.trim_end() != "ratatoskr_users:")
+        .skip_while(move |line| line.trim_end().strip_suffix(':') != Some(key))
         .skip(1)
         .take_while(|line| line.is_empty() || line.starts_with([' ', '-', '#']))
-        .filter_map(|line| line.trim().strip_prefix("- {name:"))
+        .map(str::trim)
+}
+
+/// The `name:` of each entry of `ratatoskr_users` in `host.yml`. The list holds one flow mapping
+/// per line, `- {name: <user>, groups: [...]}`.
+fn host_users(host: &str) -> Vec<String> {
+    host_list(host, "ratatoskr_users")
+        .filter_map(|line| line.strip_prefix("- {name:"))
         .filter_map(|rest| rest.split([',', '}']).next())
         .map(|name| name.trim().to_owned())
         .collect()
@@ -227,6 +243,109 @@ fn unknown_managers(templates: &[(&str, &str)], users: &[String]) -> Vec<String>
             format!("{unit}: manager {manager} is not in ratatoskr_users of {HOST}")
         })
         .collect()
+}
+
+/// What a unit names that is not on the host at its first start. systemd ends such a unit before
+/// its program runs: `217/USER`, `216/GROUP`, or `226/NAMESPACE` for a path without the leading `-`.
+/// The manager of a template unit creates the paths of an instance (`%i`).
+fn start_gaps(unit: &str, accounts: &BTreeSet<String>, paths: &BTreeSet<String>) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for (key, value) in unit.lines().filter_map(|line| line.split_once('=')) {
+        let created = match key {
+            "User" | "Group" | "SupplementaryGroups" => accounts,
+            "ReadWritePaths" | "ReadOnlyPaths" => paths,
+            _ => continue,
+        };
+        for name in value
+            .split_whitespace()
+            .filter(|name| !name.starts_with('-') && !name.contains('%'))
+        {
+            if !created.contains(name) {
+                gaps.push(format!("{key}={name}"));
+            }
+        }
+    }
+    gaps
+}
+
+/// Each bus seed that a config example names and the accounts of the unit cannot read. The playbook
+/// gives a seed to root and to the group of its identity.
+fn unreadable_seeds(example: &str, unit: &str, identities: &[NatsIdentity]) -> Vec<String> {
+    let groups = unit
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .filter(|(key, _)| matches!(*key, "Group" | "SupplementaryGroups"))
+        .flat_map(|(_, value)| value.split_whitespace())
+        .collect::<BTreeSet<_>>();
+    example
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .filter(|(_, value)| {
+            Path::new(value)
+                .extension()
+                .is_some_and(|name| name == "nkey")
+        })
+        .filter(|(_, value)| {
+            !identities.iter().any(|entry| {
+                **value == format!("/etc/ratatoskr/{}.nkey", entry.identity)
+                    && groups.contains(entry.group.as_str())
+            })
+        })
+        .map(|(key, value)| format!("{key}={value}"))
+        .collect()
+}
+
+/// The accounts and the paths that the playbook creates before it starts a service: the lists of
+/// `host.yml`, the seed of each bus identity, and what a tmpfiles.d file of a pinned repository makes.
+fn created_on_the_host(
+    host: &str,
+    identities: &[NatsIdentity],
+    pinned: &BTreeMap<String, PathBuf>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let mut accounts = host_users(host).into_iter().collect::<BTreeSet<_>>();
+    accounts.extend(
+        host_list(host, "ratatoskr_groups")
+            .filter_map(|line| line.strip_prefix("- "))
+            .map(str::to_owned),
+    );
+    let mut paths = identities
+        .iter()
+        .map(|entry| format!("/etc/ratatoskr/{}.nkey", entry.identity))
+        .collect::<BTreeSet<_>>();
+    for key in ["ratatoskr_directories", "ratatoskr_generated_secrets"] {
+        paths.extend(
+            host_list(host, key)
+                .filter_map(|line| line.strip_prefix("- {path:"))
+                .filter_map(|rest| rest.split([',', '}']).next())
+                .map(|path| path.trim().to_owned()),
+        );
+    }
+    for line in host_list(host, "ratatoskr_host_files") {
+        let field = |name: &str| {
+            let (_, rest) = line.split_once(name)?;
+            rest.split([',', '}']).next().map(str::trim)
+        };
+        let (Some(id), Some(src)) = (field("repository:"), field("src:")) else {
+            continue;
+        };
+        if !src.starts_with("deploy/tmpfiles.d/") {
+            continue;
+        }
+        let file = pinned
+            .get(id)
+            .map(|root| root.join(src))
+            .expect("a pinned repository");
+        let rules = fs::read_to_string(&file).expect("a tmpfiles.d file of the pinned repository");
+        paths.extend(
+            rules
+                .lines()
+                .filter_map(|rule| rule.strip_prefix("d "))
+                .filter_map(|rest| rest.split_whitespace().next())
+                .map(str::to_owned),
+        );
+    }
+    (accounts, paths)
 }
 
 fn walk(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
@@ -329,6 +448,99 @@ fn every_enrolled_unit_joins_ratatoskr_target() {
         }
     }
     assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
+fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let inventory = inventory();
+    let host = fs::read_to_string(workspace_root().join(HOST)).expect("host.yml is readable");
+    let (accounts, paths) = created_on_the_host(&host, &inventory.nats_identities, &pinned);
+    let units = inventory
+        .services
+        .iter()
+        .map(|service| (&service.repository, &service.unit))
+        .chain(
+            inventory
+                .template_units
+                .iter()
+                .map(|template| (&template.repository, &template.unit)),
+        );
+    let mut gaps = Vec::new();
+    for (repository, unit) in units {
+        let path = pinned
+            .get(repository)
+            .map(|root| root.join("deploy/systemd").join(unit))
+            .expect("checked by every_enrolled_service_has_a_pinned_unit");
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        for gap in start_gaps(&text, &accounts, &paths) {
+            gaps.push(format!(
+                "{repository}: {unit} has {gap}, which {HOST} does not create"
+            ));
+        }
+    }
+    assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
+fn every_enrolled_service_reads_its_bus_seed() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let inventory = inventory();
+    let mut gaps = Vec::new();
+    for service in &inventory.services {
+        let root = pinned
+            .get(&service.repository)
+            .expect("checked by every_enrolled_service_has_a_pinned_unit");
+        let example = fs::read_to_string(root.join(&service.config_example)).unwrap_or_default();
+        let unit =
+            fs::read_to_string(root.join("deploy/systemd").join(&service.unit)).unwrap_or_default();
+        for seed in unreadable_seeds(&example, &unit, &inventory.nats_identities) {
+            gaps.push(format!(
+                "{}: {} is not in the group that {SERVICES} gives the seed of {seed}",
+                service.name, service.unit
+            ));
+        }
+    }
+    assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
+fn a_seed_is_reported_when_its_group_is_not_one_of_the_unit() {
+    let unit = "[Service]\nUser=ratatoskr-notes\nGroup=ratatoskr-notes\n\
+                SupplementaryGroups=ratatoskr ratatoskr-notes-trees\n";
+    let example = "# A=/etc/ratatoskr/other.nkey\nSEED=/etc/ratatoskr/notes.nkey\n";
+    let owned_by = |group: &str| {
+        vec![NatsIdentity {
+            identity: "notes".to_owned(),
+            group: group.to_owned(),
+        }]
+    };
+    let seed = ["SEED=/etc/ratatoskr/notes.nkey"];
+    assert_eq!(unreadable_seeds(example, unit, &owned_by("root")), seed);
+    assert_eq!(unreadable_seeds(example, unit, &[]), seed);
+    assert_eq!(
+        unreadable_seeds(example, unit, &owned_by("ratatoskr-notes")),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_unit_is_reported_for_each_account_and_path_that_the_host_lacks() {
+    let names = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+    let unit = "[Service]\nUser=ratatoskr-edge\nGroup=ratatoskr-edge\n\
+                SupplementaryGroups=ratatoskr ratatoskr-files\n\
+                ReadWritePaths=/data/edge -/data/optional /data/%i\nReadOnlyPaths=/etc/edge.nkey\n";
+    assert_eq!(
+        start_gaps(
+            unit,
+            &names(&["ratatoskr-edge", "ratatoskr"]),
+            &names(&["/data/edge"])
+        ),
+        [
+            "SupplementaryGroups=ratatoskr-files",
+            "ReadOnlyPaths=/etc/edge.nkey"
+        ]
+    );
 }
 
 #[test]

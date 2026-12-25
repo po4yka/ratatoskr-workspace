@@ -1,0 +1,31 @@
+id: github-undo-2026-12
+state: implementing
+goal: A user takes a star back at GitHub, and stops the tracking and the backup of a repository, from the web client.
+repositories:
+  - path: repos/contracts
+    role: the actions untrack and unstar, their outcomes, and the reason still_held
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/40"]
+  - path: repos/github
+    role: both actions, an action that outlives its caller, and a confirmed write that outranks an older scan
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/34", "https://github.com/po4yka/ratatoskr-github/pull/35", "https://github.com/po4yka/ratatoskr-github/pull/36", "https://github.com/po4yka/ratatoskr-github/pull/37"]
+  - path: repos/platform
+    role: describes both actions in the public API
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/54"]
+  - path: repos/clients/web
+    role: the buttons, their confirmation, and the result of each part
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/39"]
+  - path: repos/integrations/telegram
+    role: offers no undo, and keeps the buttons of a preview that names one
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/33"]
+dependency_order:
+  - contracts
+  - telegram, because an earlier bot shows no preview at all when one names an undo
+  - platform, which sends the kind of the session to the service
+  - github
+  - web
+compatibility:
+  strategy: The new members are optional, and a preview never names an undo. A client offers it from the reads of the catalog.
+rollback: In the opposite order. A star that was taken back stays so.
+evidence: {}
+open_risks:
+  - No test writes to the real GitHub.

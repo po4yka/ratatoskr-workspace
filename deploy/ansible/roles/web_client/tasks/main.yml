@@ -1,0 +1,99 @@
+# The static bundle of the web client, and nginx in front of it and of Edge
+# (docs/adr/0014-web-client-behind-nginx.md, docs/specs/web-client-hosting.md).
+
+# The package would start its default site on port 80 as soon as it is installed. Exit code 101 of
+# policy-rc.d refuses that start; the unit is started below, with the one site it should have.
+- name: nginx of Debian, not started yet
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+    policy_rc_d: 101
+
+- name: The root of the bundle, which only root writes
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: ["{{ ratatoskr_web_root }}", "{{ ratatoskr_web_root }}/releases"]
+
+- name: The marker directory of complete releases
+  ansible.builtin.file:
+    path: "{{ ratatoskr_state_dir }}/web"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: The release of the pinned commit
+  ansible.builtin.include_tasks: release.yml
+  vars:
+    ratatoskr_web_commit: "{{ ratatoskr_pins.web.commit }}"
+
+- name: The security headers that the web repository ships, unchanged
+  ansible.builtin.copy:
+    src: "{{ ratatoskr_workspace_root }}/{{ ratatoskr_pins.web.path }}/deploy/nginx/security-headers.conf"
+    dest: /etc/nginx/snippets/ratatoskr-web-security-headers.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: The site of the web client
+  ansible.builtin.copy:
+    src: ratatoskr-web.conf
+    dest: /etc/nginx/sites-available/ratatoskr-web
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: It is the site that nginx serves
+  ansible.builtin.file:
+    src: ../sites-available/ratatoskr-web
+    path: /etc/nginx/sites-enabled/ratatoskr-web
+    state: link
+  notify: Reload nginx
+
+- name: The default site of the package is off, so nothing listens on port 80
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+# On every run, so that a file which a failed run left behind cannot wait for the next boot.
+- name: nginx accepts its configuration
+  ansible.builtin.command:
+    argv: [nginx, -t, -q]
+  changed_when: false
+
+- name: nginx runs now and at boot
+  ansible.builtin.systemd_service:
+    name: nginx.service
+    state: started
+    enabled: true
+
+- name: A running nginx reads a changed site before it is checked
+  ansible.builtin.meta: flush_handlers
+
+- name: The page of the pinned release
+  ansible.builtin.slurp:
+    src: "{{ ratatoskr_web_root }}/releases/{{ ratatoskr_pins.web.commit }}/index.html"
+  register: ratatoskr_web_page
+
+- name: The listener serves it
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8184/
+    return_content: true
+  register: ratatoskr_web_answer
+  until: ratatoskr_web_answer.content | default('') == ratatoskr_web_page.content | b64decode
+  retries: 10
+  delay: 1
+
+# The public name comes last: it must not lead to a listener that is not there.
+- name: The route of the web client in the existing tunnel configuration
+  ansible.builtin.import_tasks: ingress.yml

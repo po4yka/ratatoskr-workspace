@@ -178,6 +178,25 @@
             && ln -s /etc/ratatoskr-molecule-canary.d /mnt/nvme/ratatoskr/notes/trees/0b9e2f4a-7c1d-4e3b-8a6f-5d2c1b0a9e8f/folder-link
         creates: /mnt/nvme/ratatoskr/notes/trees/0b9e2f4a-7c1d-4e3b-8a6f-5d2c1b0a9e8f
 
+    # A host that already serves the web client and had one deployment after another: the release of
+    # the last run is `current`, the one before it `previous`. The converge must keep the first for
+    # the pages that are still open and remove the second; verify.yml (web_client) checks both.
+    - name: Two older releases of the web client
+      ansible.builtin.shell:
+        cmd: >-
+          set -e; umask 022;
+          root=/usr/local/share/ratatoskr-web;
+          for release in 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222; do
+          install -d -m 0755 $root/releases/$release/assets;
+          printf 'page of %s' $release > $root/releases/$release/index.html;
+          printf 'part of %s' $release > $root/releases/$release/assets/part-$release.js;
+          install -d -m 0700 /var/lib/ratatoskr-deploy /var/lib/ratatoskr-deploy/web;
+          printf 'complete\n' > /var/lib/ratatoskr-deploy/web/$release;
+          done;
+          ln -s releases/1111111111111111111111111111111111111111 $root/previous;
+          ln -s releases/2222222222222222222222222222222222222222 $root/current
+        creates: /usr/local/share/ratatoskr-web
+
     # A tunnel process is not started: this stand-in has no Cloudflare account. Use the real
     # validator and a local unit without ExecReload to observe the playbook's reload without networking.
     - name: The pinned cloudflared validator for the disposable arm64 host

@@ -88,6 +88,106 @@
         that: sites_unknown.json.code == 'sites.gateway.unknown_host'
         quiet: true
 
+    # --- web_client -------------------------------------------------------------------------------
+    # nginx in front of the bundle and of Edge (docs/specs/web-client-hosting.md). The expected
+    # values are written here, not taken from the variables of the playbook.
+    - name: "web_client: the answers of the listener"
+      tags: web_client
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8184{{ item.path }}"
+        status_code: "{{ item.status }}"
+        return_content: true
+      register: web_answers
+      loop:
+        - {path: /library/a-page-of-the-client, status: 200}
+        - {path: /v1/capabilities, status: 401}
+        - {path: /assets/part-2222222222222222222222222222222222222222.js, status: 200}
+        - {path: /assets/part-1111111111111111111111111111111111111111.js, status: 404}
+        - {path: /.well-known/assetlinks.json, status: 404}
+        - {path: /health/ready, status: 200}
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: "web_client: what lies on the disk"
+      tags: web_client
+      ansible.builtin.shell:
+        cmd: >-
+          cd /usr/local/share/ratatoskr-web
+          && readlink current previous
+          && ls releases /var/lib/ratatoskr-deploy/web
+          && find . ! -user root -o -perm /022 ! -type l
+      register: web_disk
+      changed_when: false
+
+    - name: "web_client: the listeners of nginx and the page of the pinned release"
+      tags: web_client
+      ansible.builtin.shell:
+        cmd: |
+          ss -Hltnp | awk '/"nginx"/ {print $4}'
+          sha256sum < /usr/local/share/ratatoskr-web/releases/{{ pins.web.commit }}/index.html
+          curl -sS http://127.0.0.1:8184/library/a-page-of-the-client | sha256sum
+      register: web_listener
+      changed_when: false
+
+    - name: "web_client: a client route is the page of the pinned release, with the headers of the client"
+      tags: web_client
+      vars:
+        page: "{{ web_answers.results[0] }}"
+      ansible.builtin.assert:
+        that:
+          - web_listener.stdout_lines | length == 3
+          - web_listener.stdout_lines[0] == '127.0.0.1:8184'
+          - web_listener.stdout_lines[1] == web_listener.stdout_lines[2]
+          - "\"frame-ancestors 'none'\" in page.content_security_policy"
+          - page.x_frame_options == 'DENY'
+          - page.cache_control == 'no-cache, no-transform'
+        quiet: true
+
+    - name: "web_client: the API is the one of Edge, and no other path of Edge is there"
+      tags: web_client
+      vars:
+        api: "{{ web_answers.results[1] }}"
+      ansible.builtin.assert:
+        that:
+          - api.json.code is match('platform\.')
+          - api.content_security_policy is not defined
+          - web_answers.results[5].content == web_answers.results[0].content
+        quiet: true
+
+    - name: "web_client: the release before stays for open pages, and an older one goes"
+      tags: web_client
+      ansible.builtin.assert:
+        that:
+          - web_answers.results[2].content == 'part of 2222222222222222222222222222222222222222'
+          - >-
+            web_disk.stdout_lines == [
+              'releases/' ~ pins.web.commit, 'releases/2222222222222222222222222222222222222222',
+              '/var/lib/ratatoskr-deploy/web:']
+              + ([pins.web.commit, '2222222222222222222222222222222222222222'] | sort)
+              + ['', 'releases:'] + ([pins.web.commit, '2222222222222222222222222222222222222222'] | sort)
+        fail_msg: "{{ web_disk.stdout }}"
+        quiet: true
+
+    - name: "web_client: the tunnel rules"
+      tags: web_client
+      ansible.builtin.slurp:
+        src: /etc/cloudflared/config.yml
+      register: web_tunnel
+
+    - name: "web_client: one rule for the client before the catch-all, and the other rules stay"
+      tags: web_client
+      vars:
+        rules: "{{ (web_tunnel.content | b64decode | from_yaml).ingress }}"
+        by_hostname: "{{ rules | selectattr('hostname', 'defined') | items2dict(key_name='hostname', value_name='service') }}"
+        hostnames: "{{ rules | selectattr('hostname', 'defined') | map(attribute='hostname') }}"
+      ansible.builtin.assert:
+        that:
+          - hostnames | length == hostnames | unique | length
+          - by_hostname['read.example.test'] == 'http://127.0.0.1:8184'
+          - by_hostname['api.example.test'] == 'http://127.0.0.1:8080'
+          - rules[-1].service == 'http_status:404'
+        quiet: true
+
     # --- host_facts -------------------------------------------------------------------------------
     - name: "host_facts: every user exists with its own group and memberships"
       ansible.builtin.command: id -nG {{ item }}
@@ -960,6 +1060,26 @@
       loop_control:
         label: "{{ item.name }}"
 
+    # --- notes_secrets_key --------------------------------------------------------------------------
+    # The one generated secret that its reader wants as bytes and as its own. Notes reads it only when
+    # a sync connection is made, so its readiness does not show a wrong file.
+    - name: "notes_secrets_key: the key of the stored Obsidian passwords"
+      ansible.builtin.stat:
+        path: /etc/ratatoskr/notes-secrets.key
+        get_checksum: false
+      register: notes_key
+
+    - name: "notes_secrets_key: 32 bytes, which only ratatoskr-notes reads"
+      ansible.builtin.assert:
+        that:
+          - notes_key.stat.isreg | default(false)
+          - notes_key.stat.size == 32
+          - notes_key.stat.pw_name == 'ratatoskr-notes'
+          - notes_key.stat.mode == '0400'
+        fail_msg: >-
+          {{ notes_key.stat.size | default('missing') }} bytes, {{ notes_key.stat.pw_name | default('') }}
+          {{ notes_key.stat.mode | default('') }}
+
     # --- monitoring_lines ---------------------------------------------------------------------------
     - name: "monitoring_lines: the three lines"
       ansible.builtin.slurp:
@@ -1086,6 +1206,79 @@
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is search('The host is frozen')
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
+    # --- operator_values ----------------------------------------------------------------------------
+    - name: "operator_values: a vault file without the embeddings and with a price in dollars"
+      ansible.builtin.shell:
+        cmd: >-
+          {{ playbook }}
+          -e '{"ratatoskr_knowledge_embeddings": {},
+          "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
+          "output_micro_usd_per_mtoken": 220000}}'
+          > {{ scratch }}/values.log 2>&1
+      register: values
+      failed_when: values.rc == 0
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "operator_values: refused before any change, naming each value and no other"
+      ansible.builtin.assert:
+        that:
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/values.log') is search('no valid value for
+            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken, ratatoskr_knowledge_embeddings\.provider,
+            ratatoskr_knowledge_embeddings\.model, ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken\.')
+          - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
+
+    - name: "operator_values: the models and prices in the configuration of Knowledge"
+      ansible.builtin.command: grep -E '^RATATOSKR__PROVIDER__.*(PROVIDER|MODEL|MTOKEN)=' /etc/ratatoskr/knowledge.conf
+      register: models
+      changed_when: false
+
+    - name: "operator_values: they are the operator's, not the sample of the example"
+      ansible.builtin.assert:
+        that: >-
+          models.stdout_lines | sort == [
+          'RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN=33000',
+          'RATATOSKR__PROVIDER__EMBEDDINGS__MODEL=example/embeddings',
+          'RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER=openrouter',
+          'RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN=110000',
+          'RATATOSKR__PROVIDER__OPENROUTER__MODEL=example/analysis',
+          'RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN=220000']
+        fail_msg: "{{ models.stdout }}"
+
+    # --- cluster_before -----------------------------------------------------------------------------
+    - name: "cluster_before: a cluster whose image has no pgvector"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}", "{{ vector_control }}.away"]
+      vars: &vector_control
+        vector_control: /usr/share/postgresql/17/extension/vector.control
+      changed_when: true
+
+    # Another state directory has no record of the SQL file that made the database.
+    - name: "cluster_before: and a database that this playbook did not make"
+      ansible.builtin.shell:
+        cmd: "{{ playbook }} -e ratatoskr_state_dir=/var/lib/ratatoskr-other > {{ scratch }}/cluster.log 2>&1"
+      register: cluster
+      failed_when: false
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "cluster_before: pgvector is back"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}.away", "{{ vector_control }}"]
+      vars: *vector_control
+      changed_when: true
+
+    - name: "cluster_before: refused before any change, naming both"
+      ansible.builtin.assert:
+        that:
+          - cluster.rc != 0
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('has no extension vector')
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('an earlier installation')
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is not search('changed=[1-9]')
+
     # --- pins_match_lock ----------------------------------------------------------------------------
     - name: "pins_match_lock: a lock whose extractor commit is not the submodule's"
       ansible.builtin.shell:
@@ -1163,7 +1356,8 @@
           cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey \
               /etc/ratatoskr/secrets/telegram-webhook /etc/ratatoskr/secrets/channel-digests-service-secret \
               /etc/ratatoskr/secrets/telegram-platform-signing-key /etc/ratatoskr/secrets/telegram-bot-token \
-              /etc/ratatoskr/secrets/openrouter-api-key /etc/ratatoskr/secrets/github-readme-service-secret \
+              /etc/ratatoskr/secrets/openrouter-api-key /etc/ratatoskr/secrets/embeddings-api-key \
+              /etc/ratatoskr/secrets/github-readme-service-secret \
               /etc/ratatoskr/secrets/channel-digests-source-secret \
               /etc/ratatoskr/secrets/channel-digests-result-reader-secret \
             | sed '/^$/d'

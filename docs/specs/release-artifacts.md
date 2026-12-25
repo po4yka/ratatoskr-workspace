@@ -12,7 +12,11 @@ and a consumer can find it by commit and verify it before it installs it. The de
   an SPDX SBOM.
 - A binary that a unit starts and the build did not produce, or a built file that no unit starts, fails the workflow
   before it publishes.
-- A repository that ships only template units, such as `ratatoskr-notes`, publishes no artifact.
+- A template unit needs no artifact, because it starts only host programs. A repository that ships no other unit
+  publishes none.
+- `ratatoskr-web` ships no unit and no binary. It publishes `ghcr.io/po4yka/ratatoskr-web:sha-<full commit SHA>`
+  of the type `application/vnd.ratatoskr.web-bundle.v1` with `web-bundle.tar.gz`, a `SHA256SUMS` file for it and
+  an SPDX SBOM. The target ABI and the one workflow below are about binaries, so they do not apply to it.
 
 ## Target ABI
 
@@ -30,6 +34,8 @@ and a consumer can find it by commit and verify it before it installs it. The de
 - A consumer runs `gh attestation verify` with `--repo po4yka/<repository>`, `--source-digest <commit>` and
   `--signer-workflow po4yka/ratatoskr-workspace/.github/workflows/reusable-release-artifact.yml`, and then checks every
   binary against `SHA256SUMS`. An artifact that was changed after publication fails one of the two checks.
+- The signer of the web bundle is `po4yka/ratatoskr-web/.github/workflows/ci.yml`. `ratatoskr_signer_workflows` in
+  `deploy/ansible/group_vars/all/host.yml` names each repository with a signer of its own.
 
 ## One workflow
 

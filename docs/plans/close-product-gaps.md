@@ -24,12 +24,31 @@ After that path works, it runs on the host, and the integrations and the clients
   embeddings come from OpenRouter, OpenAI or Gemini directly.
 - **Integrations:** a fine-grained PAT for GitHub, without OAuth. Vault keeps local snapshots and an S3 copy. X syncs bookmarks,
   and Instagram and Threads stay at capture by link. The AI archive parsers follow the
-  [public descriptions](ai-archive-export-shapes.md) of the exports.
+  [public descriptions](ai-archive-export-shapes.md) of the exports. The decisions of 2026-12-25 below change this for the
+  social services.
 - **Behaviour:** Extractor, Knowledge and the archive importers obey a cancel. Slugs are transliterated. The bot reports a
   failed background job, a failed backup, a reached LLM budget and a published site.
 - **Clients:** every web view gets live data. The extension, Android (a signed APK) and iOS (TestFlight) are released. The
   Export Agent gets its fixes and no release. The site SDK goes to GitHub Packages.
 - **The host stays frozen** until wave 2 is proven.
+
+## Decisions of the owner, 2026-12-25
+
+- **Posts of Instagram and Threads:** the browser extension takes the text of a post when the owner clicks it. A link that
+  comes from the bot or a phone is saved without a request to Meta and without an analysis. The Data Export of both can be
+  uploaded, in the [shapes](social-export-shapes.md) that public sources describe.
+- **Own posts:** Threads reads them through its API, connected by an operator command. Instagram does not, because the account
+  is a personal one and Meta offers no API for that. Its sync code goes.
+- **Posts of X:** the extension takes the text on a click, without a paid request. A link from the bot or a phone is read
+  through the paid API within the daily limit.
+- **GitHub:** the owner can remove a star and stop to watch a repository. A star needs its own confirmation.
+- **AI archives:** the text of attachments goes to the analysis with the messages. The reasoning of the model and the output of
+  tools stay in the archive.
+- **Spending:** the analysis of archives has its own limit on top of the shared one, by default 2 USD a day and 20 USD a month.
+- **Mobile:** the builds take their JDK from Azul Zulu, because Adoptium is offline during the investigation of its
+  compromise. The privacy statement of the iOS app stays at "no data collected": the app sends only to the paired server.
+- **Site SDK:** version 0.1.0 is published now.
+- **Wave 3:** its code is written now. The host stays untouched until the owner approves the exact commands.
 
 ## Consequences that this plan proposes
 

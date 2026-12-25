@@ -25,6 +25,9 @@ service first starts. The decision is ADR-0009, and the behaviour is in
   po4yka/ratatoskr-workspace/.github/workflows/reusable-release-artifact.yml`. It also checks every
   binary against `SHA256SUMS` on every run. Nothing is compiled on the host. The host needs no
   network access to ghcr.io.
+- **The web client.** Its bundle comes the same way. The client repository signs it with its own
+  workflow, `po4yka/ratatoskr-web/.github/workflows/ci.yml`. nginx serves it
+  (`docs/specs/web-client-hosting.md`).
 - **Configuration.** Each config example is rendered on the host. The values are the settings in
   `group_vars/all/services.json` and the database password, which is read from the host file it was
   generated into. The render refuses a file that still holds `CHANGE-ME` or `REPLACE_ME`.
@@ -37,9 +40,10 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | nkey seeds (all fifteen identities) | `nk -gen user -pubout` on the host, `/etc/ratatoskr/<identity>.nkey` | no; only the public keys go into `ratatoskr.conf` |
 | Telegram signing key | `ratatoskr-telegram-webhook assertion-key generate` on the host | no; only its public key goes into `edge.conf` |
 | Telegram webhook secret, channel-digests service secret | generated on the host | no |
+| Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; keep a copy, because without this key the owner has to connect each vault again |
 | Knowledge's secrets shared with GitHub (README endpoint) and channel-digests (manifest source, recap result reader) | generated on the host, readable by `ratatoskr-knowledge` | no |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
-| OpenRouter API key of Knowledge | the operator's vault file | copied once, with `no_log` |
+| OpenRouter API key and embeddings API key of Knowledge | the operator's vault file | copied once, with `no_log` |
 
 The vault file is outside the repository, at `~/.config/ratatoskr/secrets.vault.yml` by default
 (`ratatoskr_secrets_file`):
@@ -49,7 +53,39 @@ The vault file is outside the repository, at `~/.config/ratatoskr/secrets.vault.
 ratatoskr_operator_secrets:
   telegram_bot_token: "<token from @BotFather>"
   openrouter_api_key: "<OpenRouter API key for Knowledge>"
+  embeddings_api_key: "<API key of the embeddings provider; with openrouter it can be the same key>"
 ratatoskr_telegram_owner_user_id: "<numeric Telegram user id>"
+ratatoskr_web_hostname: "<hostname of the web client, for example read.example.org>"
+ratatoskr_knowledge_analysis:
+  model: "<model id at OpenRouter>"
+  input_micro_usd_per_mtoken: <whole number>
+  output_micro_usd_per_mtoken: <whole number>
+ratatoskr_knowledge_embeddings:
+  provider: "<openai, openrouter or gemini>"
+  model: "<model id that supports 1536 dimensions>"
+  input_micro_usd_per_mtoken: <whole number>
+```
+
+A price is in micro-US dollars for one million tokens: 0.10 USD is `100000`. Knowledge turns it into
+the cost of each call, so its daily and monthly cost ceilings are only as true as these prices.
+OpenRouter spreads the calls of one model over providers with different prices, so give the highest
+price of the list:
+
+```bash
+curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
+  | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
+```
+
+After a change of the embeddings provider or model, run
+`ratatoskr-knowledge-service reindex-embeddings` once on the host.
+
+Choose `ratatoskr_web_hostname` once: a passkey belongs to it, so another hostname later makes every
+registered passkey useless. The playbook adds the rule of the hostname to
+`/etc/cloudflared/config.yml`, which must exist and end with `service: http_status:404`. The DNS
+record is one command of the operator:
+
+```bash
+cloudflared tunnel route dns <tunnel> <hostname>
 ```
 
 ## Running it
@@ -62,8 +98,12 @@ cd deploy/ansible
 RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass
 ```
 
-PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook checks
-that it is running, and it does not create it. The monitoring role edits three things in the stack
+[The first deployment](../../docs/FIRST_DEPLOYMENT.md) has the steps around the playbook: the look at
+the host, the backup, the bot, the smoke test and the way back.
+
+PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook does not
+create it. Before the first change it checks that the container runs PostgreSQL 17 with pgvector, and
+that it holds no database `ratatoskr` of an earlier installation. The monitoring role edits three things in the stack
 at `ratatoskr_monitoring_dir`: Platform's scrape job, Platform's bus alert rule file, and
 `extra_hosts` on the `victoriametrics` service. It skips them when that stack is absent.
 
@@ -110,12 +150,15 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the host facts;
 - units byte-identical to their pinned sources;
 - the broker with one public key per identity and correct seed modes;
-- every service ready;
+- every service ready, and the key of notes as that service reads it;
 - the monitoring lines;
 - the provisioning order;
 - a role file that fails;
+- the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed
+  release, and its rule in the tunnel;
 - no restart on a rerun;
 - the freeze guard;
+- a cluster without pgvector, and a database that the playbook did not make;
 - a pin that disagrees with the lock;
 - a tampered artifact cache;
 - no secret in a verbose run's output;
@@ -132,5 +175,5 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
   not `/health/ready`, so its entry sets `ready_path`, and the secrets it shares with GitHub and
   channel-digests are readable by its group only until those peers are enrolled.
 - It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
-- It does not serve the web client. Where that bundle is served is still an open decision in
-  `DEPLOYMENT_TARGET.md`.
+- It does not create the tunnel, its credentials or a DNS record.
+- It does not register the webhook of the Telegram bot and adds no tunnel rule for it.

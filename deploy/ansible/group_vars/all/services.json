@@ -14,7 +14,9 @@
       "settings": {
         "RATATOSKR__IDENTITY__ASSERTION_KEY": "{file:/etc/ratatoskr/secrets/telegram-platform-signing-key.pub}",
         "RATATOSKR__CHANNEL_DIGESTS__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
-        "RATATOSKR__SITES__GATEWAY_PEER": "127.0.0.83"
+        "RATATOSKR__SITES__GATEWAY_PEER": "127.0.0.83",
+        "RATATOSKR__IDENTITY__WEB_ORIGIN": "https://{{ ratatoskr_web_hostname }}",
+        "RATATOSKR__IDENTITY__PASSKEY_RP_ID": "{{ ratatoskr_web_hostname }}"
       }
     },
     {
@@ -82,7 +84,9 @@
       "database_role": "ratatoskr_telegram",
       "role_file": true,
       "operator_port": 9468,
-      "settings": {}
+      "settings": {
+        "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
+      }
     },
     {
       "name": "knowledge",
@@ -99,10 +103,30 @@
       "settings": {
         "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_knowledge:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_knowledge.password}@127.0.0.1:5432/ratatoskr",
         "RATATOSKR__PROVIDER__OPENROUTER__API_KEY": "{file:/etc/ratatoskr/secrets/openrouter-api-key}",
+        "RATATOSKR__PROVIDER__OPENROUTER__MODEL": "{{ ratatoskr_knowledge_analysis.model }}",
+        "RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_analysis.input_micro_usd_per_mtoken }}",
+        "RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER": "{{ ratatoskr_knowledge_embeddings.provider }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__API_KEY": "{file:/etc/ratatoskr/secrets/embeddings-api-key}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__MODEL": "{{ ratatoskr_knowledge_embeddings.model }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken }}",
         "RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/github-readme-service-secret}",
         "RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-source-secret}",
         "RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-result-reader-secret}"
       }
+    },
+    {
+      "name": "notes",
+      "repository": "notes",
+      "unit": "ratatoskr-notes.service",
+      "binary": "ratatoskr-notes",
+      "user": "ratatoskr-notes",
+      "config_example": "deploy/systemd/notes.conf.example",
+      "config": "/etc/ratatoskr/notes.conf",
+      "database_role": "ratatoskr_notes",
+      "role_file": true,
+      "operator_port": 9471,
+      "settings": {}
     },
     {
       "name": "sites",
@@ -172,7 +196,7 @@
     {"identity": "github", "group": "root"},
     {"identity": "vault", "group": "root"},
     {"identity": "channel-digests", "group": "root"},
-    {"identity": "notes", "group": "root"},
+    {"identity": "notes", "group": "ratatoskr-notes"},
     {"identity": "sites", "group": "ratatoskr-sites"}
   ]
 }
