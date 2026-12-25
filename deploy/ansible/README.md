@@ -102,6 +102,11 @@ ratatoskr_vault_replica: {endpoint: "https://<endpoint>", bucket: "<bucket>", re
 ratatoskr_threads_app: {app_id: "<number>", redirect_uri: "<https address of the app at Meta>"}
 ```
 
+The bucket is private, and its keys can read, write and delete only there. Vault has 3 hours for the
+upload and the read-back of one snapshot, which is 10 GiB at about 2 MB/s; a slower line needs a
+higher `RATATOSKR__REPLICAS__TARGETS__OFFSITE__REQUEST_TIMEOUT_SECONDS`. A crash can leave the parts
+of an unfinished upload, so give the bucket a rule that removes them after one day.
+
 After a change of the embeddings provider or model, run
 `ratatoskr-knowledge-service reindex-embeddings` once on the host.
 
