@@ -61,6 +61,9 @@ cleanup of what is abandoned. The delivery to the importer is in
   other archive routes keep the 2 MiB default of the framework.
 - A chunk whose body length differs from the declared length is refused with `400`. The same index with the same
   bytes is an idempotent replay. The same index with other bytes answers `409`, and the first chunk stays.
+- Every request counts toward the request limit of the user, `public.actor_requests_per_minute` (default 120), which all
+  sessions of the user share. A chunk above it answers `429` with `Retry-After` and stores nothing, and the client sends
+  the same chunk again after that time.
 - Status names exactly the received indexes and counts the missing ones, so a client that lost an acknowledgement sends
   only the missing chunks.
 - Finalize needs every chunk; a missing one answers `400`. Edge assembles the bytes and compares the size and the SHA-256
