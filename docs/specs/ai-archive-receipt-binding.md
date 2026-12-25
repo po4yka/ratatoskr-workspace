@@ -15,12 +15,14 @@ After a client finalizes an upload, Edge sends `POST http://127.0.0.1:{8096|8097
 | Header | Value |
 |---|---|
 | `x-ratatoskr-user-id` | UUID |
-| `x-ratatoskr-device-id` | UUID |
+| `x-ratatoskr-device-id` | UUID, only when a paired device uploaded the archive |
 | `x-correlation-id` | 1 to 200 characters |
 | `x-ratatoskr-operation-id` | UUID |
 | `x-ratatoskr-archive-sha256` | 64 lowercase hexadecimal characters |
 | `x-ratatoskr-archive-byte-size` | a decimal integer above zero |
 
+- A receiver accepts a request without the device claim, which is one from a browser session. The claim never decides
+  ownership: the owner of the archive is the user claim.
 - The request carries no `Authorization` header and no `Cookie`.
 - The body is the raw archive, streamed from the verified staging file in 64 KiB frames. Edge never buffers it whole.
 - The path, the media type and the six header names are constants of
@@ -36,7 +38,7 @@ After a client finalizes an upload, Edge sends `POST http://127.0.0.1:{8096|8097
 | Status | Code | Cause |
 |---|---|---|
 | 400 | `<provider>.request.invalid` | The media type is missing or is not `application/zip`, compared as the header value (`application/octet-stream` is refused), or a declared identity disagrees with the bytes. |
-| 401 | `<provider>.auth.unauthenticated` | Claims are missing or malformed, or an `Authorization` header is present. |
+| 401 | `<provider>.auth.unauthenticated` | A claim other than the device claim is missing, a claim is malformed, or an `Authorization` header is present. |
 | 403 | `<provider>.account.unmapped` | `RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS` does not map the Platform user. The message is `This user is not set up for archive import.` |
 | 405 | `<provider>.request.method_not_allowed` | Another method, such as `GET`. The answer carries `Allow: POST`. |
 | 413 | `<provider>.request.too_large` | The archive is above the receiver's limit. |

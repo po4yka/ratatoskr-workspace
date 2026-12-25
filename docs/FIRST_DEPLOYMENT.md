@@ -222,10 +222,9 @@ evening UTC:
 sudo systemctl enable --now ratatoskr-x-bookmarks.timer
 ```
 
-**Exports of Instagram and Threads** need no connection. Upload each one in the web client.
-
-**Exports of ChatGPT and Claude** need no connection either, but Edge takes them only from the macOS
-app `ratatoskr-export-agent`. No built version of it is published, so it has to be built from its repository.
+**Exports of Instagram, Threads, ChatGPT and Claude** need no connection. Upload each one in the web client. An export of
+ChatGPT or Claude can have up to 10 GiB, and needs twice its size and 1 GiB free on the volume of the staging. Its
+analysis has a daily limit of its own, so a large archive takes days or longer.
 
 ## 9. Smoke test
 

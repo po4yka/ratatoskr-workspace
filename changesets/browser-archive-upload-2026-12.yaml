@@ -4,10 +4,12 @@ goal: The user uploads an export of ChatGPT or Claude in the web client, without
 repositories:
   - path: repos/contracts
     role: the device claim of the archive receipt is optional
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-contracts/pull/42
   - path: repos/ai-archive/chatgpt
     role: accepts a receipt without a device claim
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-chatgpt/pull/35
   - path: repos/ai-archive/claude
     role: accepts a receipt without a device claim
     pull_requests: []

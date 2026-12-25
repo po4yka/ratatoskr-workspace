@@ -74,12 +74,32 @@ Platform exposes these routes to a signed-in user:
 - An upstream `404` stays `404`. A transport failure or a timeout is an upstream-unavailable or an upstream-timeout error, and any
   other non-success or an unparsable body is an upstream-invalid-response error. Answers have `cache-control: no-store`.
 - Without a configured channel-digests API the reads answer upstream-unavailable, and the writes still work.
+- `channel_digests.manage` in `GET /v1/capabilities` says that a client can offer the digests: the database is reachable, the
+  bus and the listener of the digest service are configured, and its API answered the last background probe (`GET /ready`)
+  with `200`. It says nothing about the Telegram session of the worker.
 
 channel-digests serves the reads itself, with the bearer and `x-ratatoskr-owner-id`: `GET /v1/subscriptions` and `GET /v1/results` with
 `page_size` 1 to 100 (default 50), and `GET /v1/results/{result_id}`. The bodies are `ChannelDigestSubscriptionPage`,
 `ChannelDigestResultPage` and `ChannelDigestResultView`. The result list is newest first and holds summaries without recap
-content. A valid `page_size` above `RATATOSKR__LIMITS__PAGE_SIZE` is reduced to that limit and not refused, because
+content. Both lists take `cursor`, the opaque `next_cursor` of the page before; the last page has none. A valid `page_size` above `RATATOSKR__LIMITS__PAGE_SIZE` is reduced to that limit and not refused, because
 Platform sends up to 100.
+
+- A summary and a result have the `window`, the `output_language`, the `trigger` (`on_demand` or `scheduled`) and `created_at`
+  of the run, also when it failed. Runs that never reached Knowledge are not in the list.
+- A result has the recap of Knowledge and `sources`: the channel, the publication time and the public link of each cited
+  post, and never its text. A cited revision that the service no longer has is a citation without a source.
+- `citation_count` is the number of posts that went into the recap, the same as `coverage.included_count`.
+- A subscription has `read_state`, what Telegram last answered about the channel, and `read_state_at`, the time of that answer:
+
+| `read_state` | Meaning |
+|---|---|
+| `not_read_yet` | No run of the owner has asked Telegram yet. It is the only state without `read_state_at` |
+| `available` | Telegram resolved the name to a public channel. Its posts can still have failed to load |
+| `not_found` | Telegram knows no public channel with this username |
+| `unavailable` | Every request failed or was delayed, and Telegram has never answered for this subscription |
+
+- The state belongs to the subscription, so an owner does not see the reads of another owner. A failure keeps an earlier
+  answer. Setting a subscription does not ask Telegram.
 
 Tests: `ratatoskr-platform/crates/public-api/tests/channel_digests.rs`,
 `ratatoskr-platform/crates/public-api/tests/channel_digests_reads.rs`,
@@ -149,7 +169,8 @@ semantic key is `operation:<operation_id>:<status>`.
 | Requested run accepted | `queued` | stage `awaiting_acquisition` | |
 | Acquisition starts, `accepted` to `acquiring`, same transaction | `running` | stage `acquiring` | |
 | Complete acquisition, no posts | `succeeded` | no results | |
-| Incomplete acquisition, no posts; or acquisition failed | `failed` | `channel_digest.provider_unavailable` | yes |
+| No posts, and every channel without an answer does not exist at Telegram | `failed` | `channel_digest.channels_not_found` | no |
+| Incomplete acquisition for another reason, no posts; or acquisition failed | `failed` | `channel_digest.provider_unavailable` | yes |
 | Manifest cannot be built | `failed` | `channel_digest.manifest_invalid` | no |
 | Recap completed | `succeeded` | result `channel-digest-result:<result_id>` of kind `channel_digest.result` | |
 | Recap completed, sources omitted | `partially_succeeded` | the same result, warning `channel_digest.context_omitted` | |
@@ -159,7 +180,8 @@ semantic key is `operation:<operation_id>:<status>`.
 | Schedule occurrence fanned out | `succeeded` | stage `fanned_out`, on the occurrence operation | |
 
 - A run without posts never completes as an empty success when its acquisition was incomplete. Its safe class is
-  `provider_unavailable`.
+  `channels_not_found` when the only channels without an answer are names that Telegram does not know, and
+  `provider_unavailable` otherwise.
 - An incomplete run with posts goes on, and its result outcome is `partial`. Both warnings can apply together. The text of
   `channel_digest.acquisition_incomplete` is "The digest does not cover every post of the window: some channels could not be read
   completely, or the window held more posts than one digest takes."

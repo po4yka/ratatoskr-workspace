@@ -1,14 +1,19 @@
 # AI-archive upload path
 
-How the Export Agent uploads an archive to Platform's Edge: one operation, one resumable transfer, bounded retries, and the
+How the Export Agent or a browser session uploads an export of ChatGPT or Claude to Platform's Edge: one operation, one resumable transfer, bounded retries, and the
 cleanup of what is abandoned. The delivery to the importer is in
 [ai-archive-receipt-binding.md](ai-archive-receipt-binding.md).
 
 ## Authority
 
-- Every prepare, open, status, chunk and finalize request needs an active `export_agent` device session of the user and
-  the device that own the operation. Another user, another device, another provider or an unknown operation gets the
-  same `404`. A revoked device gets `401` from the common authentication. No stored chunk changes.
+- Every prepare, open, status, chunk and finalize request needs an active `export_agent` device session or a browser session
+  of the user. Every other kind of session gets `404`.
+- An archive from an agent belongs to its device. One from a browser belongs to the user, so another browser session of the
+  same user can go on with it. Neither of the two sees the transfers of the other.
+- Another user, another device, another provider or an unknown operation gets the same `404`. A revoked device gets `401`
+  from the common authentication. No stored chunk changes.
+- The web client offers the upload only with the capability `ai_archives.chatgpt` or `ai_archives.claude`, which is present
+  while the whole path to that importer is ready and the caller may upload.
 - A client cannot choose the upstream listener, inject correlation headers or read the transfer of another user.
 
 ## Prepare
