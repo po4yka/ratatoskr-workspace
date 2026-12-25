@@ -1,5 +1,5 @@
 id: contracts-wave4-2026-12
-state: implementing
+state: complete
 goal: Every service of the snapshot pins one revision of ratatoskr-contracts, 07e556c54b702f70137860d53cacd18e63926edc.
 repositories:
   - path: repos/contracts
@@ -52,5 +52,12 @@ dependency_order:
 compatibility:
   strategy: Additive inside the first version. A service on an earlier revision reads every message that names no new value.
 rollback: The earlier pin of the service.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  one_revision: >-
+    The test contracts_pin of the harness passed in the CI of #45. It compares the locked revision of the Rust repositories.
+  integration: >-
+    F1, F2, F5 and F6 of integration/native/run.sh passed on 2026-12-25 on these pins.
 open_risks: []

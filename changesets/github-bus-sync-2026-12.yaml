@@ -1,5 +1,5 @@
 id: github-bus-sync-2026-12
-state: implementing
+state: complete
 goal: A schedule of Platform starts a GitHub synchronisation through the bus and shows its result as an operation. GitHub is connected with a fine-grained personal access token only.
 repositories:
   - path: repos/contracts
@@ -20,6 +20,9 @@ compatibility:
   configuration: RATATOSKR__GITHUB_OAUTH__* must leave the environment of github before the deployment, because the service refuses unknown settings.
 rollback: GitHub first, then platform. An account that was connected with a token stays connected.
 evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
   integration: >-
     F7 of integration/native/run.sh passed on 2026-12-25 with 89 assertions against platform 9d14f9f, knowledge 9f958ac and
     github 17b81e4, whose code is the code of 9bb419a. GitHub itself was a fake.

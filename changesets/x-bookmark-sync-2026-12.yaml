@@ -1,5 +1,5 @@
 id: x-bookmark-sync-2026-12
-state: implementing
+state: complete
 goal: X reads the owner's new bookmarks once a day through the paid API, within the owner's limits, and tells the owner what blocks it.
 repositories:
   - path: repos/social/x
@@ -7,7 +7,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/27", "https://github.com/po4yka/ratatoskr-x/pull/29", "https://github.com/po4yka/ratatoskr-x/pull/33"]
   - path: .
     role: installs the program, its unit and its timer, and starts none of them
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-workspace/pull/45"]
 dependency_order:
   - platform, whose broker gives X the right to raise a notification (source-libraries-2026-12)
   - x
@@ -17,7 +17,14 @@ compatibility:
   cost: One run without news costs at most 0.22 US dollars with the prices that X documented on 2026-12-24. The daily limits cover the bookmarks and the captured links together.
   start: The owner enables the timer after the connection, because each run costs money.
 rollback: Disable the timer. The stored bookmarks stay readable.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  molecule: >-
+    The playbook installed the program, the unit and the timer in the job molecule of #45, and started none of them.
+  not_covered: >-
+    No profile runs the sync. The tests of x cover it with a fake of the API.
 open_risks:
   - Nobody has connected a real account or read a real page of bookmarks yet, so the prices, the scopes and the page size are only documented values.
   - X lists the 800 newest bookmarks at most. An older one is never read.

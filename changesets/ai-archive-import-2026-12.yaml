@@ -1,5 +1,5 @@
 id: ai-archive-import-2026-12
-state: implementing
+state: complete
 goal: A real export of Claude or ChatGPT up to 10 GiB reaches its importer, is read as a stream, and the user can stop the import.
 repositories:
   - path: repos/platform
@@ -28,7 +28,13 @@ compatibility:
   shape: docs/plans/ai-archive-export-shapes.md describes the exports from public sources. No real export was read yet.
   host: An archive needs twice its size and 1 GiB free on the volume of the staging, because the importer stores its own copy there.
 rollback: Each repository on its own. A Platform with the old limit refuses a large archive when the session opens.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F1 (142 assertions) and F6 (112) of integration/native/run.sh passed on 2026-12-25 on the code of the pinned commits. F1
+    cancels an import that runs. The exports are synthetic.
 open_risks:
   - The parsers are proven with synthetic exports only. The first import of a real export by the owner is the proof.
   - An archive of 10 GiB was never sent through the whole chain.

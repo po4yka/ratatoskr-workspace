@@ -1,5 +1,5 @@
 id: social-capture-end-2026-12
-state: implementing
+state: complete
 goal: A captured post of X, Instagram or Threads keeps its operation until its analysis ends, as a captured link does, and a link to a post that the user sends becomes such a capture.
 repositories:
   - path: repos/contracts
@@ -36,5 +36,12 @@ database:
   strategy: The current schema.sql of x, instagram, threads and channel-digests changes in place. Development databases are created again.
   migration_artifacts: none
 rollback: In the opposite order. Platform first stops the routing of sent links, then the three services stop the hand-over, then Platform, then Knowledge.
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F5 (176 assertions) of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with fakes for the model and for
+    X.
 open_risks:
   - Meta permits its embed feature only to show a post, so a link to Instagram or Threads has no text for an analysis. The browser extension sends it, see social-post-text-2026-12.

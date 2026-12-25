@@ -1,5 +1,5 @@
 id: integration-artifacts-2026-12
-state: implementing
+state: complete
 goal: Every integration service publishes an attested linux/arm64 binary for each commit on main, so that the playbook can install it.
 repositories:
   - path: repos/ai-archive/claude
@@ -31,7 +31,15 @@ dependency_order:
 compatibility:
   strategy: New packages under ghcr.io/po4yka. No product behaviour changes, except that Vault loses the key RATATOSKR__GIT__CREDENTIAL_HELPER, which stops it with exit 78 when it is still set.
 rollback: The playbook of the earlier snapshot. A published artifact stays.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  attestation: >-
+    On 2026-12-25 gh attestation verify passed for the artifact of every pinned service, with the signer workflow of this
+    repository.
+  molecule: >-
+    The playbook installed the artifacts in the job molecule of #45. The host was not touched.
 open_risks:
   - The packages can be read by everybody, like the repositories.
   - The SBOM of the shared workflow names the binary and none of its crates, because nothing in a Rust binary lists them. A check of an artifact against advisories has to read Cargo.lock of the commit.

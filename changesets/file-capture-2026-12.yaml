@@ -1,5 +1,5 @@
 id: file-capture-2026-12
-state: implementing
+state: complete
 goal: A user can send a PDF from the phone or the web, and it becomes a document with an analysis as a link does.
 repositories:
   - path: repos/extractor
@@ -23,7 +23,13 @@ compatibility:
   media_types: Only application/pdf, because Extractor reads nothing else from a file.
   storage: Extractor copies the verified bytes into its own store. Platform deletes its copy 600 s after the last operation that names the digest ended. An upload that is never finished goes after 24 hours.
 rollback: In the opposite order. The clients lose the upload, and a link still works.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  not_covered: >-
+    F2 captures a PDF of the Telegram bot. No profile sends a file through the upload of Edge. The tests of platform, extractor
+    and the clients cover it.
 open_risks:
   - The host needs the group ratatoskr-platform-blobs and the root before the units of the Extractor and of Edge from this change start. Without the group both units fail with 216/GROUP.
   - No real Extractor read a file that a real Platform wrote yet.

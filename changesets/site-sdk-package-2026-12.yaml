@@ -1,5 +1,5 @@
 id: site-sdk-package-2026-12
-state: implementing
+state: complete
 goal: The site SDK is a package that a separate site repository can install, and the bundles that its CLI builds pass the proof check of the server.
 repositories:
   - path: repos/clients/site-sdk
@@ -7,7 +7,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-site-sdk/pull/10", "https://github.com/po4yka/ratatoskr-site-sdk/pull/11", "https://github.com/po4yka/ratatoskr-site-sdk/pull/12"]
   - path: .
     role: the signer commit of the bundle proof, the real proof in the fixture, the package name in the documents
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-workspace/pull/43", "https://github.com/po4yka/ratatoskr-workspace/pull/45"]
   - path: repos/sites
     role: the same signer commit in its example configuration and its tests
     pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/17"]
@@ -21,6 +21,11 @@ compatibility:
   unsafe_order: A bundle that the new workflow signed is refused by a server with the earlier signer commit.
 rollback: Set the earlier signer commit in deploy/ansible/group_vars/all/sites-verifier.json and build the bundle with the earlier workflow.
 evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  package: >-
+    The workflow of the repository published @po4yka/ratatoskr-site-sdk 0.1.0 to GitHub Packages on 2026-12-25.
   bundle_proof: On 2026-12-24 integration/tests/site_bundle_fixture_proof.sh passed for a bundle of ratatoskr-site-sdk commit c88dd4fd with the signer d054bc93. It accepted the bundle and refused a changed manifest. The site owner editing profile was not run with this proof.
 open_risks:
-  - The package was not published yet, so no installation from GitHub Packages was tried.
+  - Nobody has installed the package from GitHub Packages yet. The owner does it with a token that has read:packages.

@@ -1,5 +1,5 @@
 id: github-undo-2026-12
-state: implementing
+state: complete
 goal: A user takes a star back at GitHub, and stops the tracking and the backup of a repository, from the web client.
 repositories:
   - path: repos/contracts
@@ -26,6 +26,11 @@ dependency_order:
 compatibility:
   strategy: The new members are optional, and a preview never names an undo. A client offers it from the reads of the catalog.
 rollback: In the opposite order. A star that was taken back stays so.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  not_covered: >-
+    F7 does not undo anything. The tests of platform, github and web cover it.
 open_risks:
   - No test writes to the real GitHub.

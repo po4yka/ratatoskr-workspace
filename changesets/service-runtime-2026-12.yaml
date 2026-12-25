@@ -1,5 +1,5 @@
 id: service-runtime-2026-12
-state: implementing
+state: complete
 goal: One crate holds the outbox relay, the inbox, the supervision of consumers and their readiness, and every Rust service builds against one revision of the contracts.
 repositories:
   - path: repos/contracts
@@ -41,3 +41,10 @@ compatibility:
   retention: The relay deletes a published row after 7 days unless the service sets a shorter time, and the inbox a consumed one after 8 days. A service that sends a published row again, or whose tables refer to it, sets keep_published to None and deletes the rows itself.
   strategy: The crate changes no message. A service that uses it keeps running when a relay or consumer task stops, and shows the stop in its readiness.
 rollback: Each service alone, by reverting its commit and recreating its development database.
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F1, F2, F5 and F6 of integration/native/run.sh passed on 2026-12-25 on these pins. Each service there relays and consumes
+    through the crate.
