@@ -17,8 +17,8 @@ port allocations, and who supervises what. The `AGENTS.md` of `ratatoskr-platfor
 same constraints in the form an agent needs while working inside that repository alone; this file is where the detail lives, and it is the one to change first.
 
 Before this file existed, the only place in the workspace that named the machine was a `pi-deploy`
-skill in the retired `ratatoskr` backend, an archive that has since been deleted. Sixteen live repositories describe PostgreSQL, NATS, Chromium, pgvector, S3 and
-"horizontal instances" and name no machine at all, so the default inference was a cloud. That is the
+skill in the retired `ratatoskr` backend, an archive that has since been deleted. The product repositories described PostgreSQL, NATS, Chromium, pgvector, S3 and
+"horizontal instances" and named no machine at all, so the default inference was a cloud. That is the
 gap this file closes.
 
 ## The host
@@ -209,9 +209,9 @@ with the measured budget when the spike is recorded. At most
 
 A service that must be scraped by the container-resident metrics stack is reached from a container
 through `host.docker.internal` with `extra_hosts: host-gateway` — the bridge gateway address itself
-is not stable across a network recreation. **`extra_hosts` is not a Docker default and the metrics
-stack does not set it**, so `host.docker.internal` does not currently resolve inside
-`victoriametrics`; one line on that service in its own compose file fixes it.
+is not stable across a network recreation. **`extra_hosts` is not a Docker default**, and the metrics
+stack did not set it when the host was last read. The `monitoring` role of the playbook adds the line
+to the `victoriametrics` service.
 
 ## PostgreSQL
 

@@ -222,7 +222,10 @@ evening UTC:
 sudo systemctl enable --now ratatoskr-x-bookmarks.timer
 ```
 
-**ChatGPT, Claude, Instagram and Threads archives** need no connection. Upload each export in the web client.
+**Exports of Instagram and Threads** need no connection. Upload each one in the web client.
+
+**Exports of ChatGPT and Claude** need no connection either, but Edge takes them only from the macOS
+app `ratatoskr-export-agent`. No built version of it is published, so it has to be built from its repository.
 
 ## 9. Smoke test
 
