@@ -67,8 +67,9 @@ Tests: `ratatoskr-platform/crates/public-api/tests/capture_files.rs`.
 - It extracts only `application/pdf`, and publishes `content.document.extracted.v1` with a raw reference that it owns itself.
 - A failed run is not retryable and has one class: `blob_owner`, `blob_missing`, `blob_mismatch`, `blob_unreadable`,
   `unsupported_media`, `pdf_encrypted`, `pdf_no_text_layer` or `parse`. `blob_unreadable` also stands for a missing read group on the host.
-- The source has the kind `blob`, the address `urn:ratatoskr:blob:sha256:<hex>` and the host `ratatoskr-telegram`. URL normalization and the address policy
-  do not apply. The same user with the same PDF reuses the source and starts a new run.
+- The source has the kind `blob`, the address `urn:ratatoskr:blob:sha256:<hex>` and as its host the first service that stored the bytes for the user,
+  `ratatoskr-telegram` or `ratatoskr-platform`. URL normalization and the address policy do not apply. The same user with the same PDF reuses the
+  source, also when the other service stored it, and starts a new run.
 
 Tests: `ratatoskr-extractor/services/extractor/tests/blob_pdf_pipeline.rs`.
 
