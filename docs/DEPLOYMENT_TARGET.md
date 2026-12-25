@@ -57,6 +57,7 @@ keeps durable state off it either way.
 | Database dumps | `/mnt/nvme/backups/ratatoskr` | NVMe |
 | Off-host copies | `/mnt/backup/borg` | SATA SSD, 954 GB |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
+| Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
 | Notes blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes`, owner `ratatoskr-notes:ratatoskr-notes-blobs`, mode 2750 (setgid) | NVMe |
 | Site bundles | `/mnt/nvme/ratatoskr/sites`, owner `ratatoskr-sites:ratatoskr-sites-bundles`, mode 2750; gateway reads through the group | NVMe |
 | Sites blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-sites`, owner `ratatoskr-sites:ratatoskr-sites`, mode 0700 | NVMe |

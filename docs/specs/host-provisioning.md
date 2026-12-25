@@ -22,7 +22,10 @@ repository that ships deploy files takes part.
   and the other way round. Each listed template unit ships at its pin. Its `manager` is a user of
   `ratatoskr_users` in `host.yml`.
 - Each enrolled service unit has `PartOf=ratatoskr.target` and `WantedBy=ratatoskr.target`.
-- A failure names the repository or service, the unit, and the missing line or manager.
+- Every account and every path that an installed unit needs to start is one that the playbook creates: `User=`,
+  `Group=`, `SupplementaryGroups=`, and each `ReadWritePaths=` or `ReadOnlyPaths=` without a leading `-`. systemd
+  ends a unit that misses one before its program runs. The paths of an instance (`%i`) are made by its manager.
+- A failure names the repository or service, the unit, and the missing line, account, path or manager.
 
 Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 
@@ -64,8 +67,8 @@ binary, unit or config changed.
 
 From a clean Debian 12 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
 as reset by a reflash and that Ratatoskr needs: the service users and groups, the NVMe directories and their modes,
-the Telegram blob group, the `ufw` rule for the monitoring bridge, the log location, and `ratatoskr.target`. The
-target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
+the groups that read the blobs of another service, the `ufw` rule for the monitoring bridge, the log location, and
+`ratatoskr.target`. The target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
 
 ## Template units
 
