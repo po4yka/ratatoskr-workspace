@@ -17,7 +17,7 @@ id = "channel-digests"
 path = "repos/integrations/channel-digests"
 remote = "https://github.com/po4yka/ratatoskr-channel-digests.git"
 default_branch = "main"
-commit = "3e2b792654727c6b2ea597b72262b1454d84eb9d"
+commit = "d210aabd4602316d07e752fc9d5af95c0d5cde18"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "71164d29595e3b9f4aa1fbd6295de30c2b1a4f0974f624840982637c19ae8f40" },
 ]
@@ -141,7 +141,7 @@ id = "platform"
 path = "repos/platform"
 remote = "https://github.com/po4yka/ratatoskr-platform.git"
 default_branch = "main"
-commit = "2b2b438b326f6ae41cbe7be146db94bc71b582e9"
+commit = "e98a8c768bfd95151ab2ef57f5055413ab627829"
 digests = [
   { path = "openapi/openapi.json", kind = "file", sha256 = "82cfa39a45f3b4d3b94e72c37df26c09877c104fac3ff7f036bc123367969b14" },
 ]
@@ -173,7 +173,7 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "963ef9b24b77fe7f750656673e2d7df55180b4fb"
+commit = "f65f1ddcdcf52238e0b23c5f9d05ea4b7fc69610"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "39335deab0372f922d694fd537db6075ddb6e0c4ad2610c4a72c6d5f53620226" },
 ]

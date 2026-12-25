@@ -13,7 +13,7 @@ FLOW_EVIDENCE="not run before this harness (the webhook and the dispatcher were 
 FLOW_HONESTY=(
   "faked: the Telegram Bot API is a loopback fake (fixtures/fake_bot_api.py), so no message reached Telegram; OpenRouter is a loopback fake; the PDF is the extractor's own synthetic fixture"
   "deviation: RATATOSKR__PLATFORM__BASE_URL of the webhook and the dispatcher points at a recording tap (fixtures/tap_proxy.py) that forwards unchanged to Edge, so the request the webhook sends can be read"
-  "not exercised: notifications. Nothing in the fleet publishes evt.platform.notification.raised.v1 (excluded: a product decision), so the dispatcher can only be shown ready and idle"
+  "not exercised: notifications. Nothing in this flow raises one, so the dispatcher can only be shown ready and idle; flow F4 shows two"
   "not exercised: Telegram MTProto, a real bot token, TLS through cloudflared"
   "faked (R5-10): the held-stream leg stops the extractor with the harness's pid file and starts it again; the tap passes the dispatcher's text/event-stream request through frame by frame (the first tap buffered a response until it ended, which would have held a progress stream back)"
   "seeded (R4-08): the session-loss leg revokes the sender's Platform sessions by SQL (revoked_at), because a session row cannot be deleted while the audit trail references it"
@@ -234,5 +234,5 @@ Your item was not saved. Please send it again in a few minutes.'
   sleep 10
   assert dispatcher_stays_ready_and_idle '[ "$(code 127.0.0.1:9468/health/ready)" = 200 ]'
   "$PY" -I "$NATIVE_ROOT/fixtures/natsprobe.py" stream "$S/nk/edge.nkey" ratatoskr_events 'evt.platform.notification.>' >"$EV/notification-subjects.json" 2>&1
-  assert nothing_published_a_notification '[ "$(jq -r ".subjects // {} | length" "$EV/notification-subjects.json" 2>/dev/null || echo 0)" = 0 ]' "no notification can be produced in this fleet: excluded, recorded in the changeset"
+  assert nothing_published_a_notification '[ "$(jq -r ".subjects // {} | length" "$EV/notification-subjects.json" 2>/dev/null || echo 0)" = 0 ]' "nothing in this flow raises one"
 }

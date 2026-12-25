@@ -5,10 +5,10 @@
 # Provenance: ported from the by-hand channel-digests smoke of Round 3 (.workspaces/XR-021/smoke/cdr3: legA, legRun1, legRun2, legRun3, legNeg), which was reported passed with MTProto acquisition faulted. Knowledge runs the recap in the shipped openrouter mode against a loopback fake (the scripted provider is refused by the deployed ACL by design). Run through run.sh as committed in Round 5: see README.md for the verdict.
 
 FLOW_ID=f4
-FLOW_TITLE="Channel digests: subscription set, run deadline, recap (faulted acquisition), read hop, schedule owner"
-FLOW_BINARIES=("platform:ratatoskr-edge render-nats-config ratatoskr-scheduler" "knowledge:ratatoskr-knowledge-service" "channel-digests:ratatoskr-channel-digests-api ratatoskr-channel-digests-worker")
-FLOW_PORTS="$INFRA_PORTS 8091 9081 8098 9469 9470 9466 $FAKE_OPENROUTER_PORT"
-FLOW_REPOS="platform knowledge channel-digests"
+FLOW_TITLE="Channel digests: subscription set, run deadline, recap (faulted acquisition), read hop, schedule owner, the messages about scheduled digests"
+FLOW_BINARIES=("platform:ratatoskr-edge render-nats-config ratatoskr-scheduler" "knowledge:ratatoskr-knowledge-service" "channel-digests:ratatoskr-channel-digests-api ratatoskr-channel-digests-worker" "telegram:ratatoskr-telegram-webhook ratatoskr-telegram-dispatcher")
+FLOW_PORTS="$INFRA_PORTS 8091 9081 8098 9469 9470 9466 8182 9467 9468 $FAKE_OPENROUTER_PORT $FAKE_BOT_PORT $FAKE_TAP_PORT"
+FLOW_REPOS="platform knowledge channel-digests telegram"
 FLOW_EVIDENCE="by-hand run in Round 3 (cdr3): ran, passed, with the MTProto hop faulted and OpenRouter faked; the logging assertions are new"
 FLOW_HONESTY=(
   "faked: OpenRouter is a loopback fake, so the recap text is not a live provider result"
@@ -16,13 +16,18 @@ FLOW_HONESTY=(
   "seeded: two users and their browser sessions (fixtures/platform-seed.sql)"
   "NOT RUN natively (R5-07): the 100-post cap, the honest partial flag and the withdrawal by absence; they need MTProto"
   "seeded (R5-07): the retention leg inserts two post revisions by SQL, one 12 days old"
+  "faked: the Telegram Bot API is a loopback fake (fixtures/fake_bot_api.py), so no message reached Telegram"
+  "seeded: the chat of the owner with the bot, by SQL; flow F3 has the way of a real first message"
   "not exercised: leg C, partial acquisition. MTProto cannot be faked without credentials; the repository's executor tests are the evidence"
   "deviations: RATATOSKR__LIMITS__RUN_DEADLINE_SECONDS=60 and a dummy API_HASH; the worker's provider session file is a synthetic encrypted session whose connection fails, so the worker logs provider_unavailable and stays not ready while its bus intake works"
 )
 
+# bot_messages TITLE: the text of each message about a digest with that title that the fake Bot API received, one line for each.
+bot_messages() { [[ -f "$S/logs/fake-bot.jsonl" ]] && jq -rs --arg title "$1" '[.[] | select((.method | ascii_downcase) == "sendmessage") | .request.text // "" | select(contains($title)) | gsub("\n"; " ")] | .[]' "$S/logs/fake-bot.jsonl"; }
+
 flow_run() {
   infra_fresh || { assert infra_up 'false' "PostgreSQL or NATS did not start"; return; }
-  edge_up || { assert edge_started 'false' "Edge did not become ready"; return; }
+  edge_up "$("$S/bin/ratatoskr-telegram-webhook" assertion-key generate "$S/keys/telegram-signing-key")" || { assert edge_started 'false' "Edge did not become ready"; return; }
   assert_s04_durables
   seed_principals
   local row repo role
@@ -211,12 +216,42 @@ flow_run() {
   svc_stop worker
   conf_worker 60 "$U1" 8 60 "* * * * *" || return
   svc_start worker
+  pg_role telegram ratatoskr_telegram || { assert role_ratatoskr_telegram 'false' "role.sql failed"; return; }
+  mkdir -p "$S/blobs/telegram" "$S/fx/botfiles"
+  fake_start fake-bot fake_bot_api.py "$FAKE_BOT_PORT" "$S/logs/fake-bot.jsonl" "$S/fx/botfiles"
+  fake_start tap tap_proxy.py "$FAKE_TAP_PORT" 8080 "$S/logs/tap.jsonl"
+  conf_telegram || return
+  svc_start webhook
+  svc_wait_ready webhook 60
+  svc_start dispatcher
+  svc_wait_ready dispatcher 60
+  # SEEDED: the private chat of the owner with the bot, as the first message of the owner makes it. The webhook has made the identity of the owner, without a user.
+  q ratatoskr "insert into telegram.identities (telegram_user_id, internal_user_id) values (900700601, '$U1') on conflict (telegram_user_id) do update set internal_user_id = excluded.internal_user_id; insert into telegram.chats (chat_id, type) values (900700601, 'private'); insert into telegram.private_chat_bindings values (900700601, 900700601, now()); insert into telegram.notification_preferences (telegram_user_id, chat_id) values (900700601, 900700601)" >/dev/null
+  assert notice_the_chat_of_the_owner_is_seeded '[ "$(q ratatoskr "select count(*) from telegram.notification_preferences join telegram.identities using (telegram_user_id) where internal_user_id = '"'"'$U1'"'"'")" = 1 ]'
   svc_start scheduler
   svc_wait_ready scheduler 60
   untilt '[ "$(q ratatoskr "select count(*) from channel_digests.digest_runs where trigger = '"'"'scheduled'"'"' and owner_id = '"'"'$U1'"'"'")" -ge 1 ]' 170
   assert scheduler_is_ready '[ "$(code 127.0.0.1:9466/health/ready)" = 200 ]'
   assert the_occurrence_command_reached_the_worker_and_created_a_scheduled_run_for_the_owner '[ "$(q ratatoskr "select count(*) from channel_digests.digest_runs where trigger = '"'"'scheduled'"'"' and owner_id = '"'"'$U1'"'"'")" -ge 1 ]' "scheduled runs of the owner: $(q ratatoskr "select count(*) from channel_digests.digest_runs where trigger = 'scheduled' and owner_id = '$U1'"); the final state is not asserted (R4-13: a scheduled run that fails leaves no operation; the provider is down in this flow)"
   assert the_schedule_row_was_occurred '[ "$(q ratatoskr "select count(*) from operations.schedules where service_name like '"'"'%channel-digests%'"'"'")" -ge 1 ]'
+  info "leg N: the owner hears in Telegram that a scheduled digest is ready, and once that the next ones failed"
+  local scheduled day
+  scheduled="trigger = 'scheduled' and owner_id = '$U1'"
+  rid=$(q ratatoskr "select run_id from channel_digests.digest_runs where $scheduled and state = 'accepted' order by created_at desc limit 1")
+  day=$(q ratatoskr "select to_char(window_end at time zone 'UTC', 'FMDD FMMonth YYYY') from channel_digests.digest_runs where run_id = '$rid'")
+  "$S/bin/legb" "$(db_url ratatoskr_channel_digests)" "$rid" >"$EV/legb-scheduled.txt" 2>&1
+  assert notice_the_manifest_of_the_scheduled_run_is_committed 'grep -q "^committed manifest" "$EV/legb-scheduled.txt"' "$(tail -1 "$EV/legb-scheduled.txt")"
+  untilt '[ -n "$(bot_messages "digest is ready")" ]' 150
+  result_id=$(q ratatoskr "select result_id from channel_digests.digest_results where run_id = '$rid'")
+  bot_messages "digest is ready" >"$EV/digest-ready.txt"
+  assert notice_the_ready_digest_brings_one_message_with_its_day_and_link '[ "$(wc -l <"$EV/digest-ready.txt")" -eq 1 ] && [ -n "$result_id" ] && grep -qF "It covers 2 posts from 2 channels, up to $day." "$EV/digest-ready.txt" && grep -qF "https://read.example.test/digests/$result_id" "$EV/digest-ready.txt"' "$(cat "$EV/digest-ready.txt")"
+  untilt '[ "$(q ratatoskr "select count(*) from channel_digests.digest_runs where $scheduled and state = '"'"'failed'"'"' and safe_failure_class = '"'"'deadline_exceeded'"'"'")" -ge 2 ]' 260
+  sleep 5
+  bot_messages "digest failed" >"$EV/digest-failed.txt"
+  assert notice_two_failures_for_one_reason_bring_one_message '[ "$(q ratatoskr "select count(*) from channel_digests.digest_runs where $scheduled and state = '"'"'failed'"'"'")" -ge 2 ] && [ "$(wc -l <"$EV/digest-failed.txt")" -eq 1 ]' "$(cat "$EV/digest-failed.txt")"
+  # The flow has on-demand runs that completed and that failed. With the two messages above, the total shows that none of them brought one.
+  assert notice_no_on_demand_run_brought_a_message '[ "$(q ratatoskr "select count(distinct state) from channel_digests.digest_runs where trigger = '"'"'on_demand'"'"' and state in ('"'"'completed'"'"', '"'"'partial'"'"', '"'"'failed'"'"')")" -ge 2 ] && [ "$(jq -s "[.[] | select((.method | ascii_downcase) == \"sendmessage\")] | length" "$S/logs/fake-bot.jsonl")" = 2 ]' "$(jq -c "select((.method | ascii_downcase) == \"sendmessage\") | .request.text" "$S/logs/fake-bot.jsonl")"
+  assert notice_no_title_or_text_of_a_post_reaches_the_bot '! grep -q "harbour crane\|tram timetable\|smoke_alpha" "$S/logs/fake-bot.jsonl"'
   svc_stop scheduler
   info "leg C (partial acquisition) NOT RUN: MTProto cannot be faked without credentials"
   info "events stream and consumers: $(curl -s "$NATS_MON/jsz?streams=true&consumers=true" | jq -c "[.account_details[].stream_detail[] | {s:.name, msgs:.state.messages}]")"

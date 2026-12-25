@@ -1,0 +1,56 @@
+id: host-backup-and-digest-notices-2026-12
+state: implementing
+goal: The files of the services leave the host encrypted each night and come back from the bucket, and the owner hears in Telegram how a scheduled digest ended.
+repositories:
+  - path: repos/platform
+    role: >-
+      copies the blobs of eight services to the bucket of the database, brings them back, corrects the restore of the dump, and
+      says what the backup leaves out
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-platform/pull/68
+      - https://github.com/po4yka/ratatoskr-platform/pull/69
+      - https://github.com/po4yka/ratatoskr-platform/pull/70
+  - path: repos/integrations/channel-digests
+    role: raises one notification for each scheduled digest that is ready, and one for each reason of a failure
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/28"]
+  - path: repos/integrations/telegram
+    role: shows the text of a notification that names no analysis, and keeps its operator listeners on loopback in the examples
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-telegram/pull/38
+      - https://github.com/po4yka/ratatoskr-telegram/pull/39
+  - path: .
+    role: >-
+      installs the copy of the files, gives the digest worker the address of the web client, and no longer sets the operator
+      listeners of Telegram itself
+dependency_order:
+  - platform and telegram, in any order
+  - channel-digests
+  - the pins together with the playbook, because an older digest worker refuses the new setting, and an older example of Telegram
+    opens its operator listeners to the network
+compatibility:
+  strategy: >-
+    No contract changes. The classes analysis_ready and operation_failed exist, and Telegram showed a notification without an
+    analysis before. An older Telegram shows the digest too.
+  database: channel_digests has the new table announced_failures.
+  existing_data: None. The host runs nothing of this repository yet.
+rollback: The pins and the playbook go back together. Copies that are in the bucket stay readable with age and tar.
+evidence:
+  digest_message: >-
+    Flow F4 passed on 2026-12-25 with 99 assertions on the pinned commits. The scheduler started a digest, and the fake Bot API got
+    one message with the day and the link. Two scheduled runs that missed their deadline brought one message, and no on-demand
+    run brought one. The posts, the model and the chat were synthetic.
+  other_flows: Flows F0 (157 assertions) and F3 (75 assertions) passed on the same commits.
+  files_copy: >-
+    In a Debian 13 container with systemd 257 the unit sent one file of each of eight services to a local S3 server. A run that was
+    killed left nothing behind, and the next one sent the file. The case files_backup of Molecule runs the unit that the playbook
+    installs.
+  files_restore: >-
+    The tests of Platform bring the files back and refuse a changed pack. Its CI restores the dump with the command of the runbook on
+    PostgreSQL 17, with owners and grants.
+  not_covered: >-
+    A real bucket, a restore on the controller of the owner, the schemas of all services in one restore, and a real Telegram chat.
+    The host is untouched.
+open_risks:
+  - Until the monitoring stack is there, a failed copy tells nobody.
+  - The five key files are not in the copy. Without the owner's own copy of them, a lost host loses what they protect.
+  - The key of the host can delete from the bucket, so the lock of the bucket is what protects the copies.

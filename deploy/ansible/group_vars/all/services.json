@@ -70,7 +70,6 @@
       "role_file": true,
       "operator_port": 9467,
       "settings": {
-        "RATATOSKR__ADMIN__BIND": "127.0.0.1:9467",
         "RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID": "{{ ratatoskr_telegram_owner_user_id }}",
         "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
@@ -87,7 +86,6 @@
       "role_file": true,
       "operator_port": 9468,
       "settings": {
-        "RATATOSKR__ADMIN__BIND": "127.0.0.1:9468",
         "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
     },
@@ -309,7 +307,8 @@
         "RATATOSKR__AUTH__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
         "RATATOSKR__PROVIDER__API_ID": "{file:/etc/ratatoskr/secrets/channel-digests-api-id}",
         "RATATOSKR__PROVIDER__API_HASH": "{file:/etc/ratatoskr/secrets/channel-digests-api-hash}",
-        "RATATOSKR__SCHEDULE__OWNER_USER_ID": "{{ ratatoskr_owner_user_id }}"
+        "RATATOSKR__SCHEDULE__OWNER_USER_ID": "{{ ratatoskr_owner_user_id }}",
+        "RATATOSKR__NOTIFICATIONS__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
     },
     {

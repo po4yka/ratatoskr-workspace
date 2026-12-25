@@ -1,13 +1,14 @@
-# The nightly dump of the database and, when the vault file has a bucket for it, its encrypted copy
-# off the host. The scripts, the units and the example of the settings are Platform's, unchanged.
+# The nightly dump of the database and, when the vault file has a bucket, the encrypted copies of the
+# dump and of the files of the services off the host. The scripts, the units and the example of the
+# settings are Platform's, unchanged.
 
 - name: The scripts, the units and the timers of the backup
   ansible.builtin.copy:
     src: "{{ ratatoskr_workspace_root }}/{{ ratatoskr_pins.platform.path }}/deploy/backup/{{ item }}"
-    dest: "{{ '/usr/local/bin/' if item is match('.*\\.sh$') else '/etc/systemd/system/' }}{{ item }}"
+    dest: "{{ '/usr/local/bin/' if item is match('.*\\.(sh|py)$') else '/etc/systemd/system/' }}{{ item }}"
     owner: root
     group: root
-    mode: "{{ '0755' if item is match('.*\\.sh$') else '0644' }}"
+    mode: "{{ '0755' if item is match('.*\\.(sh|py)$') else '0644' }}"
   loop:
     - ratatoskr-dump.sh
     - ratatoskr-backup.service
@@ -15,6 +16,9 @@
     - ratatoskr-offhost-backup.sh
     - ratatoskr-offhost-backup.service
     - ratatoskr-offhost-backup.timer
+    - ratatoskr-offhost-files.py
+    - ratatoskr-offhost-files.service
+    - ratatoskr-offhost-files.timer
   register: ratatoskr_backup_files
 
 - name: systemd reads the units it was given
@@ -22,10 +26,10 @@
     daemon_reload: true
   when: ratatoskr_backup_files is changed
 
-- name: The copy off the host
+- name: The copies off the host
   when: ratatoskr_backup_copy | length > 0
   block:
-    - name: The programs that encrypt and send it
+    - name: The programs that encrypt and send them
       ansible.builtin.apt:
         name: [age, awscli]
         state: present
@@ -33,7 +37,7 @@
         cache_valid_time: 3600
         install_recommends: false
 
-    - name: The example of its settings, unchanged from the pinned repository
+    - name: The example of their settings, unchanged from the pinned repository
       ansible.builtin.copy:
         src: "{{ ratatoskr_workspace_root }}/{{ ratatoskr_pins.platform.path }}/deploy/backup/offhost-backup.env.example"
         dest: "{{ ratatoskr_state_dir }}/sources/offhost-backup.env.example"
@@ -41,7 +45,7 @@
         group: root
         mode: "0600"
 
-    - name: Its settings, rendered on the host
+    - name: Their settings, rendered on the host
       ratatoskr_render:
         src: "{{ ratatoskr_state_dir }}/sources/offhost-backup.env.example"
         dest: /etc/ratatoskr/offhost-backup.env
@@ -61,4 +65,6 @@
     name: "{{ item }}"
     state: started
     enabled: true
-  loop: "{{ ['ratatoskr-backup.timer'] + (['ratatoskr-offhost-backup.timer'] if ratatoskr_backup_copy else []) }}"
+  loop: >-
+    {{ ['ratatoskr-backup.timer']
+       + (['ratatoskr-offhost-backup.timer', 'ratatoskr-offhost-files.timer'] if ratatoskr_backup_copy else []) }}

@@ -59,6 +59,7 @@ the playbook refuses a host where `/mnt/nvme` is on an SD card.
 | Service logs | `/mnt/nvme/ratatoskr/logs` | NVMe |
 | Database dumps | `/mnt/nvme/backups/ratatoskr` | NVMe |
 | Off-host copies in preparation | `/mnt/nvme/backups/ratatoskr/offhost-stage`, mode 0700, empty between two runs | NVMe |
+| State of the copy of the files | `/mnt/nvme/backups/ratatoskr/offhost-files`, mode 0700. During a run it also has one encrypted pack | NVMe |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
 | Files to capture | `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, owner `ratatoskr-edge:ratatoskr-platform-blobs`, mode 2750 (setgid); Edge writes, the extractor reads through the group | NVMe |
 | Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
@@ -278,17 +279,22 @@ does not show that a durable exists on the host.
 |---|---|---|
 | 02:30 | `ratatoskr-backup.timer`: a dump of the database `ratatoskr`, read back once; the last 14 stay | `/mnt/nvme/backups/ratatoskr` |
 | 04:00 | `ratatoskr-offhost-backup.timer`: that dump and the configuration of Platform and NATS, encrypted with the public age key of the owner | a private S3 bucket |
+| 04:30 | `ratatoskr-offhost-files.timer`: the new files of eight services in encrypted packs, and a list of all of them. Each file goes again after 30 days, before the bucket deletes it | the same bucket |
 
 - The times are local times of the host. The units and scripts are Platform's (`deploy/backup/`), and the
   playbook installs them.
-- The second timer runs when the vault file has a bucket. Without one, no copy leaves the host.
+- The last two timers run when the vault file has a bucket. Without one, no copy leaves the host.
 - The private age key stays with the owner and never comes to the host. Without it nobody can read a copy.
 - The bucket removes an object after 90 days. The owner sets that rule at the provider, because the keys
   of the host cannot change it. At a provider whose keys cannot be limited to writing, a lock of 80 days below
   the same prefix keeps a copy from a stolen key. A second copy of the same dump then fails, and the first stays.
-- The dump has every schema of the one database. It does not have what services keep as files: blobs,
-  notes, archives, sites and the mirrors of Vault. The bus is not in it either, because it is a delivery
-  cache that is filled again.
+- The dump has every schema of the one database. The copy of the files has the blobs of the extractor, Knowledge,
+  Notes, Sites, ChatGPT, Claude, Instagram and Threads. Its rules are in the spec
+  `docs/specs/off-host-platform-backup.md` of Platform.
+- No copy has the blobs of Telegram, the site bundles, the trees and the client state of Obsidian Sync, the session of
+  the channel digests, five key files, and the bus, which is filled again. Vault copies its snapshots to a bucket of its own.
+- The copy of the files is complete when the unit ends without an error. Then `last-complete` in its folder gets the
+  UTC time of the run.
 
 ## Metrics and alerting
 
@@ -298,8 +304,7 @@ first run. Until then nothing sends an alert, and `ratatoskr-readiness` is not i
 Platform's three operator listeners bind `0.0.0.0`, because a collector in a container cannot reach the
 loopback of the host. Their units bound who can connect: `IPAddressDeny=any`, with `localhost`, the
 container networks `172.16.0.0/12` and the Tailscale range `100.64.0.0/10` allowed. So the network of the
-house cannot reach them, also without a firewall. The playbook puts every other operator listener on
-loopback, the two of Telegram included, whatever the example of the service says. The harness test
+house cannot reach them, also without a firewall. Every other operator listener is on loopback. The harness test
 `deploy_inventory.rs` fails for a listener that is open to the network.
 
 When a stack is there, the `monitoring` role adds:
