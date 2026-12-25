@@ -76,6 +76,7 @@ provisioner:
           model: example/analysis
           input_micro_usd_per_mtoken: 110000
           output_micro_usd_per_mtoken: 220000
+          reasoning_effort: none
         ratatoskr_knowledge_embeddings:
           provider: openrouter
           model: example/embeddings

@@ -62,6 +62,7 @@ ratatoskr_knowledge_analysis:
   model: "<model id at OpenRouter>"
   input_micro_usd_per_mtoken: <whole number>
   output_micro_usd_per_mtoken: <whole number>
+  reasoning_effort: "<optional: none, minimal, low, medium, high, xhigh or max>"
 ratatoskr_knowledge_embeddings:
   provider: "<openai, openrouter or gemini>"
   model: "<model id that supports 1536 dimensions>"
@@ -82,6 +83,18 @@ So give a price that at least two or three providers of the list stay within:
 curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
   | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
 ```
+
+`reasoning_effort` says how long the model reasons before it answers. The reasoning counts against the
+limit of the answer, and many models do it unless the request says otherwise. OpenRouter lists the
+values that a model takes:
+
+```bash
+curl -s https://openrouter.ai/api/v1/models | jq '.data[] | select(.id == "<model>") | .reasoning'
+```
+
+The playbook raises the token ceilings of the archive analysis to 20 million a day and 200 million a
+month, so that its cost ceilings, 2 USD a day and 20 USD a month, decide first at an input price of
+0.10 USD or more.
 
 Four more parts are off until the vault file has all their values. Preflight refuses only some of
 them.

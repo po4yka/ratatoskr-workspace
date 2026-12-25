@@ -45,6 +45,9 @@
         valid: "{{ ratatoskr_knowledge_analysis.input_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
       - name: ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken
         valid: "{{ ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
+      # Optional: without it the model decides how long it reasons before it answers.
+      - name: ratatoskr_knowledge_analysis.reasoning_effort
+        valid: "{{ ratatoskr_knowledge_analysis.reasoning_effort | default('') in ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] }}"
       - name: ratatoskr_knowledge_embeddings.provider
         valid: "{{ ratatoskr_knowledge_embeddings.provider | default('') in ['openai', 'openrouter', 'gemini'] }}"
       - name: ratatoskr_knowledge_embeddings.model
