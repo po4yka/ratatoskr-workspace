@@ -4,8 +4,8 @@
 > Owner: `ratatoskr-workspace`
 
 How the owner brings Ratatoskr to the host for the first time: Platform, Extractor, Knowledge, Telegram, Notes, Sites, the
-web client, and the integrations GitHub, Vault, X, Instagram, Threads, Claude and channel digests. ChatGPT comes
-later. `deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
+web client, and the integrations GitHub, Vault, X, Instagram, Threads, ChatGPT, Claude and channel digests.
+`deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
 [host-provisioning](specs/host-provisioning.md)). This page has what the playbook does not do: the look before it, the
 backup, the bot, the accounts, the smoke test and the way back.
 
@@ -110,8 +110,8 @@ cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault
 
 - Preflight pulls and verifies every artifact before the first change on the host.
 - A run that stops can start again. It does only what is missing.
-- It ends with the names of two services that wait for the owner, `claude` and `channel-digests-worker`. Section 7
-  starts them.
+- It ends with the names of three services that wait for the owner: `chatgpt`, `claude` and
+  `channel-digests-worker`. Section 7 starts them.
 - Run it a second time. It must end with `changed=0`.
 
 The DNS record of the web client is one command. `<tunnel>` is the name of the tunnel:
@@ -158,9 +158,9 @@ Send `/start` to the bot. Edge now makes the user of the owner, and the next run
 cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass --ask-become-pass
 ```
 
-`ratatoskr-claude` runs after it. The archives that it imports belong to an account that is made from the UUID of this
-user. When Platform's database is made new, the user gets another UUID, and an archive uploaded then goes to a new empty
-account.
+`ratatoskr-chatgpt` and `ratatoskr-claude` run after it. The archives that they import belong to an account that is made
+from the UUID of this user. When Platform's database is made new, the user gets another UUID, and an archive uploaded
+then goes to a new empty account.
 
 **Channel digests**, when the vault file has the API id and hash. The run wrote the configuration of the worker, and it
 waits only for the Telegram session. The sign-in asks for the phone number, the code and the two-step password. On the
@@ -222,21 +222,21 @@ evening UTC:
 sudo systemctl enable --now ratatoskr-x-bookmarks.timer
 ```
 
-**Claude, Instagram and Threads archives** need no connection. Upload each export in the web client.
+**ChatGPT, Claude, Instagram and Threads archives** need no connection. Upload each export in the web client.
 
 ## 9. Smoke test
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: seventeen of Ratatoskr, or eighteen with the worker of channel digests, and nginx |
-| 2 | Open `https://<hostname of the web client>/v1/status` | `degraded`, because Edge has a route to ChatGPT, which is not deployed yet. API, storage and command delivery are operational |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: eighteen of Ratatoskr, or nineteen with the worker of channel digests, and nginx |
+| 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
 | 5 | Register a passkey, sign out, and sign in with it | The library again |
 | 6 | Compare the call on the activity page of OpenRouter with the vault file | The model is the configured one, and the prices are not above the configured ones |
 | 7 | Connect an Obsidian vault made for this test, with writes off | Its notes appear. No run has used a real Obsidian Sync account before this one |
 | 8 | Star a small repository at GitHub, and look at the web client an hour later | The repository is in the catalog, and Vault has a snapshot of it |
-| 9 | Upload one export of Claude | The conversations appear, and their analyses follow within the limit for archives |
+| 9 | Upload one export of Claude, and one of ChatGPT | The conversations appear, and their analyses follow within the limit for archives |
 | 10 | Send another link, and `sudo reboot` the host at once | Every service is active again, and the operation ends without help, as done or as failed |
 
 The bot is silent when its rule or the registration is wrong. This says why, on the host:

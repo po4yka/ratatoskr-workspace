@@ -59,10 +59,11 @@ keeps durable state off it either way.
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
 | Files to capture | `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, owner `ratatoskr-edge:ratatoskr-platform-blobs`, mode 2750 (setgid); Edge writes, the extractor reads through the group | NVMe |
 | Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
+| Archives that ChatGPT receives | `/mnt/nvme/ratatoskr/staging/ratatoskr-chatgpt`, owner `ratatoskr-chatgpt:ratatoskr-chatgpt`, mode 0700; the service removes each one after the receipt | NVMe |
 | Notes blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes`, owner `ratatoskr-notes:ratatoskr-notes-blobs`, mode 2750 (setgid) | NVMe |
 | Site bundles | `/mnt/nvme/ratatoskr/sites`, owner `ratatoskr-sites:ratatoskr-sites-bundles`, mode 2750; gateway reads through the group | NVMe |
 | Sites blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-sites`, owner `ratatoskr-sites:ratatoskr-sites`, mode 0700 | NVMe |
-| Archives of the owner | `/mnt/nvme/ratatoskr/blobs/ratatoskr-claude`, `.../ratatoskr-instagram` and `.../ratatoskr-threads`, each owned by its service with mode 0700. At Threads also the answers of the official API | NVMe |
+| Archives of the owner | `/mnt/nvme/ratatoskr/blobs/ratatoskr-chatgpt`, `.../ratatoskr-claude`, `.../ratatoskr-instagram` and `.../ratatoskr-threads`, each owned by its service with mode 0700. At Threads also the answers of the official API | NVMe |
 | Vault | `/mnt/nvme/ratatoskr/vault` (mirrors), `vault-work` (clones in progress), `vault-snapshots` and `vault-restore-scratch` next to it, owner `ratatoskr-vault:ratatoskr-vault`, mode 0700; at most 280 GiB together (`vault.conf.example`) | NVMe |
 | Telegram session of channel digests | `/var/lib/ratatoskr-channel-digests/session.enc` and `session.key`, owner `ratatoskr-channel-digests`, mode 0600, made by the `login` command of the worker. Never copied and never in a backup: the two files together are the Telegram account of the owner | root filesystem |
 | Notes working trees | `/mnt/nvme/ratatoskr/notes/trees`, owner `ratatoskr-notes-sync:ratatoskr-notes-trees`, mode 2770 (setgid); one `<id>` for each `sync` connection, folders 2770, files 0660 | NVMe |
@@ -401,7 +402,7 @@ bind to `0.0.0.0`.
 | 8093 | `ratatoskr-vault` domain API (`/v1/vault`), a dedicated listener (`RATATOSKR__API__BIND`) next to the operator listener `9570` | loopback; reached only through Edge |
 | 8094 | `ratatoskr-x` domain API (`/v1/x`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDR`) next to the operator listener `9087` | loopback; reached only through Edge |
 | 8095 | `ratatoskr-instagram` domain API (`/v1/instagram`) and the receipt of a Data Export (`POST /v1/data-exports`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9082` | loopback; reached only through Edge |
-| 8096 | `ratatoskr-chatgpt` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9085` | loopback; reached only through Platform archive acceptance |
+| 8096 | `ratatoskr-chatgpt` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`) and domain API (`/v1/chatgpt`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9085` | loopback; reached only through Edge |
 | 8097 | `ratatoskr-claude` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`) and domain API (`/v1/claude`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9086` | loopback; reached only through Edge |
 | 8098 | `ratatoskr-channel-digests` API (`/v1/manifests`, `/v1/subscriptions`, `/v1/results`, `/ready`) | loopback; Platform and Knowledge only |
 | 8099 | `ratatoskr-notes` domain API (`/v1/notes`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9471` | loopback; reached only through Edge |

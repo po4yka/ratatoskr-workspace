@@ -22,7 +22,7 @@
         template_units: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/services.json') | from_json).ratatoskr_template_units }}"
         pins: "{{ lookup('ansible.builtin.file', workspace ~ '/workspace.lock') | ratatoskr_lock }}"
         # The converge met no user of the owner, and nobody signs in to Telegram here.
-        waiting: [claude, channel-digests-worker]
+        waiting: [chatgpt, claude, channel-digests-worker]
 
     - name: A scratch directory on the controller
       ansible.builtin.file:
@@ -208,6 +208,7 @@
         - ratatoskr-github
         - ratatoskr-instagram
         - ratatoskr-threads
+        - ratatoskr-chatgpt
         - ratatoskr-claude
         - ratatoskr-x
         - ratatoskr-channel-digests-api
@@ -233,6 +234,8 @@
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-blobs, mode: "2750"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-sites, owner: ratatoskr-sites, group: ratatoskr-sites, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-platform, owner: ratatoskr-edge, group: ratatoskr-platform-blobs, mode: "2750"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/staging/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-claude, owner: ratatoskr-claude, group: ratatoskr-claude, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-instagram, owner: ratatoskr-instagram, group: ratatoskr-instagram, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-threads, owner: ratatoskr-threads, group: ratatoskr-threads, mode: "0700"}
@@ -1077,17 +1080,17 @@
         label: "{{ item.name }}"
 
     # --- waits_for_operator -------------------------------------------------------------------------
-    # Two services act for the owner, whose user Edge makes at the first message to the bot. Until
+    # Three services act for the owner, whose user Edge makes at the first message to the bot. Until
     # then they are installed (units_identical), and neither configured, enabled nor running. The
     # verbose run of no_secret_in_output meets the user, and the case goes on after it.
-    - name: "waits_for_operator: the two services before the owner wrote to the bot"
+    - name: "waits_for_operator: the three services before the owner wrote to the bot"
       ansible.builtin.shell:
         cmd: >-
-          systemctl is-enabled ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
-          systemctl is-active ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
-          ls /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
+          systemctl is-enabled ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          systemctl is-active ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          ls /etc/ratatoskr/chatgpt.conf /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
       register: waiting_before
-      failed_when: waiting_before.stdout_lines != ['disabled', 'disabled', 'inactive', 'inactive']
+      failed_when: waiting_before.stdout_lines != ['disabled'] * 3 + ['inactive'] * 3
       changed_when: false
 
     # --- paid_bookmarks_wait ------------------------------------------------------------------------
@@ -1455,22 +1458,23 @@
     - name: "waits_for_operator: what that run configured and started"
       ansible.builtin.shell:
         cmd: >-
-          systemctl is-active ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          systemctl is-active ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
           grep -h -E '^RATATOSKR__(RECEIPT__PLATFORM_ACCOUNTS|SCHEDULE__OWNER_USER_ID|PROVIDER__API_ID)='
-          /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
+          /etc/ratatoskr/chatgpt.conf /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
       register: waiting_after
       changed_when: false
 
-    # The second value is the archive account of the owner. It is derived, and it must never change:
-    # the archives that are already imported belong to it.
-    - name: "waits_for_operator: Claude runs for the owner, and the worker waits for the Telegram session"
+    # The value after the user is the archive account of the owner at each of the two services. It is
+    # derived, and it must never change: the archives that are already imported belong to it.
+    - name: "waits_for_operator: the two archives run for the owner, and the worker waits for the Telegram session"
       ansible.builtin.assert:
         that:
-          - waiting_after.stdout_lines[:2] == ['active', 'inactive']
+          - waiting_after.stdout_lines[:3] == ['active', 'active', 'inactive']
           - >-
-            waiting_after.stdout_lines[2:] | sort == [
+            waiting_after.stdout_lines[3:] | sort == [
             'RATATOSKR__PROVIDER__API_ID=12345',
             'RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS=01977777-7777-7777-8777-777777777777=5e11f6f9-1c82-5706-9f14-95329a689f61',
+            'RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS=01977777-7777-7777-8777-777777777777=chatgpt-01977777-7777-7777-8777-777777777777',
             'RATATOSKR__SCHEDULE__OWNER_USER_ID=01977777-7777-7777-8777-777777777777']
           - >-
             lookup('ansible.builtin.file', scratch ~ '/secrets.log') is search('channel-digests-worker is installed and

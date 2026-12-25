@@ -196,6 +196,26 @@
       }
     },
     {
+      "name": "chatgpt",
+      "repository": "chatgpt",
+      "unit": "ratatoskr-chatgpt.service",
+      "binary": "ratatoskr-chatgpt-archive",
+      "user": "ratatoskr-chatgpt",
+      "config_example": "deploy/systemd/chatgpt.conf.example",
+      "config": "/etc/ratatoskr/chatgpt.conf",
+      "database_role": "ratatoskr_chatgpt",
+      "role_file": true,
+      "operator_port": 9085,
+      "ready_path": "/health/ready",
+      "waits_for": [
+        {"what": "the first message of the owner to the bot", "value": "{{ ratatoskr_owner_user_id }}"}
+      ],
+      "settings": {
+        "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_chatgpt:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_chatgpt.password}@127.0.0.1:5432/ratatoskr",
+        "RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS": "{{ ratatoskr_owner_user_id }}=chatgpt-{{ ratatoskr_owner_user_id }}"
+      }
+    },
+    {
       "name": "claude",
       "repository": "claude",
       "unit": "ratatoskr-claude.service",
@@ -358,7 +378,7 @@
     {"identity": "edge", "group": "ratatoskr-edge"},
     {"identity": "telegram", "group": "ratatoskr-telegram-dispatcher"},
     {"identity": "extractor", "group": "ratatoskr-extractor"},
-    {"identity": "chatgpt", "group": "root"},
+    {"identity": "chatgpt", "group": "ratatoskr-chatgpt"},
     {"identity": "claude", "group": "ratatoskr-claude"},
     {"identity": "x", "group": "ratatoskr-x"},
     {"identity": "instagram", "group": "ratatoskr-instagram"},

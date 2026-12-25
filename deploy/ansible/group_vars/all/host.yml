@@ -80,6 +80,7 @@ ratatoskr_users:
   - {name: ratatoskr-github, groups: [ratatoskr]}
   - {name: ratatoskr-instagram, groups: [ratatoskr]}
   - {name: ratatoskr-threads, groups: [ratatoskr]}
+  - {name: ratatoskr-chatgpt, groups: [ratatoskr]}
   - {name: ratatoskr-claude, groups: [ratatoskr]}
   - {name: ratatoskr-x, groups: [ratatoskr]}
   # The API and the worker of channel-digests are two users, so that only the worker reads the
@@ -114,9 +115,13 @@ ratatoskr_directories:
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-sites, owner: ratatoskr-sites, group: ratatoskr-sites, mode: "0700"}
   # The uploaded archives, and at Threads the answers of its API. Private data, so each belongs to
   # its one service.
+  - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-claude, owner: ratatoskr-claude, group: ratatoskr-claude, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-instagram, owner: ratatoskr-instagram, group: ratatoskr-instagram, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-threads, owner: ratatoskr-threads, group: ratatoskr-threads, mode: "0700"}
+  # The bytes of an archive while the ChatGPT service receives it. The service sets the mode itself.
+  - {path: /mnt/nvme/ratatoskr/staging, owner: root, group: root, mode: "0755"}
+  - {path: /mnt/nvme/ratatoskr/staging/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
   # The mirrors, the clones in progress, the snapshots and the restore drills of Vault.
   - {path: /mnt/nvme/ratatoskr/vault, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/vault-work, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}

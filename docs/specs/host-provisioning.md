@@ -71,8 +71,9 @@ the Telegram session, which the worker of channel-digests makes in its sign-in c
   starts the service.
 - Every run reads the user of the owner from Platform's database, by the Telegram user id of the vault file. A user that
   is not active counts as missing.
-- The archive account of the owner at Claude is the UUIDv5 of that user, made by `to_uuid` of Ansible. The rule never
-  changes, because the archives that are already imported belong to that account.
+- The archive account of the owner at Claude is the UUIDv5 of that user, made by `to_uuid` of Ansible, and at ChatGPT
+  it is `chatgpt-` and the UUID of that user. These rules never change, because the archives that are already imported
+  belong to those accounts.
 
 ## Running it again
 

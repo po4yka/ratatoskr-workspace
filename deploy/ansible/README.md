@@ -158,8 +158,9 @@ at `ratatoskr_monitoring_dir`: Platform's scrape job, Platform's bus alert rule 
 
 ## Services that wait for the owner
 
-Two services need something that the owner makes only after the first run: Claude the user that Edge
-makes at the first message to the bot, and the worker of channel-digests also the Telegram session.
+Three services need something that the owner makes only after the first run: ChatGPT and Claude the
+user that Edge makes at the first message to the bot, and the worker of channel-digests also the
+Telegram session.
 The playbook installs them, does not start them, and names what is missing in its last task. A later
 run starts them. [The first deployment](../../docs/FIRST_DEPLOYMENT.md#7-the-second-run) has the steps.
 
@@ -216,8 +217,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - units byte-identical to their pinned sources;
 - the broker with one public key per identity and correct seed modes;
 - every started service ready, and the key of notes as that service reads it;
-- the two services that wait for the owner: installed and not started, and Claude started by the run
-  that finds the owner's user;
+- the three services that wait for the owner: installed and not started, and ChatGPT and Claude
+  started by the run that finds the owner's user;
 - the monitoring lines;
 - the provisioning order;
 - a role file that fails;
@@ -236,7 +237,6 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
 
 ## What it does not do
 
-- It does not deploy ChatGPT, which ships no unit yet. It provisions its database role and nkey.
 - It does not start the bookmark run of X. It installs `ratatoskr-x-bookmarks.timer`, and the owner
   enables it, because each run costs money.
 - It connects no account of the owner: GitHub, X, Threads and Telegram channels each have a command of
