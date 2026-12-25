@@ -1,4 +1,4 @@
-# The first tasks on the host, and they only read. Without them a cluster without pgvector would stop
+# These run before the first change, and they only read. Without them a cluster without pgvector would stop
 # the run at the role of Knowledge, when Edge already runs. And a database of an earlier installation
 # would stop nothing: Edge applies its schema only when it finds none, so the old one would stay.
 

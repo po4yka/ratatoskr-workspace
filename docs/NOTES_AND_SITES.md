@@ -1,6 +1,6 @@
 # Obsidian vaults and independent sites
 
-> Status: Write path and sites implemented; local composed checks passed; production host frozen
+> Status: Write path and sites implemented; local composed checks passed
 > Last reviewed: 2026-10-21
 > Decisions: [ADR-0010](adr/0010-notes-and-obsidian-vault-connections.md),
 > [ADR-0011](adr/0011-independent-sites-on-the-single-host.md)  
@@ -21,7 +21,7 @@ repositories. The site services and clients also have implementations; their com
 is tracked by SITE-025, SITE-026 and SITE-027. The composed scenario in
 `integration/run-site-owner-editing.sh` checks the write path with fake device and Sync peers, and
 checks site owner editing with the real services. Its completed results, not this architecture text,
-are the integration evidence. The host remains frozen; implementation does not mean deployment.
+are the integration evidence. Implementation does not mean deployment.
 The changesets hold the acceptance records, and `docs/specs/` describes the behaviour. OBS-023 and OBS-024 are
 complete under the owner criteria of 2026-10-21; real Sync/MFA, physical iOS and written support
 replies are not completion gates.
@@ -33,7 +33,7 @@ delivery, acknowledgement and conflicts. Platform accepts writes through Edge an
 command that carries blob references and hashes. The plugin and export agent implement their
 device channels. A real Obsidian Sync server was not used for this
 evidence; the owner removed that acceptance gate on 2026-10-21. The workspace scenario uses an
-explicit fake Sync tree and fake device. Production host operation remains frozen and separate.
+explicit fake Sync tree and fake device.
 
 The word "vault" already has a meaning in the fleet: `ratatoskr-vault` is the Git backup service.
 This document therefore calls the new domain **notes**, and calls a connected Obsidian vault a
@@ -267,7 +267,7 @@ Rules:
     deploy has a server-written `verification.json` outside public files. Activation checks that
     record against current approval and policy, including an offline rollback.
     [SITE-028](../changesets/SITE-028-site-bundle-provenance.yaml) records the published child
-    commits, disposable runtime checks and final snapshot acceptance. The production host remains frozen.
+    commits, disposable runtime checks and final snapshot acceptance.
 
 ## 7. Shared names
 

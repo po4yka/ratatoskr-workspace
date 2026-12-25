@@ -1280,9 +1280,13 @@
           {{ services | map(attribute='unit') | zip(before.results | map(attribute='stdout'), after.results | map(attribute='stdout')) | list }}
 
     # --- freeze_guard -------------------------------------------------------------------------------
+    # The statement is one that the document always holds, so the case also proves the guard while the
+    # host is not frozen.
     - name: "freeze_guard: the same target, not marked as a test target"
       ansible.builtin.shell:
-        cmd: "{{ playbook }} -e ratatoskr_test_target=false > {{ scratch }}/frozen.log 2>&1"
+        cmd: >-
+          {{ playbook }} -e ratatoskr_test_target=false -e '{"ratatoskr_freeze_statement": "# Deployment target"}'
+          > {{ scratch }}/frozen.log 2>&1
       register: frozen
       failed_when: frozen.rc == 0
       delegate_to: localhost
@@ -1293,7 +1297,7 @@
       ansible.builtin.assert:
         that:
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is search('DEPLOYMENT_TARGET\.md')
-          - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is search('The host is frozen')
+          - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is search('says .{0,2}# Deployment target')
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
     # --- operator_values ----------------------------------------------------------------------------
@@ -1303,7 +1307,7 @@
           {{ playbook }}
           -e '{"ratatoskr_knowledge_embeddings": {},
           "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
-          "output_micro_usd_per_mtoken": 220000},
+          "output_micro_usd_per_mtoken": 220000, "reasoning_effort": "little"},
           "ratatoskr_threads_app": {"app_id": "1"}, "ratatoskr_x_app": {"client_id": "1", "daily_posts": "many"}}'
           > {{ scratch }}/values.log 2>&1
       register: values
@@ -1317,14 +1321,15 @@
         that:
           - >-
             lookup('ansible.builtin.file', scratch ~ '/values.log') is search('no valid value for
-            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken; ratatoskr_knowledge_embeddings\.provider;
+            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken; ratatoskr_knowledge_analysis\.reasoning_effort;
+            ratatoskr_knowledge_embeddings\.provider;
             ratatoskr_knowledge_embeddings\.model; ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken;
             ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
             [a-z ]+, with [a-z_.]+ and x_bearer_token, all or none\.')
           - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
 
     - name: "operator_values: the models and prices in the configuration of Knowledge"
-      ansible.builtin.command: grep -E '^RATATOSKR__PROVIDER__.*(PROVIDER|MODEL|MTOKEN)=' /etc/ratatoskr/knowledge.conf
+      ansible.builtin.command: grep -E '^RATATOSKR__PROVIDER__.*(PROVIDER|MODEL|MTOKEN|EFFORT)=' /etc/ratatoskr/knowledge.conf
       register: models
       changed_when: false
 
@@ -1337,7 +1342,8 @@
           'RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER=openrouter',
           'RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN=110000',
           'RATATOSKR__PROVIDER__OPENROUTER__MODEL=example/analysis',
-          'RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN=220000']
+          'RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN=220000',
+          'RATATOSKR__PROVIDER__OPENROUTER__REASONING_EFFORT=none']
         fail_msg: "{{ models.stdout }}"
 
     # --- cluster_before -----------------------------------------------------------------------------
@@ -1371,6 +1377,36 @@
           - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('has no extension vector')
           - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('an earlier installation')
           - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is not search('changed=[1-9]')
+
+    # --- storage_before -----------------------------------------------------------------------------
+    - name: "storage_before: a host where the directory of the data is on the SD card"
+      ansible.builtin.copy:
+        dest: /usr/local/bin/findmnt
+        content: |
+          #!/bin/sh
+          echo /dev/mmcblk0p2
+        mode: "0755"
+
+    - name: "storage_before: the playbook against it"
+      ansible.builtin.shell:
+        cmd: "{{ playbook }} > {{ scratch }}/storage.log 2>&1"
+      register: storage
+      failed_when: false
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "storage_before: findmnt is the one of the system again"
+      ansible.builtin.file:
+        path: /usr/local/bin/findmnt
+        state: absent
+
+    - name: "storage_before: refused before any change, naming the device"
+      ansible.builtin.assert:
+        that:
+          - storage.rc != 0
+          - lookup('ansible.builtin.file', scratch ~ '/storage.log') is search('is on /dev/mmcblk0p2')
+          - lookup('ansible.builtin.file', scratch ~ '/storage.log') is not search('changed=[1-9]')
 
     # --- pins_match_lock ----------------------------------------------------------------------------
     - name: "pins_match_lock: a lock whose extractor commit is not the submodule's"

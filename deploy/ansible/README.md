@@ -8,9 +8,9 @@ deployment. A second run changes nothing. It does what the deploy guides of `rat
 service first starts. The decision is ADR-0009, and the behaviour is in
 `docs/specs/host-provisioning.md` and `docs/specs/release-artifacts.md`.
 
-> **The host is frozen.** While `docs/DEPLOYMENT_TARGET.md` says so, the playbook refuses the real
-> host before its first change. Only the Molecule stand-in below is exempt. The owner lifts the
-> freeze by editing that document. No command-line flag lifts it.
+> **The freeze.** While the top of `docs/DEPLOYMENT_TARGET.md` says that the host is frozen, the
+> playbook refuses the real host before its first change. Only the Molecule stand-in below is exempt.
+> The owner lifts the freeze by editing that document. No command-line flag lifts it.
 
 ## What it installs, and from where
 
@@ -62,6 +62,7 @@ ratatoskr_knowledge_analysis:
   model: "<model id at OpenRouter>"
   input_micro_usd_per_mtoken: <whole number>
   output_micro_usd_per_mtoken: <whole number>
+  reasoning_effort: "<optional: none, minimal, low, medium, high, xhigh or max>"
 ratatoskr_knowledge_embeddings:
   provider: "<openai, openrouter or gemini>"
   model: "<model id that supports 1536 dimensions>"
@@ -82,6 +83,24 @@ So give a price that at least two or three providers of the list stay within:
 curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
   | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
 ```
+
+`reasoning_effort` says how long the model reasons before it answers, and is `low` when the vault file
+does not name it. The reasoning is paid as output and counts against the limit of the answer. Do not
+set `none` for a model that always reasons: OpenRouter answers 400, and Knowledge rejects each text for
+good. OpenRouter lists the values that a model takes:
+
+```bash
+curl -s https://openrouter.ai/api/v1/models | jq '.data[] | select(.id == "<model>") | .reasoning'
+```
+
+The playbook raises the token ceilings of Knowledge, and keeps its cost ceilings:
+
+| Analysis | Tokens a day | Tokens a month | Cost a day | Cost a month |
+|---|---|---|---|---|
+| Archives | 20 million | 200 million | 2 USD | 20 USD |
+| Everything else | 10 million | 100 million | 5 USD | 50 USD |
+
+For archives the cost ceiling decides first at an input price of 0.10 USD or more.
 
 Four more parts are off until the vault file has all their values. Preflight refuses only some of
 them.
@@ -201,7 +220,7 @@ must fail. `integration/fixtures/site028-real-proof/README.md` records the sourc
 
 SITE-028 server enforcement and service configuration are published with the coordinated child
 commits. Its changeset records exact snapshot pins, local acceptance and hosted CI as separate
-gates. The frozen production host remains excluded by preflight.
+gates.
 
 ## Testing it
 

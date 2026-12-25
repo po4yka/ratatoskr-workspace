@@ -1,6 +1,6 @@
 # A disposable stand-in for the host: Debian 12 arm64 with systemd as PID 1 and its own Docker
 # daemon, so PostgreSQL and NATS run as containers beside the services exactly as on the Pi, and the
-# bind mounts resolve inside it. Nothing here touches the real host (DEPLOYMENT_TARGET.md is frozen).
+# bind mounts resolve inside it. Nothing here touches the real host.
 #
 #   cd deploy/ansible && molecule test
 #
@@ -76,6 +76,7 @@ provisioner:
           model: example/analysis
           input_micro_usd_per_mtoken: 110000
           output_micro_usd_per_mtoken: 220000
+          reasoning_effort: none
         ratatoskr_knowledge_embeddings:
           provider: openrouter
           model: example/embeddings

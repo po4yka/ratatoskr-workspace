@@ -1,7 +1,8 @@
 # Site hosting operations
 
-The host is frozen in `docs/DEPLOYMENT_TARGET.md`. The provisioning preflight refuses production
-until the owner lifts that freeze. The steps below describe the first deployment after that change.
+Only the top of `docs/DEPLOYMENT_TARGET.md` says whether the host may be changed. The provisioning
+preflight refuses production while it says that the host is frozen. The steps below describe the first
+deployment.
 Use [the provisioning runbook](ansible/README.md) for the host and its secrets.
 
 1. Add each approved hostname to `deploy/ansible/group_vars/all/sites.json`, in

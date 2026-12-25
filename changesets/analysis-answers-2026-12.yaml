@@ -1,0 +1,32 @@
+id: analysis-answers-2026-12
+state: implementing
+goal: An analysis by the chosen model quotes exactly, answers in the language of its source, and names an answer that was cut off.
+repositories:
+  - path: repos/knowledge
+    role: >-
+      asks for the strict schema and a limited reasoning effort, tells a cut off answer from an invalid one and lets it wait, gives
+      every family the rules of the quote and of the language, and names the broken rule in the repair
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/52", "https://github.com/po4yka/ratatoskr-knowledge/pull/53"]
+  - path: .
+    role: sets the reasoning effort and the token ceilings in the playbook
+dependency_order:
+  - knowledge
+  - the pin together with the playbook, because an older commit refuses the setting that the playbook writes
+compatibility:
+  strategy: No contract changes. A deferred analysis keeps its code `knowledge.analysis.deferred`.
+  database: Knowledge changed its schema definition in place. A database of an older commit is created again.
+  existing_data: An analysis that exists keeps its text under the same version of the prompt.
+rollback: The pin and the settings of the playbook go back together.
+evidence:
+  live_model: >-
+    With the test key and invented texts only. 20 runs of `live_model_check` on 2026-12-25 with the model of the host, 15 of
+    them with its effort `low`, had no refused quote, no cut off answer and no answer outside its schema. Before the rules, 4
+    of 10 quotes of a repository were refused. With the effort `low`, 2 of 165 answers came in another language.
+  gate: >-
+    The gate of DEVELOPMENT.md passed on this snapshot, with 177 tests of the harness.
+  flows: >-
+    The native flows ran with the pinned commit and a stand-in for the model, and no check failed: F1 168, F2 95, F3 75, F4 92,
+    F5 176, F6 122 and F7 89.
+  not_covered: The repair text was not tried with a real model, because no quote was refused.
+open_risks:
+  - The service accepts an answer in another language than its source.

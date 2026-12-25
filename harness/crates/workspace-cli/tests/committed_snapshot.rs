@@ -59,7 +59,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "knowledge",
         "repos/knowledge",
-        "62bc2c60b216524edcf9810d27adebdbc17f8cdd",
+        "c39b0cdef5a5e11ed084d331a0273a253ba15601",
     ),
     (
         "mobile",

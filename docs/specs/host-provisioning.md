@@ -37,10 +37,13 @@ repository that ships deploy files takes part.
 
 Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 
-## The cluster before the first change
+## The host before the first change
 
-The first tasks on the host only read. A run ends before its first change, and names each problem, when the
-`shared-postgres` container:
+The first tasks on the host only read. A run ends before its first change, and names the device, when `/mnt/nvme` is on
+an SD card (`/dev/mmcblk*`). That is also so when nothing is mounted there and the root filesystem is on the card:
+provisioning would create plain directories, and the databases would write to the boot device.
+
+A run also ends before its first change, and names each problem, when the `shared-postgres` container:
 
 - is not running or accepts no connection;
 - runs another major version than 17;

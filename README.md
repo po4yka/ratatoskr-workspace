@@ -332,10 +332,10 @@ The first domain loop exists in source: Platform publishes `cmd.content.capture.
 Extractor consumes it durably and reports the terminal outcome, Platform projects that report, and the
 optional ingest role of Knowledge analyses the extracted document.
 
-The deployment target remains frozen. The workspace pins compatible commits, and the integration
-profiles under `integration/` validate selected flows, not the whole system. `docs/DEPLOYMENT_TARGET.md` describes the machine as a
-performance budget for the code being written now — four Cortex-A76 cores, 15 GiB, 16 KiB pages,
-one NVMe — and not as an environment anyone operates.
+Only the top of `docs/DEPLOYMENT_TARGET.md` says whether the host may be changed. The workspace pins
+compatible commits, and the integration profiles under `integration/` validate selected flows, not
+the whole system. The same document describes the machine as a performance budget for the code being
+written now: four Cortex-A76 cores, 15 GiB, 16 KiB pages, one NVMe.
 
 The workspace now pins child commits and verifies manifest/gitmodule/gitlink/lock agreement. The
 existing task-specific integration profiles remain separate evidence: snapshot consistency does not

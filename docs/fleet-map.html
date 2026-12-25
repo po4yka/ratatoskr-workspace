@@ -422,7 +422,7 @@ tr.dim-row { opacity: 0.35; }
 
   <section class="chapter" id="deployment" aria-labelledby="dep-h">
     <h2 id="dep-h">Deployment</h2>
-    <div class="banner"><p><b>The host is frozen as of 2026-08-21.</b> Nothing is deployed to it and nothing on it is changed. Only the three processes of Platform ran there, on 2026-08-19 (milestone 10). <code>docs/FIRST_DEPLOYMENT.md</code> describes the first deployment of the rest: its status is "Proposed. Nobody has run it on the host yet." The Ansible playbook refuses the host until the owner takes the freeze out of <code>docs/DEPLOYMENT_TARGET.md</code>. This view shows what the playbook installs.</p></div>
+    <div class="banner"><p><b>Only the top of <code>docs/DEPLOYMENT_TARGET.md</code> says whether the host may be changed.</b> Only the three processes of Platform ran there, on 2026-08-19 (milestone 10). <code>docs/FIRST_DEPLOYMENT.md</code> describes the first deployment of the rest: its status is "Proposed. Nobody has run it on the host yet." The Ansible playbook refuses the host while that document says that it is frozen. This view shows what the playbook installs.</p></div>
     <p>One Raspberry Pi 5 (4 × Cortex-A76, 15 GiB RAM, <code>aarch64</code>, 16 KiB pages, Debian 12 class). The Ratatoskr services run as systemd units, one for each role; PostgreSQL, NATS and the metrics stack are containers.</p>
     <div class="card lanes">
       <div class="lane">
@@ -1212,7 +1212,7 @@ tr.dim-row { opacity: 0.35; }
     `<tr><td class="n"><code>${port}</code></td><td><code style="white-space:nowrap">${bind}</code></td><td>${esc(owner)}</td><td>${esc(repo)}</td><td>${plane}</td><td><span class="st ${st}">${ST[st]}</span></td><td>${esc(note)}</td></tr>`).join("");
 
   const GAPS = [
-    ["Only Platform ever ran on the host. The first deployment of the other services is described, and nobody has run it.", "docs/DEPLOYMENT_TARGET.md › The host is frozen as of 2026-08-21; docs/FIRST_DEPLOYMENT.md › Nobody has run it on the host yet"],
+    ["Only Platform ever ran on the host. The first deployment of the other services is described, and nobody has run it.", "docs/DEPLOYMENT_TARGET.md, top; docs/FIRST_DEPLOYMENT.md › Nobody has run it on the host yet"],
     ["The browser worker of the extractor has a deploy example and no systemd unit, and the playbook does not install it. Rendering is off by default, so a page that is an empty JavaScript shell fails.", "extractor/deploy/systemd/browser-worker.conf.example; deploy/ansible/group_vars/all/services.json › ratatoskr_services; extractor/docs/specs/render-pipeline.md › rendering_disabled"],
     ["A scheduled digest sends no message. The user finds it on the page of the web client only.", "integrations/channel-digests/docs/INTERFACES.md › queues no report"],
     ["Knowledge publishes the completed analysis of posts and of archive items, and no durable reads these two events. The sources do not learn that the analysis exists.", "knowledge/crates/knowledge/src/event_outbox.rs › AnalysisCompleted, AiArchiveAnalysisCompleted; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],

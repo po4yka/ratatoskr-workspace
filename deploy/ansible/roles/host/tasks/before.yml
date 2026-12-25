@@ -1,0 +1,21 @@
+---
+# The first tasks on the host, and they only read. The role `host` creates the directories of the
+# data below /mnt/nvme. Without the disk that belongs there, they would be plain directories on the
+# boot device, and the databases would write to an SD card (DEPLOYMENT_TARGET.md, Storage).
+
+- name: The device that holds /mnt/nvme, or the nearest directory above it that exists
+  ansible.builtin.shell:
+    cmd: |
+      d=/mnt/nvme
+      until [ -e "$d" ]; do d=$(dirname "$d"); done
+      findmnt -no SOURCE -T "$d"
+  register: ratatoskr_data_device
+  changed_when: false
+
+- name: It is not an SD card
+  ansible.builtin.assert:
+    that: ratatoskr_data_device.stdout is not search('/mmcblk')
+    fail_msg: >-
+      Refused before the first change: /mnt/nvme is on {{ ratatoskr_data_device.stdout | trim }}, an SD card. Mount the
+      disk of the data there first. docs/DEPLOYMENT_TARGET.md (Storage) says why.
+    quiet: true
