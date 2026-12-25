@@ -86,6 +86,7 @@ assert_service_has knowledge 'RATATOSKR__INGEST__PROVIDER_MODE: openrouter'
 assert_service_has knowledge 'RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN'
 assert_service_has knowledge 'RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN'
 assert_service_has platform 'RATATOSKR__IDENTITY__WEB_ORIGIN'
+assert_service_has telegram-webhook 'RATATOSKR__PLATFORM__WEB_BASE_URL'
 assert_service_has telegram-dispatcher 'RATATOSKR__PLATFORM__WEB_BASE_URL'
 
 # nginx_runs_the_site_file_of_the_host

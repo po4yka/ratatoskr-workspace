@@ -39,9 +39,12 @@ bot_seq() { if [[ -f "$S/logs/fake-bot.jsonl" ]]; then jq -s 'map(.seq) | max //
 bot_calls_after() { jq -rs --argjson seq "$1" --arg method "$2" '[.[] | select(.seq > $seq and ((.method | ascii_downcase) == $method))] | length' "$S/logs/fake-bot.jsonl"; }
 # reply_sequence_after SEQ: one "method:first 80 characters of the text" line per reply call after SEQ, in call order.
 reply_sequence_after() { jq -rs --argjson seq "$1" '[.[] | select(.seq > $seq and ((.method | ascii_downcase) | IN("sendmessage","editmessagetext")))] | map((.method | ascii_downcase) + ":" + ((.request.text // "") | gsub("\n"; " ") | .[0:80])) | .[]' "$S/logs/fake-bot.jsonl"; }
+# button_after SEQ METHOD: the address behind the button of the last call of that method after SEQ.
+button_after() { jq -rs --argjson seq "$1" --arg method "$2" '[.[] | select(.seq > $seq and ((.method | ascii_downcase) == $method))] | last | .request.reply_markup | if type == "string" then fromjson else . end | .inline_keyboard[0][0].url // ""' "$S/logs/fake-bot.jsonl"; }
 tap_seq() { if [[ -f "$S/logs/tap.jsonl" ]]; then jq -s 'map(.seq) | max // 0' "$S/logs/tap.jsonl"; else echo 0; fi; }
 # capture_statuses TAP_SEQ: the status of every /v1/captures* call the tap recorded after TAP_SEQ, in order, space separated. A retry, a conflict or a refusal shows here; the reply the sender saw does not.
 capture_statuses() { jq -rs --argjson seq "${1:-0}" '[.[] | select(.seq > $seq and (.path | startswith("/v1/captures"))) | .status | tostring] | join(" ")' "$S/logs/tap.jsonl"; }
+failed_operations() { q ratatoskr "select count(*) from operations.operations where status = 'failed'"; }
 terminal_operations() { q ratatoskr "select count(*) from operations.operations where status in ('succeeded','partially_succeeded','failed')"; }
 
 flow_run() {
@@ -108,6 +111,8 @@ flow_run() {
   untilt 'reply_sequence_after "$seq" | grep -q "^editmessagetext:.*Direct Extraction Fixture"' 120
   reply_sequence_after "$seq" >"$EV/replies-pdf.txt"
   assert the_last_edit_shows_the_analysis 'tail -1 "$EV/replies-pdf.txt" | grep -q "^editmessagetext:.*Direct Extraction Fixture"' "replies in order: $(tr "\n" "|" <"$EV/replies-pdf.txt")"
+  local button first_button
+  first_button=$(button_after "$seq" editmessagetext)
   assert no_reply_is_a_refusal '[ "$(grep -c "Could not save" "$EV/replies-pdf.txt")" = 0 ]'
 
   info "an attachment that is not a PDF"
@@ -146,6 +151,36 @@ Send a PDF document with a text layer; images, video, voice, and audio are not s
   sleep 5
   assert redelivered_update_is_acknowledged_to_telegram '[ "$status" = 200 ]' "http=$status"
   assert redelivered_update_creates_no_operation_and_no_capture_call '[ "$(q ratatoskr "select count(*) from operations.operations")" = "$ops_before" ] && [ -z "$(capture_statuses "$tap2")" ]' "operations $ops_before, capture calls: $(capture_statuses "$tap2")"
+
+  info "the same file sent again by hand, and a file that failed"
+  local again='{"document":{"file_id":"doc1.pdf","file_unique_id":"u1","file_name":"notes.pdf","mime_type":"application/pdf","file_size":1400}}'
+  local broken='{"document":{"file_id":"broken.pdf","file_unique_id":"u3","file_name":"broken.pdf","mime_type":"application/pdf","file_size":40}}'
+  seq=$(bot_seq)
+  ops_before=$(q ratatoskr "select count(*) from operations.operations")
+  status=$(post_update 1007 "$again")
+  untilt '[ "$(bot_calls_after "$seq" sendmessage)" -ge 1 ]' 30
+  reply_sequence_after "$seq" >"$EV/replies-again.txt"
+  assert a_file_sent_again_shows_its_analysis_in_a_new_message 'head -1 "$EV/replies-again.txt" | grep -q "^sendmessage:.*Direct Extraction Fixture"' "$(tr "\n" "|" <"$EV/replies-again.txt")"
+  button=$(button_after "$seq" sendmessage)
+  assert the_analysis_shown_again_has_the_button_of_the_first_one '[[ "$button" == https://read.example.test/documents/????????-* && "$button" = "$first_button" ]]' "first: $first_button; again: $button"
+  assert a_file_sent_again_starts_no_operation '[ "$(q ratatoskr "select count(*) from operations.operations")" = "$ops_before" ]'
+  printf '%%PDF-1.7\nthis is no document\n%%%%EOF\n' >"$S/fx/botfiles/broken.pdf"
+  status=$(post_update 1008 "$broken")
+  untilt '[ "$(failed_operations)" -ge 1 ]' 60
+  sleep 3
+  assert a_broken_file_fails '[ "$(failed_operations)" = 1 ]' "failed operations: $(failed_operations)"
+  seq=$(bot_seq)
+  status=$(post_update 1009 "$broken")
+  untilt '[ "$(failed_operations)" -ge 2 ]' 60
+  untilt 'reply_sequence_after "$seq" | grep -q "^editmessagetext:"' 30
+  reply_sequence_after "$seq" >"$EV/replies-retry.txt"
+  assert a_failed_file_sent_again_is_tried_again '[ "$(failed_operations)" = 2 ]' "failed operations: $(failed_operations)"
+  assert the_new_try_has_its_own_message '[ "$(head -1 "$EV/replies-retry.txt" | cut -d: -f1)" = sendmessage ]' "$(tr "\n" "|" <"$EV/replies-retry.txt")"
+  seq=$(bot_seq)
+  ops_before=$(q ratatoskr "select count(*) from operations.operations")
+  status=$(post_update 1009 "$broken")
+  sleep 5
+  assert a_redelivery_of_the_new_try_changes_nothing '[ "$(q ratatoskr "select count(*) from operations.operations")" = "$ops_before" ] && [ "$(bot_calls_after "$seq" sendmessage)" = 0 ]'
 
   info "session loss: the Platform sessions of the sender are revoked while the webhook runs (R4-08; a row cannot be deleted, the audit trail references it)"
   local deleted tap3 exchange

@@ -70,7 +70,8 @@
       "role_file": true,
       "operator_port": 9467,
       "settings": {
-        "RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID": "{{ ratatoskr_telegram_owner_user_id }}"
+        "RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID": "{{ ratatoskr_telegram_owner_user_id }}",
+        "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
     },
     {
