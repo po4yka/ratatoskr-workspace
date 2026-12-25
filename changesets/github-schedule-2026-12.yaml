@@ -18,5 +18,10 @@ compatibility:
     Platform already takes registrations of ratatoskr-github. The name of a schedule holds the user. The rows incremental-sync and full-sync
     that an operator wrote by hand have other names and would start each sync twice, so a database that holds them is created again.
 rollback: In the opposite order. The registered rows stay and go on, and an operator can disable them.
-evidence: {}
-open_risks: []
+evidence:
+  integration: >-
+    F7 of integration/native/run.sh passed on 2026-12-25 with 89 assertions against platform 9d14f9f, knowledge 9f958ac and
+    github 17b81e4, whose code is the code of 9bb419a. GitHub itself was a fake.
+open_risks:
+  - A tick of the full sync at 04:30 UTC did not run in any test.
+  - No synchronisation ran against the real GitHub.

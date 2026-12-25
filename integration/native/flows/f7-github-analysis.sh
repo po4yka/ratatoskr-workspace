@@ -118,7 +118,7 @@ first_tick_leg() {
   assert the_durable_of_the_sync_requests_is_drained '[ "$(dur ratatoskr_github_sync_requests)" = "cmd.github.sync.requested.v1 300 -1" ] && [ "$(pending ratatoskr_github_sync_requests)" = 0 ]' "$(dur ratatoskr_github_sync_requests); pending $(pending ratatoskr_github_sync_requests)"
   assert the_operation_ends_succeeded_for_its_owner '[ "$SYNC_STATUS" = succeeded ] && [ "$(jq -r .kind "$EV/op-sync-1.json")" = github.sync ]' "$SYNC_STATUS $(jq -c '[.errors,.warnings]' "$EV/op-sync-1.json")"
   assert the_catalog_reports_every_stage_of_the_scan '[ "$(reports_of "$SYNC_OP")" = "$every_stage" ]' "reports on the stream: $(reports_of "$SYNC_OP")"
-  # Fails against platform 8bb15ef, which drops a second report with the same status; see README.md.
+  # Platform dropped a second report with the same status before 9d14f9f.
   assert the_owner_sees_every_stage_of_the_scan '[ "$SYNC_PROGRESS" = "$every_stage" ]' "progress through Edge: $SYNC_PROGRESS"
   status=$(call sync-listed GET "$EDGE/v1/operations?kind=github.sync" "$T2")
   assert the_owner_finds_the_operation_in_the_listing '[ "$status" = 200 ] && jq -e --arg op "$SYNC_OP" ".operations | map(.operation_id) | index(\$op) != null" "$EV/sync-listed.resp.body" >/dev/null' "http=$status $(head -c 300 "$EV/sync-listed.resp.body")"
@@ -198,7 +198,7 @@ reconnect_leg() {
   untilt '[ "$(schedules_enabled)" = "true true" ]' 30
   assert both_schedules_are_enabled_again '[ "$(schedules_enabled)" = "true true" ]' "enabled: $(schedules_enabled)"
   after_tick $((ticks + 1)) sync-reconnected
-  # Fails against platform 8bb15ef, which keeps the due time of a disabled schedule; see README.md.
+  # Platform kept the due time of a disabled schedule before 9d14f9f.
   assert the_reconnect_publishes_no_command_for_the_time_without_a_token '[ "$(occurrence $((ticks + 1)) "extract(epoch from o.due_at) > $reconnected_at")" = t ]' "the first tick after the reconnect at $(date -u -d "@$reconnected_at" +%T) was due at $(occurrence $((ticks + 1)) "to_char(o.due_at at time zone 'UTC', 'HH24:MI:SS') || ' and came ' || o.drift_seconds || ' s late'")"
   assert the_operation_after_the_reconnect_ends_succeeded '[ "$SYNC_STATUS" = succeeded ]' "$SYNC_STATUS progress: $SYNC_PROGRESS $(jq -c '[.errors,.warnings]' "$EV/op-sync-reconnected.json")"
   assert only_the_new_token_is_used_after_the_reconnect '[ "$(provider_requests "$before" ".auth == \"present\"" | jq -r "map(.token) | unique | join(\",\")")" = "$(pat_digest pat2 | cut -c1-12)" ]' "$(provider_requests "$before" '.auth == "present"' | jq -c 'map(.path)')"
