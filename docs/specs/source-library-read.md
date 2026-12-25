@@ -1,12 +1,13 @@
 # Reading a source library
 
 How a client reads what a source service holds for a user, and how it goes from a record to its analysis. The services are GitHub,
-Instagram, Threads, X, Claude and Vault. The records of each service are described in its own `docs/specs`.
+Instagram, Threads, X, ChatGPT, Claude and Vault. The records of each service are described in its own `docs/specs`.
 
 ## Path
 
 - Edge serves one prefix for each service and sends the request to its loopback listener without a change of the path: `/v1/gh`,
-  `/v1/instagram`, `/v1/threads`, `/v1/x`, `/v1/claude` and `/v1/vault`. A prefix whose gateway route is not configured has no routes.
+  `/v1/instagram`, `/v1/threads`, `/v1/x`, `/v1/chatgpt`, `/v1/claude` and `/v1/vault`. A prefix whose gateway route is not
+  configured has no routes.
 - Edge authenticates the user and names them in `x-ratatoskr-user-id`. It removes every `x-ratatoskr-` header of the client. The service trusts
   the header, because only Edge can reach the listener.
 
@@ -33,7 +34,6 @@ Instagram, Threads, X, Claude and Vault. The records of each service are describ
 - `404` means that there is no finished analysis: the record waits, it failed, or it has no text. While a newer version of the source is
   analysed, the answer is the older analysis.
 
-Planned: `/v1/chatgpt`.
-
 Tests: `ratatoskr-github/services/catalog/tests/repository_reads.rs`,
+`ratatoskr-chatgpt/crates/chatgpt-archive/tests/read_routes.rs`,
 `ratatoskr-claude/services/claude-archive/tests/read_routes.rs`, `ratatoskr-platform/crates/public-api/tests/library_reader.rs`.
