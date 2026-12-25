@@ -13,7 +13,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/22", "https://github.com/po4yka/ratatoskr-claude/pull/23", "https://github.com/po4yka/ratatoskr-claude/pull/26", "https://github.com/po4yka/ratatoskr-claude/pull/27", "https://github.com/po4yka/ratatoskr-claude/pull/28", "https://github.com/po4yka/ratatoskr-claude/pull/29", "https://github.com/po4yka/ratatoskr-claude/pull/30"]
   - path: repos/ai-archive/chatgpt
     role: the same for ChatGPT, with nested archives and numbered parts
-    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/25", "https://github.com/po4yka/ratatoskr-chatgpt/pull/28", "https://github.com/po4yka/ratatoskr-chatgpt/pull/29"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/25", "https://github.com/po4yka/ratatoskr-chatgpt/pull/28", "https://github.com/po4yka/ratatoskr-chatgpt/pull/29", "https://github.com/po4yka/ratatoskr-chatgpt/pull/30"]
 dependency_order:
   - platform, which creates the cancel durables and raises the limit
   - the importers, in any order

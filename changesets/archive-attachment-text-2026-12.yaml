@@ -6,8 +6,10 @@ repositories:
     role: puts the text of an attachment in its place in the conversation, under a header with its name, and sends the text of a message or a project that the contract refused before
     pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/31", "https://github.com/po4yka/ratatoskr-claude/pull/34", "https://github.com/po4yka/ratatoskr-claude/pull/35"]
   - path: repos/ai-archive/chatgpt
-    role: the same for ChatGPT
-    pull_requests: []
+    role: >-
+      puts the text of an attached file into the message that attached it, if the file itself is plain UTF-8 text. An export of ChatGPT
+      holds no text that somebody extracted from a PDF or an office document.
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/31"]
   - path: repos/knowledge
     role: bounds the context of a conversation, so that a long one is analysed in part and does not wait for ever
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/42"]
