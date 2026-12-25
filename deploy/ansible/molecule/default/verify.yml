@@ -39,15 +39,15 @@
           tags: sites_verifier
       tags: sites_verifier
 
-    # --- sites_tree_and_ingress ---------------------------------------------------------------
-    - name: "sites_tree_and_ingress: the bundle tree"
-      tags: sites_tree_and_ingress
+    # --- sites_tree -------------------------------------------------------------------------------
+    - name: "sites_tree: the bundle tree"
+      tags: sites_tree
       ansible.builtin.stat:
         path: /mnt/nvme/ratatoskr/sites
       register: sites_tree
 
-    - name: "sites_tree_and_ingress: only sites writes and the gateway group reads"
-      tags: sites_tree_and_ingress
+    - name: "sites_tree: only sites writes and the gateway group reads"
+      tags: sites_tree
       ansible.builtin.assert:
         that:
           - sites_tree.stat.exists
@@ -57,25 +57,8 @@
           - sites_tree.stat.mode == '2750'
         quiet: true
 
-    - name: "sites_tree_and_ingress: the resulting tunnel rules"
-      tags: sites_tree_and_ingress
-      ansible.builtin.slurp:
-        src: /etc/cloudflared/config.yml
-      register: sites_ingress
-
-    - name: "sites_tree_and_ingress: one site rule and the existing API and catch-all rules"
-      tags: sites_tree_and_ingress
-      ansible.builtin.assert:
-        that:
-          - (sites_ingress.content | b64decode).count('# BEGIN ratatoskr-sites') == 1
-          - "(sites_ingress.content | b64decode).count('hostname: garden.example.test') == 1"
-          - "(sites_ingress.content | b64decode).count('service: http://127.0.0.1:8183') == 1"
-          - "'hostname: api.example.test' in (sites_ingress.content | b64decode)"
-          - "'service: http_status:404' in (sites_ingress.content | b64decode)"
-        quiet: true
-
-    - name: "sites_tree_and_ingress: no approval reaches no site"
-      tags: sites_tree_and_ingress
+    - name: "sites_tree: no approval reaches no site"
+      tags: sites_tree
       ansible.builtin.uri:
         url: http://127.0.0.1:8183/
         headers:
@@ -84,8 +67,8 @@
         return_content: true
       register: sites_unknown
 
-    - name: "sites_tree_and_ingress: the gateway refuses the unapproved hostname"
-      tags: sites_tree_and_ingress
+    - name: "sites_tree: the gateway refuses the unapproved hostname"
+      tags: sites_tree
       ansible.builtin.assert:
         that: sites_unknown.json.code == 'sites.gateway.unknown_host'
         quiet: true
@@ -170,26 +153,6 @@
         fail_msg: "{{ web_disk.stdout }}"
         quiet: true
 
-    - name: "web_client: the tunnel rules"
-      tags: web_client
-      ansible.builtin.slurp:
-        src: /etc/cloudflared/config.yml
-      register: web_tunnel
-
-    - name: "web_client: one rule for the client before the catch-all, and the other rules stay"
-      tags: web_client
-      vars:
-        rules: "{{ (web_tunnel.content | b64decode | from_yaml).ingress }}"
-        by_hostname: "{{ rules | selectattr('hostname', 'defined') | items2dict(key_name='hostname', value_name='service') }}"
-        hostnames: "{{ rules | selectattr('hostname', 'defined') | map(attribute='hostname') }}"
-      ansible.builtin.assert:
-        that:
-          - hostnames | length == hostnames | unique | length
-          - by_hostname['read.example.test'] == 'http://127.0.0.1:8184'
-          - by_hostname['api.example.test'] == 'http://127.0.0.1:8080'
-          - rules[-1].service == 'http_status:404'
-        quiet: true
-
     # --- host_facts -------------------------------------------------------------------------------
     - name: "host_facts: every user exists with its own group and memberships"
       ansible.builtin.command: id -nG {{ item }}
@@ -269,7 +232,7 @@
     - name: "host_facts: they name the bridge subnet, the five operator ports and the readiness port"
       ansible.builtin.assert:
         that:
-          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9464:9468 proto tcp')
+          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9464:9466 proto tcp')
           - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9474 proto tcp')
         fail_msg: "{{ ufw.stdout }}"
 
@@ -872,7 +835,7 @@
     # systemd-journal. The tmpfiles entry replaces the ACL of the namespace directory and of its
     # journal files, so they name the group ratatoskr-notes only: not the group adm that Debian puts
     # in the default ACL of /var/log/journal. journald@ratatoskr-notes-sync.conf bounds the
-    # namespace to 8 MiB in files of 2 MiB, because /var/log is a 128 MiB log2ram tmpfs on the host.
+    # namespace to 8 MiB in files of 2 MiB, because /var/log is on the SD card of the host.
     # The case logs one line through the namespace, as a sync unit does, so the instance starts with
     # the limits and writes a real journal file.
     - name: "notes_journal_namespace: the installed tmpfiles entry and journald configuration"
@@ -1142,6 +1105,45 @@
           {{ notes_key.stat.size | default('missing') }} bytes, {{ notes_key.stat.pw_name | default('') }}
           {{ notes_key.stat.mode | default('') }}
 
+    # --- database_backup ----------------------------------------------------------------------------
+    - name: "database_backup: the timers of the dump and of the copy run, and start at boot"
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          systemctl is-active ratatoskr-backup.timer ratatoskr-offhost-backup.timer
+          systemctl is-enabled ratatoskr-backup.timer ratatoskr-offhost-backup.timer
+      changed_when: false
+
+    - name: "database_backup: the unit writes one dump, which has the users of Platform"
+      ansible.builtin.shell:
+        cmd: |
+          set -eo pipefail
+          systemctl start ratatoskr-backup.service
+          docker exec -i shared-postgres pg_restore --list < /mnt/nvme/backups/ratatoskr/ratatoskr-*.dump \
+            | grep 'TABLE DATA identity users'
+        executable: /bin/bash
+      changed_when: false
+
+    # There is no bucket here. The refused connection comes after the dump and the configuration were
+    # found, archived and encrypted.
+    - name: "database_backup: the unit of the copy gets as far as the bucket"
+      ansible.builtin.shell:
+        cmd: |
+          systemctl start ratatoskr-offhost-backup.service && exit 1
+          systemctl reset-failed ratatoskr-offhost-backup.service
+          journalctl -u ratatoskr-offhost-backup.service --output=cat \
+            | grep 'http://127.0.0.1:9/recovery/ratatoskr-platform/.*/postgresql/ratatoskr-.*\.dump\.age'
+      changed_when: false
+
+    - name: "database_backup: only root reads the settings of the copy, and nothing of it is left on the disk"
+      ansible.builtin.shell:
+        cmd: >-
+          stat -c '%U:%G %a' /etc/ratatoskr/offhost-backup.env;
+          ls -A /mnt/nvme/backups/ratatoskr/offhost-stage | wc -l
+      register: backup_copy
+      changed_when: false
+      failed_when: backup_copy.stdout_lines != ['root:root 600', '0']
+
     # --- monitoring_lines ---------------------------------------------------------------------------
     - name: "monitoring_lines: the files of the stack"
       ansible.builtin.slurp:
@@ -1301,13 +1303,15 @@
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
     # --- operator_values ----------------------------------------------------------------------------
-    - name: "operator_values: a vault file without the embeddings, with a price in dollars, half a Threads app and an X app without prices"
+    - name: "operator_values: a vault file without the embeddings, with a price in dollars, a private key for the backup, half a Threads app and an X app without prices"
       ansible.builtin.shell:
         cmd: >-
           {{ playbook }}
           -e '{"ratatoskr_knowledge_embeddings": {},
           "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
           "output_micro_usd_per_mtoken": 220000, "reasoning_effort": "little"},
+          "ratatoskr_backup_copy": {"endpoint": "https://s3.example.test", "bucket": "recovery", "region": "test-1",
+          "age_recipient": "AGE-SECRET-KEY-1TEST"},
           "ratatoskr_threads_app": {"app_id": "1"}, "ratatoskr_x_app": {"client_id": "1", "daily_posts": "many"}}'
           > {{ scratch }}/values.log 2>&1
       register: values
@@ -1324,7 +1328,8 @@
             ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken; ratatoskr_knowledge_analysis\.reasoning_effort;
             ratatoskr_knowledge_embeddings\.provider;
             ratatoskr_knowledge_embeddings\.model; ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken;
-            ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
+            ratatoskr_backup_copy\.endpoint, bucket, region and age_recipient \(the public key, age1\.\.\.\)
+            with [a-z_.]+ and backup_s3_secret_access_key, all or none; ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
             [a-z ]+, with [a-z_.]+ and x_bearer_token, all or none\.')
           - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
 
@@ -1346,40 +1351,8 @@
           'RATATOSKR__PROVIDER__OPENROUTER__REASONING_EFFORT=none']
         fail_msg: "{{ models.stdout }}"
 
-    # --- cluster_before -----------------------------------------------------------------------------
-    - name: "cluster_before: a cluster whose image has no pgvector"
-      ansible.builtin.command:
-        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}", "{{ vector_control }}.away"]
-      vars: &vector_control
-        vector_control: /usr/share/postgresql/17/extension/vector.control
-      changed_when: true
-
-    # Another state directory has no record of the SQL file that made the database.
-    - name: "cluster_before: and a database that this playbook did not make"
-      ansible.builtin.shell:
-        cmd: "{{ playbook }} -e ratatoskr_state_dir=/var/lib/ratatoskr-other > {{ scratch }}/cluster.log 2>&1"
-      register: cluster
-      failed_when: false
-      delegate_to: localhost
-      become: false
-      changed_when: false
-
-    - name: "cluster_before: pgvector is back"
-      ansible.builtin.command:
-        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}.away", "{{ vector_control }}"]
-      vars: *vector_control
-      changed_when: true
-
-    - name: "cluster_before: refused before any change, naming both"
-      ansible.builtin.assert:
-        that:
-          - cluster.rc != 0
-          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('has no extension vector')
-          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('an earlier installation')
-          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is not search('changed=[1-9]')
-
-    # --- storage_before -----------------------------------------------------------------------------
-    - name: "storage_before: a host where the directory of the data is on the SD card"
+    # --- host_before --------------------------------------------------------------------------------
+    - name: "host_before: a host where the directory of the data is on the SD card"
       ansible.builtin.copy:
         dest: /usr/local/bin/findmnt
         content: |
@@ -1387,26 +1360,75 @@
           echo /dev/mmcblk0p2
         mode: "0755"
 
-    - name: "storage_before: the playbook against it"
+    - name: "host_before: and a unit of another installation"
+      ansible.builtin.file:
+        path: /etc/systemd/system/ratatoskr-other.service
+        state: touch
+        mode: "0644"
+
+    # Another path of the compose file is the record of another playbook run, so the cluster is foreign.
+    - name: "host_before: the playbook against it"
       ansible.builtin.shell:
-        cmd: "{{ playbook }} > {{ scratch }}/storage.log 2>&1"
-      register: storage
+        cmd: >-
+          {{ playbook }} -e ratatoskr_postgres_compose=/etc/ratatoskr/postgres/other.yaml > {{ scratch }}/host.log 2>&1
+      register: host_before
       failed_when: false
       delegate_to: localhost
       become: false
       changed_when: false
 
-    - name: "storage_before: findmnt is the one of the system again"
+    - name: "host_before: the host is as it was"
       ansible.builtin.file:
-        path: /usr/local/bin/findmnt
+        path: "{{ item }}"
         state: absent
+      loop: [/usr/local/bin/findmnt, /etc/systemd/system/ratatoskr-other.service]
 
-    - name: "storage_before: refused before any change, naming the device"
+    - name: "host_before: refused before any change, naming each problem and nothing of this playbook"
       ansible.builtin.assert:
         that:
-          - storage.rc != 0
-          - lookup('ansible.builtin.file', scratch ~ '/storage.log') is search('is on /dev/mmcblk0p2')
-          - lookup('ansible.builtin.file', scratch ~ '/storage.log') is not search('changed=[1-9]')
+          - host_before.rc != 0
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/host.log') is search('/mnt/nvme is on /dev/mmcblk0p2, an SD card')
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/host.log') is search('did not make the
+            cluster in /mnt/nvme/shared-postgres/data, the container shared-postgres, the unit ratatoskr-other.service \\(')
+          - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('changed=[1-9]')
+
+    # --- cluster ------------------------------------------------------------------------------------
+    # From the host, as a service connects. Inside the container every connection is trusted.
+    - name: "cluster: a role with a wrong password"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --network
+          - host
+          - "{{ postgres_image }}"
+          - psql
+          - postgresql://ratatoskr_edge:wrong@127.0.0.1:5432/ratatoskr
+          - -c
+          - select 1
+      vars:
+        postgres_image: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/host.yml') | from_yaml).ratatoskr_postgres_image }}"
+      register: wrong_password
+      failed_when: "'password authentication failed' not in wrong_password.stderr"
+      changed_when: false
+
+    - name: "cluster: room for the pools of every service, and checksums for the pages"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - shared-postgres
+          - psql
+          - -XAtU
+          - postgres
+          - -c
+          - select current_setting('max_connections'), current_setting('data_checksums')
+      register: cluster
+      failed_when: cluster.stdout | trim != '200|on'
+      changed_when: false
 
     # --- pins_match_lock ----------------------------------------------------------------------------
     - name: "pins_match_lock: a lock whose extractor commit is not the submodule's"

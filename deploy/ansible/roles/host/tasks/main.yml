@@ -1,5 +1,5 @@
 # Every host fact a reflash resets and Ratatoskr depends on (DEPLOYMENT_TARGET.md "What the reflash
-# resets"): users, groups, directories, the target, logrotate and tmpfiles, and the firewall rule.
+# resets"): users, groups, directories, the target, logrotate and tmpfiles.
 
 - name: The shared groups
   ansible.builtin.group:
@@ -171,25 +171,3 @@
     name: ratatoskr.target
     enabled: true
     daemon_reload: true
-
-- name: The monitoring bridge reaches the operator listeners through the host firewall
-  ansible.builtin.command:
-    argv:
-      - ufw
-      - allow
-      - proto
-      - tcp
-      - from
-      - "{{ ratatoskr_monitoring_subnet }}"
-      - to
-      - any
-      - port
-      - "{{ item }}"
-      - comment
-      - ratatoskr operator listeners, from the monitoring bridge
-  loop: "{{ ratatoskr_monitoring_ports }}"
-  register: ratatoskr_ufw
-  changed_when: "'Skipping' not in ratatoskr_ufw.stdout"
-
-- name: Site routes in the existing tunnel configuration
-  ansible.builtin.import_tasks: sites-ingress.yml

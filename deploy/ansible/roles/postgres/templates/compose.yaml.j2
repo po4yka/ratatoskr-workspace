@@ -1,0 +1,47 @@
+# PostgreSQL of Ratatoskr, as the bus is a container too. Written by ratatoskr-workspace deploy/ansible.
+#
+#     sudo docker compose -f {{ ratatoskr_postgres_compose }} up -d
+
+name: {{ ratatoskr_postgres_container }}
+
+services:
+  postgres:
+    image: {{ ratatoskr_postgres_image }}
+    container_name: {{ ratatoskr_postgres_container }}
+    restart: unless-stopped
+
+    # The pools of the services add up to about 150 connections, and the default of the server is 100.
+    command: [postgres, -c, max_connections=200]
+
+    # Read only when the data directory is empty.
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres.password
+      POSTGRES_INITDB_ARGS: --data-checksums
+
+    # The publication is the boundary: PostgreSQL listens on every address inside the container.
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    # Absolute paths, never a named volume, which would be on the disk of the Docker daemon.
+    volumes:
+      - {{ ratatoskr_postgres_data }}:/var/lib/postgresql/data
+      - /etc/ratatoskr/secrets/postgres/postgres.password:/run/secrets/postgres.password:ro
+
+    # A parallel build of a vector index needs `maintenance_work_mem` here, and the default is 64 MiB.
+    shm_size: 256m
+
+    # A shutdown writes a checkpoint. After the default of 10 seconds Docker would kill it.
+    stop_grace_period: 1m
+
+    healthcheck:
+      # Over TCP: the server that fills an empty data directory listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

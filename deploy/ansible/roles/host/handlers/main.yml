@@ -1,5 +1,0 @@
-# The upstream cloudflared unit has no ExecReload. Apply a changed validated config in either case.
-- name: Reload cloudflared
-  ansible.builtin.command:
-    argv: [systemctl, reload-or-restart, cloudflared.service]
-  changed_when: true

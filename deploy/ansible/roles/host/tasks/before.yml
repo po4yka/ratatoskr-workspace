@@ -1,8 +1,10 @@
 ---
-# The first tasks on the host, and they only read. The role `host` creates the directories of the
-# data below /mnt/nvme. Without the disk that belongs there, they would be plain directories on the
-# boot device, and the databases would write to an SD card (DEPLOYMENT_TARGET.md, Storage).
+# The first tasks on the host, and they only read. Without them a run would write to the wrong disk,
+# or mix its files with those of an installation that it does not know.
 
+# The role `host` creates the directories of the data below /mnt/nvme. Without the disk that belongs
+# there, they would be plain directories on the boot device, and the databases would write to an SD
+# card (DEPLOYMENT_TARGET.md, Storage).
 - name: The device that holds /mnt/nvme, or the nearest directory above it that exists
   ansible.builtin.shell:
     cmd: |
@@ -12,10 +14,37 @@
   register: ratatoskr_data_device
   changed_when: false
 
-- name: It is not an SD card
+# Each container has its compose file from this playbook, which is written before the container is
+# made. Without that file, the container and what holds its port belong to another installation.
+- name: The containers and the units that are there already
+  ansible.builtin.shell:
+    cmd: |
+      foreign() { # NAME PORT COMPOSE_FILE
+        [ -e "$3" ] || { docker ps -a -f "name=^$1\$"; docker ps -f "publish=$2"; } | sed -n '/^CONTAINER ID/d; s/.* /the container /p'
+      }
+      { foreign {{ ratatoskr_postgres_container }} 5432 {{ ratatoskr_postgres_compose }}
+        foreign ratatoskr-nats 4222 /etc/nats/compose.yaml; } | sort -u
+      [ -e {{ ratatoskr_postgres_compose }} ] || [ ! -e {{ ratatoskr_postgres_data }}/PG_VERSION ] ||
+        echo 'the cluster in {{ ratatoskr_postgres_data }}'
+      find /etc/systemd/system -maxdepth 1 -name 'ratatoskr-*.service' -printf 'the unit %f\n' | sort
+  register: ratatoskr_present
+  changed_when: false
+
+- name: The host is one that this playbook can use
   ansible.builtin.assert:
-    that: ratatoskr_data_device.stdout is not search('/mmcblk')
-    fail_msg: >-
-      Refused before the first change: /mnt/nvme is on {{ ratatoskr_data_device.stdout | trim }}, an SD card. Mount the
-      disk of the data there first. docs/DEPLOYMENT_TARGET.md (Storage) says why.
+    that: ratatoskr_host_problems | length == 0
+    fail_msg: "Refused before the first change: {{ ratatoskr_host_problems | join('; ') }}."
     quiet: true
+  vars:
+    # Every unit that a pinned repository ships, the backup units of Platform included.
+    ratatoskr_known_units: >-
+      {{ query('ansible.builtin.fileglob', *([ratatoskr_workspace_root]
+               | product(ratatoskr_pins.values() | map(attribute='path'), ['deploy'], ['systemd', 'backup'], ['*.service'])
+               | map('join', '/')))
+         | map('basename') | map('regex_replace', '^', 'the unit ') | list + ['the unit ratatoskr-readiness.service'] }}
+    ratatoskr_foreign: "{{ ratatoskr_present.stdout_lines | difference(ratatoskr_known_units) | sort }}"
+    ratatoskr_host_problems: >-
+      {{ (['/mnt/nvme is on ' ~ ratatoskr_data_device.stdout | trim ~ ', an SD card (docs/DEPLOYMENT_TARGET.md, Storage)']
+          if ratatoskr_data_device.stdout is search('/mmcblk') else [])
+         + (['this playbook did not make ' ~ ratatoskr_foreign | join(', ') ~ ' (docs/FIRST_DEPLOYMENT.md, section 4)']
+            if ratatoskr_foreign else []) }}

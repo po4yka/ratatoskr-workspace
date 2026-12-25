@@ -93,7 +93,3 @@
   until: ratatoskr_web_answer.content | default('') == ratatoskr_web_page.content | b64decode
   retries: 10
   delay: 1
-
-# The public name comes last: it must not lead to a listener that is not there.
-- name: The route of the web client in the existing tunnel configuration
-  ansible.builtin.import_tasks: ingress.yml

@@ -39,17 +39,23 @@ Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 
 ## The host before the first change
 
-The first tasks on the host only read. A run ends before its first change, and names the device, when `/mnt/nvme` is on
-an SD card (`/dev/mmcblk*`). That is also so when nothing is mounted there and the root filesystem is on the card:
-provisioning would create plain directories, and the databases would write to the boot device.
+The first tasks on the host only read. A run ends before its first change, and names each problem, when:
 
-A run also ends before its first change, and names each problem, when the `shared-postgres` container:
+- `/mnt/nvme` is on an SD card (`/dev/mmcblk*`). That is also so when nothing is mounted there and the root filesystem
+  is on the card: provisioning would create plain directories, and the databases would write to the boot device.
+- The host has a part of an installation that this playbook did not make. That is a container with the name or the port of
+  PostgreSQL or of the bus while the compose file of the playbook is missing, a cluster in the data directory without
+  that file, or a unit `ratatoskr-*.service` that no pinned repository ships. Edge applies its schema only when it finds
+  none, so the database of another installation would stay.
 
-- is not running or accepts no connection;
-- runs another major version than 17;
-- does not offer the extension `vector`, which the role file of Knowledge creates;
-- holds a database `ratatoskr` and the host has no record that this playbook made it. Edge applies its schema only when
-  it finds none, so the schema of an earlier installation would stay.
+## The cluster
+
+- Provisioning makes the container `shared-postgres`: PostgreSQL 17 with pgvector, from an image that is pinned by its
+  digest, with 200 connections and checksums of the pages. It listens on `127.0.0.1:5432` of the host only.
+- Every role, the superuser included, has its own password, which is generated on the host. A connection from the host
+  with a wrong password is refused.
+
+Tests: `host_before` and `cluster` in `deploy/ansible/molecule/default/verify.yml`.
 
 ## Order
 
@@ -96,8 +102,8 @@ binary, unit or config changed.
 - The same file holds the other operator values: the owner's Telegram user id, the web hostname, and the models and
   token prices of Knowledge for analysis and embeddings. None has a default. While one is missing or not valid, a run
   exits non-zero before its first change and names it.
-- Four parts are optional: channel digests (the API id and hash of Telegram), the S3 bucket for the second copy of the
-  snapshots of Vault, the Threads app that reads the owner's own posts, and the X app that reads the owner's bookmarks
+- Five parts are optional: channel digests (the API id and hash of Telegram), the S3 bucket for the encrypted copy of the
+  database with the public age key, the S3 bucket for the second copy of the snapshots of Vault, the Threads app that reads the owner's own posts, and the X app that reads the owner's bookmarks
   and the posts of sent links. The file has all values of such a part or none, for X also its prices and daily limits. A
   run that finds only some of them exits non-zero before its first change.
 - A setting without a value is left out of the configuration, so the service sees no part of an unused feature.
@@ -112,16 +118,34 @@ binary, unit or config changed.
   production inventory exits non-zero before its first change. The message names the freeze and the document.
 - Only a target that its inventory marks as a test target, such as the Molecule container, is exempt.
 
+## The backup
+
+- Every run installs the nightly dump of the database, from the files of the pinned Platform, and starts its timer.
+- When the vault file has the bucket, the public age key and the two keys of the bucket, a run also installs `age` and the
+  AWS CLI, writes `/etc/ratatoskr/offhost-backup.env` for root alone, and starts the timer of the encrypted copy.
+- A private age key in the place of the public one is refused before the first change.
+
+Tests: `database_backup` and `operator_values` in `deploy/ansible/molecule/default/verify.yml`.
+
+## The network
+
+- No listener of a service is open to the network of the host, which has no firewall. A service listens on loopback, or
+  its unit refuses every address that it does not name. For the two services of Telegram, the playbook sets loopback in
+  the place of the value of their examples.
+- The playbook does not touch the tunnel. It prints the two routes that the owner adds in the Cloudflare dashboard.
+
+Tests: `no_listener_is_open_to_the_network_of_the_host` in `harness/crates/workspace-core/tests/deploy_inventory.rs`.
+
 ## What a reflash resets
 
-From a clean Debian 12 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
+From a clean Debian 13 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
 as reset by a reflash and that Ratatoskr needs: the service users and groups, the NVMe directories and their modes,
-the groups that read the blobs of another service, Git and the CA certificates that Vault uses, the `ufw` rules for the monitoring bridge, the log location, and
+the groups that read the blobs of another service, Git and the CA certificates that Vault uses, the log location, and
 `ratatoskr.target`. The target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
 
 ## Monitoring
 
-When the monitoring stack is on the host, provisioning installs `ratatoskr-readiness`, a program that the collector
+When the monitoring stack is on the host, provisioning opens the ports of the collector in `ufw` and installs `ratatoskr-readiness`, a program that the collector
 scrapes and that starts at boot.
 
 - One scrape names every service that the run started, with 1 when its readiness check answers 200 and 0 otherwise. A

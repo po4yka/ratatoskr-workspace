@@ -6,8 +6,9 @@
 How the owner brings Ratatoskr to the host for the first time: Platform, Extractor, Knowledge, Telegram, Notes, Sites, the
 web client, and the integrations GitHub, Vault, X, Instagram, Threads, ChatGPT, Claude and channel digests.
 `deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
-[host-provisioning](specs/host-provisioning.md)). This page has what the playbook does not do: the look before it, the
-backup, the bot, the accounts, the smoke test and the way back.
+[host-provisioning](specs/host-provisioning.md)). This page has what the playbook does not do: the copy of the
+installation of September 2026 and its place aside, the disk, the tunnel, the bot, the accounts, the smoke test and the
+way back.
 
 Every command runs on the machine of the owner, or on the host where the text says so. No session in the cloud reaches
 the host.
@@ -18,12 +19,20 @@ the host.
   service that it brings.
 - **The freeze.** The approval is a commit that takes the freeze out of `docs/DEPLOYMENT_TARGET.md`. The playbook
   refuses the host before that.
-- **Two hostnames.** One is for the web client, and passkeys belong to it for ever. The other is for the bot, because
-  the playbook allows no second rule for the first one.
+- **Two hostnames** below a domain at Cloudflare. One is for the web client, and passkeys belong to it for ever. The other
+  is for the bot.
 - **The vault file** with the bot token, the keys, the models and the real prices. The README of the playbook has its
   shape in the section Secrets.
-- **The optional parts** of the same file: channel digests, the S3 copy of Vault, the own posts at Threads, and the paid
-  reads at X. Each can come with a later run. Without the X part, a link to a post of X is saved without its text.
+- **The optional parts** of the same file: the encrypted copy of the database, channel digests, the S3 copy of Vault, the
+  own posts at Threads, and the paid reads at X. Each can come with a later run. Without the X part, a link to a post of X
+  is saved without its text.
+- **The bucket for the database**, private and apart from the one of Vault, with keys that read and write only there. Give
+  it a rule that deletes an object below `ratatoskr-platform/` after 90 days. Cloudflare R2 has no key that writes and cannot
+  delete, so add a [bucket lock](https://developers.cloudflare.com/r2/buckets/bucket-locks/) of 80 days for the same prefix:
+  a key that was stolen from the host then cannot delete or replace a copy.
+- **The age key.** On the own computer, `age-keygen -o ratatoskr-backup.agekey` makes the file and prints the public key.
+  The public key goes into the vault file. The file never goes to the host, and it needs a second place: without it no copy
+  can be read.
 - **The exports.** Meta, Anthropic and OpenAI prepare an export for hours or days, so ask for them now. At Meta, set the
   language of the Instagram and Threads account to English first, and choose "Saved" and the format JSON: the services
   know the labels of the English export.
@@ -31,70 +40,75 @@ the host.
 
 ## 2. Look at the host
 
-On the host. Nothing here changes it.
+On the host. Nothing here changes it. The owner looked at it on 2026-12-25, and this page is written for what was there:
+Debian 13, the NVMe disk at `/srv`, and an installation of Ratatoskr of 27 September 2026.
 
 ```bash
-systemctl list-units 'ratatoskr*' --all --no-pager; sudo docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}'
+systemctl list-units 'ratatoskr*' --all --no-pager; sudo docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}'
 ```
 
 ```bash
-sudo ss -ltnp; df -h / /mnt/nvme /mnt/backup; free -m; sudo cat /etc/cloudflared/config.yml
+sudo ss -ltnp; findmnt /srv; df -h / /srv; free -m
 ```
 
-- The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a Ratatoskr service of August 2026 holds them.
-- The file of the tunnel ends with `- service: http_status:404`, and no rule names the port 8183 or 8184 or the
-  hostname of the web client.
+- `/srv` is on `/dev/nvme0n1p1`.
+- The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a service of September holds them.
 - When something differs, correct the document or the host first.
 
-## 3. Backup
-
-On the host. The first archive holds secrets, so only root can read it.
+The host also has a copy job of the owner, `raspi-backup.timer`. This shows what it copies, and whether it would copy the
+directory of the database while the database writes to it:
 
 ```bash
-sudo sh -c 'umask 077; tar -C / -czf /mnt/nvme/backups/before-ratatoskr-etc.tar.gz etc'
+systemctl cat raspi-backup.service raspi-backup.timer --no-pager
+```
+
+## 3. Copy the installation of September
+
+On the host. Its database has no rows and its bus never had a message, so this is only for the way back. The directory
+holds secrets, so only root can read it.
+
+```bash
+sudo mkdir -m 0700 /srv/ratatoskr-2026-09 && sudo sh -c 'umask 077; tar -C / -czf /srv/ratatoskr-2026-09/etc.tar.gz etc'
 ```
 
 ```bash
-sudo sh -c 'umask 077; docker exec shared-postgres pg_dumpall -U postgres | gzip > /mnt/nvme/backups/before-ratatoskr.sql.gz'
+sudo sh -c 'umask 077; docker exec ratatoskr-postgres pg_dumpall -U postgres | gzip > /srv/ratatoskr-2026-09/cluster.sql.gz' && sudo zcat /srv/ratatoskr-2026-09/cluster.sql.gz | tail -3
 ```
 
-Then run the `borgmatic` command of the crontab of root once, and see that it ends without an error.
+The last lines must say `PostgreSQL database cluster dump complete`.
 
-## 4. The cluster
+## 4. Set it aside, and make the place of the data
 
-On the host:
+On the host. Nothing is deleted: the units, the programs, the configuration and the data move into one directory, and the
+two containers stay, stopped and with other names. The playbook refuses a host where one of them is still in its place.
 
-```bash
-sudo docker exec shared-postgres psql -U postgres -XAtc "select current_setting('server_version_num')::int / 10000, exists (select from pg_available_extensions where name = 'vector'), exists (select from pg_database where datname = 'ratatoskr')"
-```
-
-The playbook needs `17|t|f`. It asks the same before its first change, and it refuses any other answer.
-
-**The second value is `f`: the image has no pgvector.** Knowledge needs it. Of the tags of `imresamu/postgis`, only
-those with `bundle0` have it. Add the package to the image that the host already runs, so that the libraries stay the same:
+Stop it, and keep it from starting at the next boot:
 
 ```bash
-printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends postgresql-17-pgvector && rm -rf /var/lib/apt/lists/*\n' "$(sudo docker inspect -f '{{.Config.Image}}' shared-postgres)" | sudo docker build -t shared-postgres-pgvector -
-```
-
-Write `image: shared-postgres-pgvector` in the compose file of `shared-postgres` and start the container again. The data
-directory stays. The package can bring a newer minor version of PostgreSQL 17, which needs no dump.
-
-**The third value is `t`: a database of August 2026 is there.** Edge applies its schema only when it finds none, so the
-old schema would stay. Set the database and the store of the bus aside. The store holds commands for operations that the
-new database does not know.
-
-```bash
-sudo systemctl disable --now ratatoskr-edge ratatoskr-ingest ratatoskr-scheduler
+sudo systemctl disable --now $(systemctl list-unit-files 'ratatoskr-*.service' --no-legend | awk '{print $1}')
 ```
 
 ```bash
-sudo docker exec shared-postgres psql -U postgres -Xc 'alter database ratatoskr rename to ratatoskr_2026_08'
+for c in postgres nats; do sudo docker update --restart=no ratatoskr-$c && sudo docker stop ratatoskr-$c && sudo docker rename ratatoskr-$c ratatoskr-$c-2026-09; done
+```
+
+Move its files:
+
+```bash
+sudo sh -c 'cd /srv/ratatoskr-2026-09 && mkdir units bin && mv /etc/systemd/system/ratatoskr-*.service units/ && mv /usr/local/bin/ratatoskr-* bin/ && mv /etc/ratatoskr etc-ratatoskr && mv /srv/ratatoskr data && systemctl daemon-reload && ls -A . units bin'
+```
+
+Make the directory of the new data on the NVMe disk, and show it at `/mnt/nvme`:
+
+```bash
+sudo mkdir /srv/ratatoskr-data /mnt/nvme && echo '/srv/ratatoskr-data /mnt/nvme none bind,x-systemd.requires-mounts-for=/srv 0 0' | sudo tee -a /etc/fstab
 ```
 
 ```bash
-sudo docker stop ratatoskr-nats && sudo docker rm ratatoskr-nats && sudo mv /mnt/nvme/ratatoskr/nats /mnt/nvme/ratatoskr/nats-2026-08
+sudo systemctl daemon-reload && sudo mount /mnt/nvme && findmnt -no SOURCE /mnt/nvme && systemctl list-units --all --no-legend 'ratatoskr*'
 ```
+
+It must print `/dev/nvme0n1p1[/ratatoskr-data]` and no unit.
 
 ## 5. Run the playbook
 
@@ -108,37 +122,35 @@ git submodule update --init --recursive && ./ws lock check
 cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass --ask-become-pass
 ```
 
-- Preflight pulls and verifies every artifact before the first change on the host.
+- Preflight pulls and verifies every artifact before the first change on the host. Then the first tasks on the host only
+  read, and they name what still belongs to another installation.
 - A run that stops can start again. It does only what is missing.
-- It ends with the names of three services that wait for the owner: `chatgpt`, `claude` and
-  `channel-digests-worker`. Section 7 starts them.
+- It ends with the routes of the tunnel, and with the names of three services that wait for the owner: `chatgpt`, `claude`
+  and `channel-digests-worker`. Section 7 starts them.
 - Run it a second time. It must end with `changed=0`.
 
-The DNS record of the web client is one command. `<tunnel>` is the name of the tunnel:
+## 6. Connect the tunnel and the bot
+
+The tunnel takes its routes from the Cloudflare dashboard. Open [the dashboard](https://dash.cloudflare.com), then
+**Networking > Tunnels**, the tunnel of the host, **Routes**, **Add route**, **Published application**. Add two:
+
+| Hostname | Service |
+|---|---|
+| the one of the web client | `http://127.0.0.1:8184` |
+| the one of the bot | `http://127.0.0.1:8182` |
+
+- Leave the path empty. The listener of the bot answers one path only, and nginx divides the pages from the API itself.
+- Cloudflare makes the DNS records.
+- Do not change the route that is there already: it leads to SSH.
+
+Look at both from any computer. The first command must print `200`, and the second `401`, because the request has no secret:
 
 ```bash
-cloudflared tunnel route dns <tunnel> <hostname of the web client>
-```
-
-## 6. Connect the bot
-
-The playbook leaves the bot to the owner. Put this rule into `/etc/cloudflared/config.yml` on the host, as the first
-one of `ingress:` and outside the blocks of the playbook:
-
-```yaml
-  - hostname: <hostname of the bot>
-    path: ^/webhook$
-    service: http://127.0.0.1:8182
-```
-
-The second line must name the port 8182:
-
-```bash
-sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate && sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://<hostname of the bot>/webhook
+curl -sS -o /dev/null -w '%{http_code}\n' https://<hostname of the web client>/v1/status
 ```
 
 ```bash
-sudo systemctl restart cloudflared && cloudflared tunnel route dns <tunnel> <hostname of the bot>
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' -d '{}' https://<hostname of the bot>/webhook
 ```
 
 Register the webhook, on the host. The token and the secret go through standard input, so the process list does not show
@@ -230,7 +242,7 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. One of them asks the others whether they are ready: `curl -s 127.0.0.1:9474/metrics` on the host gives `ratatoskr_service_ready` with `1` for each |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: eighteen of Ratatoskr, or nineteen with the worker of channel digests, and nginx. The last run of the playbook ended only after each of them had said that it is ready |
 | 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
@@ -241,7 +253,7 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 | 9 | Upload one export of Claude, and one of ChatGPT | The conversations appear, and their analyses follow within the limit for archives |
 | 10 | Send another link, and `sudo reboot` the host at once | Every service is active again, and the operation ends without help, as done or as failed |
 
-The bot is silent when its rule or the registration is wrong. This says why, on the host:
+The bot is silent when its route or the registration is wrong. This says why, on the host:
 
 ```bash
 sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(cat /etc/ratatoskr/secrets/telegram-bot-token)"' | curl -sS --config -
@@ -249,7 +261,28 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
 
 ## 10. After the smoke test
 
-- Install the dump and the off-host copy of Platform: `repos/platform/deploy/backup/README.md`.
+- Make the first copy of the database now, on the host. The timers do it each night, at 02:30 and 04:00:
+
+  ```bash
+  sudo systemctl start ratatoskr-backup.service && sudo systemctl start ratatoskr-offhost-backup.service && sudo journalctl -u ratatoskr-offhost-backup.service -n 3 --no-pager
+  ```
+
+- Restore that copy one time on the own computer, which needs Docker and `age`. In the panel of the S3 provider, download
+  the object below `ratatoskr-platform/<day>/postgresql/`. The last command must print the number of users, `1`:
+
+  ```bash
+  age -d -i ratatoskr-backup.agekey -o ratatoskr.dump <downloaded file> && docker run -d --name ratatoskr-restore -e POSTGRES_PASSWORD=restore pgvector/pgvector:0.8.7-pg17-bookworm && sleep 10
+  ```
+
+  ```bash
+  docker exec ratatoskr-restore psql -qU postgres -c "create database ratatoskr template template0 locale_provider icu icu_locale 'und-x-icu'" && docker exec -i ratatoskr-restore pg_restore -U postgres -d ratatoskr --no-owner --no-privileges --exit-on-error < ratatoskr.dump && docker exec ratatoskr-restore psql -U postgres -d ratatoskr -XAtc 'select count(*) from identity.users'
+  ```
+
+  ```bash
+  docker rm -f -v ratatoskr-restore && rm ratatoskr.dump
+  ```
+
+- Nothing sends an alert yet. The monitoring stack comes next, in a change of its own.
 - Keep a copy of these five files outside the host. No backup holds them, and they are secrets.
 
   | File | Without it |
@@ -264,7 +297,7 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
 
 ## 11. The way back
 
-There is no earlier version to return to, so the way back is to stop everything. Nothing that existed before is lost.
+The way back is to stop everything. Nothing that existed before is lost.
 
 1. Take the webhook away, on the host:
 
@@ -278,10 +311,14 @@ There is no earlier version to return to, so the way back is to stop everything.
    sudo systemctl disable --now ratatoskr.target nginx && sudo systemctl stop 'ratatoskr-notes-sync-*@*.service'
    ```
 
-3. Take the rules out of `/etc/cloudflared/config.yml`, or put back the file of the archive from section 3. Then restart
-   `cloudflared`.
+3. Remove the two routes of section 6 in the dashboard.
 
 To try again, correct the cause and start at section 5.
+
+The installation of September comes back when its files return from `/srv/ratatoskr-2026-09` to the places of section 4, the
+two containers get their names again, and `ratatoskr-infra.service` and the other units are enabled. First move
+`/etc/ratatoskr`, `/usr/local/bin/ratatoskr-*` and the new units away in the same manner, and stop the new containers
+`shared-postgres` and `ratatoskr-nats`.
 
 ## 12. A later deployment
 

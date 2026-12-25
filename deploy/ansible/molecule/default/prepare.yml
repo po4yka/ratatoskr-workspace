@@ -1,12 +1,9 @@
-# What already exists on the real host and the playbook only checks for: the shared-postgres
-# container (DEPLOYMENT_TARGET.md, PostgreSQL), and a monitoring stack. Plus a loopback stand-in for
-# the Telegram Bot API, which the webhook calls at startup.
+# What the playbook meets and does not make: Docker and a monitoring stack. Plus a loopback stand-in
+# for the Telegram Bot API, which the webhook calls at startup.
 - name: Prepare the stand-in host
   hosts: all
   become: true
   gather_facts: false
-  vars:
-    postgres_image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
   tasks:
     - name: The inner Docker daemon is up
       ansible.builtin.command: docker info
@@ -15,47 +12,6 @@
       retries: 30
       delay: 2
       changed_when: false
-
-    # One level at a time: `file` gives every parent it creates the same mode, and a 0700
-    # /mnt/nvme would hide every service's directory below it.
-    - name: The data directory of the shared cluster
-      ansible.builtin.file:
-        path: "{{ item.path }}"
-        state: directory
-        mode: "{{ item.mode }}"
-      loop:
-        - {path: /mnt/nvme, mode: "0755"}
-        - {path: /mnt/nvme/shared-postgres, mode: "0755"}
-        - {path: /mnt/nvme/shared-postgres/data, mode: "0700"}
-
-    - name: Is shared-postgres there already
-      ansible.builtin.command:
-        argv: [docker, ps, -aq, -f, name=^shared-postgres$]
-      register: shared_postgres
-      changed_when: false
-
-    # pgvector, because Knowledge's role.sql creates the `vector` extension. The superuser is
-    # `postgres` with local trust inside the container, which is how every psql of the playbook
-    # enters it, as on the host.
-    - name: The shared-postgres container, as the host already runs it
-      ansible.builtin.command:
-        argv:
-          - docker
-          - run
-          - -d
-          - --name
-          - shared-postgres
-          - --restart
-          - unless-stopped
-          - -p
-          - 127.0.0.1:5432:5432
-          - -e
-          - POSTGRES_HOST_AUTH_METHOD=trust
-          - -v
-          - /mnt/nvme/shared-postgres/data:/var/lib/postgresql/data
-          - "{{ postgres_image }}"
-      when: shared_postgres.stdout | length == 0
-      changed_when: true
 
     - name: The Bot API stand-in
       ansible.builtin.copy:
@@ -196,46 +152,3 @@
           ln -s releases/1111111111111111111111111111111111111111 $root/previous;
           ln -s releases/2222222222222222222222222222222222222222 $root/current
         creates: /usr/local/share/ratatoskr-web
-
-    # A tunnel process is not started: this stand-in has no Cloudflare account. Use the real
-    # validator and a local unit without ExecReload to observe the playbook's reload without networking.
-    - name: The pinned cloudflared validator for the disposable arm64 host
-      ansible.builtin.get_url:
-        url: https://github.com/cloudflare/cloudflared/releases/download/2026.10.1/cloudflared-linux-arm64
-        dest: /usr/local/bin/cloudflared
-        checksum: sha256:2c65dfabf616c40efc7545d107d7a57ad5e21377e2964b7e88af19a238074a46
-        mode: "0755"
-
-    - name: The fixture tunnel configuration directory
-      ansible.builtin.file:
-        path: /etc/cloudflared
-        state: directory
-        mode: "0755"
-
-    - name: The existing tunnel rules that the managed block must preserve
-      ansible.builtin.copy:
-        dest: /etc/cloudflared/config.yml
-        mode: "0644"
-        force: false
-        content: |
-          tunnel: 00000000-0000-4000-8000-000000000001
-          ingress:
-            - hostname: api.example.test
-              service: http://127.0.0.1:8080
-            - service: http_status:404
-
-    - name: The tunnel stand-in without ExecReload (no external tunnel or account)
-      ansible.builtin.copy:
-        dest: /etc/systemd/system/cloudflared.service
-        mode: "0644"
-        content: |
-          [Unit]
-          Description=Disposable cloudflared reload stand-in
-          [Service]
-          ExecStart=/bin/sleep infinity
-
-    - name: The reload stand-in runs
-      ansible.builtin.systemd_service:
-        name: cloudflared.service
-        state: started
-        daemon_reload: true

@@ -1,0 +1,31 @@
+id: real-host-2026-12
+state: implementing
+goal: The playbook brings the one host to a running deployment as that host is, and the database gets an encrypted copy off the host each night.
+repositories:
+  - path: repos/platform
+    role: >-
+      makes the off-host copy without Borg, takes the day of a copy from its dump, refuses a dump older than a day, and gives the
+      bucket a rule that matches its objects
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/67"]
+  - path: .
+    role: >-
+      makes the PostgreSQL container, refuses an SD card and an installation that it does not know, installs the backup, leaves the
+      tunnel to the Cloudflare dashboard, and closes the operator listeners of Telegram to the network
+dependency_order:
+  - platform
+  - the pin together with the playbook, because an older commit needs Borg and refuses the settings that the playbook writes
+compatibility:
+  strategy: No contract changes. The host runs nothing of this repository yet.
+  database: No schema changes.
+  existing_data: The installation of September 2026 has an empty database. The owner copies it and sets it aside by hand.
+rollback: The pin and the playbook go back together.
+evidence:
+  copy: >-
+    In a Debian 13 container with the packages of the host, on 2026-12-25, the copy reached a local S3 server, came back
+    byte for byte, and the server took the rule of the bucket. Without a bucket the unit fails and leaves nothing on the disk.
+  restore: >-
+    The restore commands of docs/FIRST_DEPLOYMENT.md ran against an encrypted dump of the pinned schema of Platform.
+  not_covered: >-
+    A real bucket, the bind mount, the tunnel, and the steps that set the installation of September aside. The host is untouched.
+open_risks:
+  - Until the monitoring stack is there, a failed backup tells nobody.

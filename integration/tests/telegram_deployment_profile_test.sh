@@ -49,8 +49,8 @@ assert_contains "$dispatcher" 'Requires=ratatoskr-telegram-webhook.service' \
 # shellcheck disable=SC2016
 for allocation in \
   '| 8182 | `ratatoskr-telegram-webhook` public listener | `cloudflared` tunnel |' \
-  '| 9467 | `ratatoskr-telegram-webhook` operator listener | host and monitoring bridge only |' \
-  '| 9468 | `ratatoskr-telegram-dispatcher` operator listener | host and monitoring bridge only |'
+  '| 9467 | `ratatoskr-telegram-webhook` operator listener | host only |' \
+  '| 9468 | `ratatoskr-telegram-dispatcher` operator listener | host only |'
 do
   assert_contains "$target" "$allocation" "workspace deployment target lacks $allocation"
 done

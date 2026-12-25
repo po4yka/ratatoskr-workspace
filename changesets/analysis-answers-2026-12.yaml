@@ -1,5 +1,5 @@
 id: analysis-answers-2026-12
-state: implementing
+state: complete
 goal: An analysis by the chosen model quotes exactly, answers in the language of its source, and names an answer that was cut off.
 repositories:
   - path: repos/knowledge

@@ -1,6 +1,6 @@
 # Single-host provisioning
 
-This playbook takes the one Ratatoskr host from a clean Debian 12 arm64 install to a running
+This playbook takes the one Ratatoskr host from a clean Debian 13 arm64 install to a running
 deployment. A second run changes nothing. It does what the deploy guides of `ratatoskr-platform`,
 `ratatoskr-extractor` and `ratatoskr-telegram` describe, and it keeps their order. The order matters:
 `01-database-and-roles.sql` runs first, then Edge starts and becomes ready (Edge applies
@@ -102,7 +102,7 @@ The playbook raises the token ceilings of Knowledge, and keeps its cost ceilings
 
 For archives the cost ceiling decides first at an input price of 0.10 USD or more.
 
-Four more parts are off until the vault file has all their values. Preflight refuses only some of
+Five more parts are off until the vault file has all their values. Preflight refuses only some of
 them.
 
 ```yaml
@@ -110,6 +110,9 @@ ratatoskr_operator_secrets:
   # Channel digests: an application of https://my.telegram.org/apps
   telegram_api_id: "<number>"
   telegram_api_hash: "<hash>"
+  # The database: its encrypted copy in an S3 bucket each night, with ratatoskr_backup_copy
+  backup_s3_access_key: "<key id>"
+  backup_s3_secret_access_key: "<secret key>"
   # Vault: a copy of the snapshots in an S3 bucket, with ratatoskr_vault_replica
   vault_s3_access_key: "<key id>"
   vault_s3_secret_access_key: "<secret key>"
@@ -120,6 +123,7 @@ ratatoskr_operator_secrets:
   x_bearer_token: "<bearer token of the same app>"
   # Vault: a token that reads the private repositories to mirror. It belongs to no part.
   vault_github_token: "<fine-grained token with the repository permission Contents: read>"
+ratatoskr_backup_copy: {endpoint: "https://<endpoint>", bucket: "<bucket>", region: "<region>", age_recipient: "<public key, age1...>"}
 ratatoskr_vault_replica: {endpoint: "https://<endpoint>", bucket: "<bucket>", region: "<region>", key_prefix: "<optional>"}
 ratatoskr_threads_app: {app_id: "<number>", redirect_uri: "<https address of the app at Meta>"}
 ratatoskr_x_app:
@@ -139,22 +143,21 @@ these prices, because a run reserves 20 posts and 20 authors before it asks. The
 client ("Web App") with the redirect address `http://127.0.0.1:8917/callback`. Set a spending limit in
 the X console too: it is the only one that X enforces itself.
 
-The bucket is private, and its keys can read, write and delete only there. Vault has 3 hours for the
+The two buckets are private, and each has keys of its own that reach only it. The keys for the database read and
+write, and need not delete: a rule of the bucket deletes an object after 90 days. Where a key that writes also
+deletes, as at Cloudflare R2, a bucket lock of 80 days keeps the copies from a stolen key. `age-keygen` makes the key
+pair on the computer of the owner. Only the public key goes into the vault file; without the private one no
+copy can be read. The keys for Vault read, write and delete. Vault has 3 hours for the
 upload and the read-back of one snapshot, which is 10 GiB at about 2 MB/s; a slower line needs a
 higher `RATATOSKR__REPLICAS__TARGETS__OFFSITE__REQUEST_TIMEOUT_SECONDS`. A crash can leave the parts
-of an unfinished upload, so give the bucket a rule that removes them after one day.
+of an unfinished upload, so give its bucket a rule that removes them after one day.
 
 After a change of the embeddings provider or model, run
 `ratatoskr-knowledge-service reindex-embeddings` once on the host.
 
 Choose `ratatoskr_web_hostname` once: a passkey belongs to it, so another hostname later makes every
-registered passkey useless. The playbook adds the rule of the hostname to
-`/etc/cloudflared/config.yml`, which must exist and end with `service: http_status:404`. The DNS
-record is one command of the operator:
-
-```bash
-cloudflared tunnel route dns <tunnel> <hostname>
-```
+registered passkey useless. The owner adds its route in the Cloudflare dashboard; the playbook prints it at
+its end, with the one of the bot.
 
 ## Running it
 
@@ -169,9 +172,10 @@ RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass
 [The first deployment](../../docs/FIRST_DEPLOYMENT.md) has the steps around the playbook: the look at
 the host, the backup, the bot, the smoke test and the way back.
 
-PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook does not
-create it. Before the first change it checks that the container runs PostgreSQL 17 with pgvector, and
-that it holds no database `ratatoskr` of an earlier installation. The monitoring role installs
+PostgreSQL and the bus are containers that the playbook makes. Before the first change it checks that
+the data will not be on an SD card, and that the host has no part of an installation that it did not
+make. It installs the nightly dump of the database, and starts the copy off the host when the vault file has a bucket.
+The monitoring role installs
 `ratatoskr-readiness`, which reports the readiness of every service and the free space. In the stack
 at `ratatoskr_monitoring_dir` it edits only the scrape jobs of Platform and of that program, their two
 alert rule files, and `extra_hosts` on the `victoriametrics` service. It skips all of this when that
@@ -229,9 +233,8 @@ cd deploy/ansible
 molecule test
 ```
 
-The scenario builds a Debian 12 arm64 container with systemd as PID 1 and its own Docker daemon.
-It starts `shared-postgres` (pgvector, because Knowledge's `role.sql` creates the extension) and a
-loopback Bot API stand-in. Then it converges, runs the playbook again, which must change nothing,
+The scenario builds a Debian 13 arm64 container with systemd as PID 1 and its own Docker daemon.
+It starts a loopback Bot API stand-in. Then it converges, runs the playbook again, which must change nothing,
 and runs the verify cases in `molecule/default/verify.yml`:
 
 - the host facts;
@@ -244,7 +247,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the provisioning order;
 - a role file that fails;
 - the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed
-  release, and its rule in the tunnel;
+  release;
+- the nightly dump of the database, and its copy up to the bucket, which does not exist there;
 - no restart on a rerun;
 - the freeze guard;
 - a cluster without pgvector, and a database that the playbook did not make;
@@ -262,6 +266,6 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
   enables it, because each run costs money.
 - It connects no account of the owner: GitHub, X, Threads and Telegram channels each have a command of
   their service, in [the first deployment](../../docs/FIRST_DEPLOYMENT.md#8-connect-the-accounts).
-- It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
-- It does not create the tunnel, its credentials or a DNS record.
-- It does not register the webhook of the Telegram bot and adds no tunnel rule for it.
+- It makes no bucket, no rule of a bucket and no restore. The drill of Platform (`deploy/backup/`) needs another machine.
+- It does not touch the tunnel: no route, no credential, no DNS record.
+- It does not register the webhook of the Telegram bot.

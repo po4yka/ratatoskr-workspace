@@ -22,7 +22,8 @@ and a consumer can find it by commit and verify it before it installs it. The de
 
 ## Target ABI
 
-- Each binary is built natively on `aarch64` against glibc 2.36, the version of Debian 12. The workflow reads the ELF
+- Each binary is built natively on `aarch64` against glibc 2.36, the version of Debian 12, so that it also
+  starts on the newer Debian 13 of the host. The workflow reads the ELF
   header and every required `GLIBC_` version. Another machine, or a version newer than `GLIBC_2.36`, fails it.
 - The publishing job of a repository starts only after the smoke test of that repository passed on `aarch64` for the
   same commit. That test starts the binary, waits for readiness, sends SIGTERM and expects exit code 0.

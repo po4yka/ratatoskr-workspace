@@ -43,7 +43,7 @@ hostname to it. It answers `/v1/` from Edge and everything else from the bundle.
   knows what the pages load.
 - nginx sets no limit and no answer of its own for `/v1/`. Edge owns them, so a route has one behaviour
   with and without nginx.
-- The playbook manages one marked block of the tunnel configuration, as for the sites (ADR-0011).
+- The owner adds the route of the hostname in the Cloudflare dashboard ([ADR-0015](0015-the-host-as-it-is.md)).
 
 ## Consequences
 

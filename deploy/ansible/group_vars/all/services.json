@@ -70,6 +70,7 @@
       "role_file": true,
       "operator_port": 9467,
       "settings": {
+        "RATATOSKR__ADMIN__BIND": "127.0.0.1:9467",
         "RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID": "{{ ratatoskr_telegram_owner_user_id }}",
         "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
@@ -86,6 +87,7 @@
       "role_file": true,
       "operator_port": 9468,
       "settings": {
+        "RATATOSKR__ADMIN__BIND": "127.0.0.1:9468",
         "RATATOSKR__PLATFORM__WEB_BASE_URL": "https://{{ ratatoskr_web_hostname }}"
       }
     },

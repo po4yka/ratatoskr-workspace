@@ -60,6 +60,16 @@
           {{ [ratatoskr_operator_secrets.telegram_api_id, ratatoskr_operator_secrets.telegram_api_hash]
              | map('default', '', true) | select | length in [0, 2] }}
       - name: >-
+          ratatoskr_backup_copy.endpoint, bucket, region and age_recipient (the public key, age1...) with
+          ratatoskr_operator_secrets.backup_s3_access_key and backup_s3_secret_access_key, all or none
+        valid: >-
+          {{ [ratatoskr_backup_copy.endpoint, ratatoskr_backup_copy.bucket, ratatoskr_backup_copy.region,
+              ratatoskr_operator_secrets.backup_s3_access_key, ratatoskr_operator_secrets.backup_s3_secret_access_key]
+             | map('default', '', true) | select | length
+             + [ratatoskr_backup_copy.age_recipient] | map('default', '', true) | select('match', '^age1[0-9a-z]{58}$') | length
+             in ([6] if ratatoskr_backup_copy or ratatoskr_operator_secrets.backup_s3_access_key | default('')
+                 or ratatoskr_operator_secrets.backup_s3_secret_access_key | default('') else [0]) }}
+      - name: >-
           ratatoskr_vault_replica.endpoint, bucket and region with ratatoskr_operator_secrets.vault_s3_access_key
           and vault_s3_secret_access_key, all or none
         valid: >-

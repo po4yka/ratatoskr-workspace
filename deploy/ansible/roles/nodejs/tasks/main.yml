@@ -32,7 +32,7 @@
     group: root
     mode: "0644"
 
-# The version pattern refuses the older nodejs of Debian 12 if the repository is not in the cache.
+# The version pattern refuses the older nodejs of Debian 13 if the repository is not in the cache.
 - name: Node.js {{ ratatoskr_nodejs_major }}
   ansible.builtin.apt:
     name: "nodejs={{ ratatoskr_nodejs_major }}.*"

@@ -1,0 +1,31 @@
+# PostgreSQL 17 with pgvector, as a container of this playbook (DEPLOYMENT_TARGET.md, PostgreSQL).
+
+- name: The password of the superuser, generated on the host
+  ratatoskr_secret:
+    path: /etc/ratatoskr/secrets/postgres/postgres.password
+    encoding: urlsafe
+    bytes: 24
+  no_log: true
+
+- name: The compose file of the cluster
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ ratatoskr_postgres_compose }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: The cluster is up
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ ratatoskr_postgres_compose }}", up, -d]
+  register: ratatoskr_postgres_up
+  changed_when: ratatoskr_postgres_up.stderr is search('Creat|Recreat|Start')
+
+- name: It accepts connections
+  ansible.builtin.command:
+    argv: [docker, exec, "{{ ratatoskr_postgres_container }}", pg_isready, -h, 127.0.0.1, -U, postgres]
+  register: ratatoskr_pg_ready
+  until: ratatoskr_pg_ready.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false

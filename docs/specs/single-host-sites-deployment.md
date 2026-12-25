@@ -1,6 +1,6 @@
 # Single-host deployment of the sites gateway
 
-The ports, the storage, the unit and the tunnel rules that `ratatoskr-sites-gateway` needs on the one host.
+The ports, the storage, the unit and the tunnel routes that `ratatoskr-sites-gateway` needs on the one host.
 [host-provisioning](host-provisioning.md) applies them, and `docs/DEPLOYMENT_TARGET.md` lists the allocations.
 
 ## Ports
@@ -27,21 +27,17 @@ Tests: `harness/crates/workspace-core/tests/port_allocation.rs`.
 - The unit and its example hold no secret, because the gateway needs none.
 
 Tests: `services/sites-gateway/tests/unit_structure.rs` in `ratatoskr-sites`,
-`harness/crates/workspace-core/tests/deploy_inventory.rs`, the case `sites_tree_and_ingress` in
+`harness/crates/workspace-core/tests/deploy_inventory.rs`, the case `sites_tree` in
 `deploy/ansible/molecule/default/verify.yml`.
 
-## Tunnel rules
+## Tunnel routes
 
-- The workspace manages one marked block in the `cloudflared` configuration. It maps each hostname of
-  `deploy/ansible/group_vars/all/sites.json` to `http://127.0.0.1:8183`, and comes only from that inventory.
-- No rule outside the block points to port 8183; provisioning refuses such a configuration. A change of the list
-  changes only the block.
-- A listed hostname without an approved site still gets 404 from the gateway.
-
-Tests: `harness/crates/workspace-core/tests/sites_ingress.rs`, `integration/tests/sites_ingress_test.sh`.
+- The tunnel takes its routes from the Cloudflare dashboard. The owner adds one for each hostname of a site, to
+  `http://127.0.0.1:8183`. The playbook changes none of them.
+- A hostname with a route and without an approved site gets 404 from the gateway.
 
 ## The freeze
 
-While `docs/DEPLOYMENT_TARGET.md` states the freeze, nothing installs the unit, edits the `cloudflared` configuration,
+While `docs/DEPLOYMENT_TARGET.md` states the freeze, nothing installs the unit or
 creates a directory or creates a DNS record on the host. A run against the production inventory stops in preflight
 with a message that names the document, and changes nothing. The case `freeze_guard` in `verify.yml` covers it.

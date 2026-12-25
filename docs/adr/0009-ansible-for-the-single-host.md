@@ -67,7 +67,7 @@ Additive. The manual runbooks stay valid, and the playbook performs their steps 
 
 ## Validation
 
-- Molecule converges a systemd Debian 12 arm64 container, runs it a second time with zero changes,
+- Molecule converges a systemd Debian 13 arm64 container, runs it a second time with zero changes,
   and verifies the result on a native arm64 runner.
 - `deploy_inventory.rs`, `release_artifact_check.rs` and `release_artifact_callers.rs` in the
   harness.

@@ -52,14 +52,9 @@ the links that the Telegram bot sends. The playbook sets the three values from t
 
 ## The tunnel
 
-- The playbook owns the block between `# BEGIN ratatoskr-web` and `# END ratatoskr-web` in
-  `/etc/cloudflared/config.yml`, with one rule. The rest of the file belongs to the operator.
-- It stops before a change when the file has no final rule `http_status:404`, or when another rule names the hostname or
-  the port 8184. `cloudflared` takes the first rule that fits, so a second one would decide by its place.
-- `cloudflared` checks the new file before it replaces the old one. The rule comes after nginx answered with the page
-  of the pinned release.
-- The DNS record of the hostname belongs to the operator:
-  `cloudflared tunnel route dns <tunnel> <hostname>`.
+- The tunnel takes its routes from the Cloudflare dashboard. The owner adds the one of the hostname, and Cloudflare makes
+  the DNS record. A run of the playbook changes neither, and prints the route at its end.
+- A route without the playbook's nginx gives an error of the gateway, so the owner adds it after the first run.
 
 Tests: `harness/crates/workspace-core/tests/web_client_hosting.rs`, the case `web_client` of
 `deploy/ansible/molecule/default/verify.yml`, and the `reading-path` profile, which runs the same site file.

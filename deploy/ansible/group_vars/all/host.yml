@@ -25,12 +25,16 @@ ratatoskr_secrets_file: "{{ lookup('env', 'HOME') }}/.config/ratatoskr/secrets.v
 # Host-side state of the playbook itself: unchanged copies of child files, SQL markers, the log.
 ratatoskr_state_dir: /var/lib/ratatoskr-deploy
 
+# The playbook makes this container. The image is the one that CI and the integration profiles use.
 ratatoskr_postgres_container: shared-postgres
+ratatoskr_postgres_image: "pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd"
+ratatoskr_postgres_compose: /etc/ratatoskr/postgres/compose.yaml
+ratatoskr_postgres_data: /mnt/nvme/shared-postgres/data
 ratatoskr_nats_box_image: "natsio/nats-box:0.20.2@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f"
 
 # The monitoring bridge subnet and the operator ports opened to it (DEPLOYMENT_TARGET.md, Metrics).
 ratatoskr_monitoring_subnet: 172.19.0.0/16
-ratatoskr_monitoring_ports: ["9464:9468", "{{ ratatoskr_readiness_port }}"]
+ratatoskr_monitoring_ports: ["9464:9466", "{{ ratatoskr_readiness_port }}"]
 # The listener of ratatoskr-readiness, and the volumes whose free space it reports.
 ratatoskr_readiness_port: "9474"
 ratatoskr_watched_volumes: [/, /mnt/nvme, /var/log]
@@ -100,12 +104,15 @@ ratatoskr_directories:
   - {path: /etc/ratatoskr, owner: root, group: ratatoskr, mode: "0750"}
   - {path: /etc/ratatoskr/secrets, owner: root, group: root, mode: "0755"}
   - {path: /etc/ratatoskr/secrets/postgres, owner: root, group: root, mode: "0700"}
+  - {path: /etc/ratatoskr/postgres, owner: root, group: root, mode: "0755"}
   - {path: /etc/nats, owner: root, group: root, mode: "0755"}
   # Every service traverses the mount point to reach its own directory below it.
   - {path: /mnt/nvme, owner: root, group: root, mode: "0755"}
   - {path: /mnt/nvme/ratatoskr, owner: root, group: root, mode: "0755"}
   - {path: /mnt/nvme/ratatoskr/sites, owner: ratatoskr-sites, group: ratatoskr-sites-bundles, mode: "2750"}
   - {path: /mnt/nvme/ratatoskr/logs, owner: root, group: ratatoskr, mode: "0770"}
+  # The image makes `data` below it, for the user of its own server.
+  - {path: /mnt/nvme/shared-postgres, owner: root, group: root, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/nats, owner: ratatoskr-nats, group: ratatoskr-nats, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/blobs, owner: root, group: root, mode: "0755"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor, owner: ratatoskr-extractor, group: ratatoskr-extractor, mode: "0700"}
@@ -211,15 +218,19 @@ ratatoskr_operator_files:
   - {secret: telegram_api_id, path: /etc/ratatoskr/secrets/channel-digests-api-id, group: root, mode: "0600"}
   - {secret: telegram_api_hash, path: /etc/ratatoskr/secrets/channel-digests-api-hash, group: root, mode: "0600"}
   - {secret: vault_github_token, path: /etc/ratatoskr/secrets/vault-github-token, group: root, mode: "0600"}
+  - {secret: backup_s3_access_key, path: /etc/ratatoskr/secrets/backup-s3-access-key, group: root, mode: "0600"}
+  - {secret: backup_s3_secret_access_key, path: /etc/ratatoskr/secrets/backup-s3-secret-access-key, group: root, mode: "0600"}
   - {secret: vault_s3_access_key, path: /etc/ratatoskr/secrets/vault-s3-access-key, group: root, mode: "0600"}
   - {secret: vault_s3_secret_access_key, path: /etc/ratatoskr/secrets/vault-s3-secret-access-key, group: root, mode: "0600"}
   - {secret: threads_app_secret, path: /etc/ratatoskr/threads-app.secret, group: ratatoskr-threads, mode: "0440"}
   - {secret: x_client_secret, path: /etc/ratatoskr/secrets/x-client-secret, group: root, mode: "0600"}
   - {secret: x_bearer_token, path: /etc/ratatoskr/x-public-capture.token, group: ratatoskr-x, mode: "0440"}
 
-# Three optional parts, off while empty: the S3 bucket for a second copy of the snapshots of Vault,
-# the Meta app that reads the owner's own posts at Threads, and the X app that reads the bookmarks of
-# the owner and the posts of sent links. The vault file sets them.
+# Four optional parts, off while empty: the S3 bucket for the encrypted copy of the database, the one
+# for a second copy of the snapshots of Vault, the Meta app that reads the owner's own posts at
+# Threads, and the X app that reads the bookmarks of the owner and the posts of sent links. The vault
+# file sets them.
+ratatoskr_backup_copy: {}
 ratatoskr_vault_replica: {}
 ratatoskr_threads_app: {}
 ratatoskr_x_app: {}
@@ -230,6 +241,3 @@ ratatoskr_owner_user_id: ""
 
 # Where nginx finds the static bundle of the web client: `releases/<commit>`, `current`, `previous`.
 ratatoskr_web_root: /usr/local/share/ratatoskr-web
-
-# The existing tunnel configuration is host state. Only the two marked blocks are managed.
-ratatoskr_cloudflared_config: /etc/cloudflared/config.yml

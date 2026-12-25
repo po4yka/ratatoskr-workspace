@@ -268,21 +268,19 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   holds a copy of a child deploy file, an unencrypted vault file, an nkey seed or a private key.
   `release_artifact_callers.rs` fails when a repository that ships a unit other than a template
   unit does not call the reusable release-artifact workflow exactly once, pinned to a commit.
-- The `molecule` job in `ci.yml` converges the playbook on a Debian 12 arm64 stand-in with systemd
+- The `molecule` job in `ci.yml` converges the playbook on a Debian 13 arm64 stand-in with systemd
   and its own Docker daemon, on a native arm64 runner. It requires a second run to report zero
   changes, and then runs the verify cases in `deploy/ansible/molecule/default/verify.yml`: host facts,
   byte-identical units, the notes template units with their client and polkit rule, the notes blob
   read group, the broker's keys and seed modes, readiness of every service, the monitoring
-  lines, one scrape of the readiness program, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a cluster
-  without pgvector or with a foreign database, a pin
+  lines, one scrape of the readiness program, the dump of the database and its copy up to the missing bucket, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a host
+  with its data on an SD card and with parts of another installation, a wrong password at the database, a pin
   that disagrees with the lock, a tampered artifact cache, no secret in a verbose run, and
   `ratatoskr.target` stopping every service.
 
-What it cannot see: the stand-in is a container and not the Pi. It has no NVMe, no log2ram, no 16 KiB
-pages, no real Bot API (a loopback stand-in answers `getMe`) and no host monitoring stack (a fixture
-replaces it). Its `shared-postgres` is the pgvector image, not the host's `imresamu/postgis`, so the
-gate does not say whether the host's cluster offers the `vector` extension. The playbook asks that
-cluster before its first change. The ufw case reads
+What it cannot see: the stand-in is a container and not the Pi. It has no NVMe, no SD card, no 16 KiB
+pages, no bucket for the backup, no real Bot API (a loopback stand-in answers `getMe`) and no host monitoring stack (a fixture
+replaces it). The ufw case reads
 the recorded rule, not live netfilter. None of it has run on the host.
 
 ## What each repository has
@@ -1434,7 +1432,7 @@ binary loads its configuration, and smoke-tests the running artifact through its
 `.github/workflows/release.yml` is the step that keeps the result. What is still absent is a systemd
 unit and any step that reaches the machine.
 `ratatoskr-contracts` publishes no package until its milestone 10. `docs/DEPLOYMENT_TARGET.md` fixes
-the target as one Raspberry Pi 5, `aarch64-unknown-linux-gnu`, Debian 12, glibc 2.36.
+the target as one Raspberry Pi 5, `aarch64-unknown-linux-gnu`, Debian 13, with binaries for glibc 2.36.
 
 Two things were considered and rejected:
 
@@ -1538,16 +1536,11 @@ auto-merge waits only for required checks. Do NOT add `advisories`: it has no `p
 
 ### Site gateway provisioning (SITE-026)
 
-`workspace-core` tests `port_allocation`, `deploy_inventory` and `sites_ingress` hold the gateway's
-8183/9473 listeners, service enrolment and marked tunnel block to the pinned child files. Ingress
-mutation tests drop a hostname, change its upstream, and place a gateway route outside the block.
-`integration/tests/sites_ingress_test.sh` runs the production ingress tasks against a private local
-configuration, uses the real cloudflared validator, checks that a second run changes nothing, and
-refuses an unmanaged gateway route. Its reload handler records the call; it opens no tunnel.
-The handler uses `reload-or-restart` for the standard cloudflared unit, which has no `ExecReload`.
-The disposable unit also has no `ExecReload`, so a converge must exercise the restart fallback.
-The Molecule case `sites_tree_and_ingress` checks the bundle tree's owner, group and mode, the
-rendered rule and the real gateway's refusal of a hostname that has no approval. Molecule's
+`workspace-core` tests `port_allocation` and `deploy_inventory` hold the gateway's 8183/9473 listeners and its
+service enrolment to the pinned child files. The routes of the tunnel are in the Cloudflare dashboard, where
+no gate of this repository sees them.
+The Molecule case `sites_tree` checks the bundle tree's owner, group and mode, and
+the real gateway's refusal of a hostname that has no approval. Molecule's
 idempotence phase and `freeze_guard` remain separate checks.
 
 These checks do not prove DNS or TLS termination, production file permissions, or the safety of
