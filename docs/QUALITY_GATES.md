@@ -182,6 +182,12 @@ release and SSE, owner-scoped Knowledge search, Notes write-back, and the privac
 principals, device/Sync peers and Knowledge input are synthetic; its domain services, HTTP, SQL and
 bus are real. This gate does not prove browser or Obsidian acceptance or host permissions.
 
+The `reading-path` job runs the profile of the same name on arm64 against the pinned commits: a captured
+page becomes an analysis that its owner finds, gets from the bot and reads in Chromium, a cancel stops the
+work, and another user gets `404`. Its first runs by hand found that Edge answered 502 for each analysis
+whose time ended in a zero, which every child gate had passed. The site, the model, the embeddings and the
+Bot API are fakes.
+
 The older multi-service run is `integration/native/`: a manual,
 machine-dependent harness that builds the services natively, runs them under the deployed ACL with
 the checked-in PostgreSQL provisioning on the production loopback ports, and drives eight flows

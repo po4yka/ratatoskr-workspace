@@ -101,7 +101,7 @@ Spike results so far (2026-10-13; evidence in the [spike files](https://github.c
 | `ratatoskr-notes` | `repos/notes` | Rust | Vault connections, file index, revisions, write-back, conflicts, Sync supervisor |
 | `ratatoskr-sites` | `repos/sites` | Rust | Site registry, publications, release builder, delivery API, sites gateway |
 | `ratatoskr-obsidian-plugin` | `repos/clients/obsidian-plugin` | TypeScript | Obsidian community plugin: the `plugin` channel |
-| `ratatoskr-site-sdk` | `repos/clients/site-sdk` | TypeScript | `@ratatoskr/site-sdk` and the starter site template |
+| `ratatoskr-site-sdk` | `repos/clients/site-sdk` | TypeScript | `@po4yka/ratatoskr-site-sdk` and the starter site template |
 
 These components exist in the pinned repositories. SITE-025 implements selection, release
 construction, approval and the delivery API. The composed privacy scenario in
@@ -112,7 +112,7 @@ Other repositories that participate: `ratatoskr-contracts`, `ratatoskr-platform`
 `ratatoskr-knowledge`, `ratatoskr-export-agent`, `ratatoskr-web` and this workspace.
 
 A site itself is **not** a fleet repository. It is the owner's own repository that depends on
-`@ratatoskr/site-sdk` and on the published contracts only.
+`@po4yka/ratatoskr-site-sdk` and on the published contracts only.
 
 ## 4. Vault connections
 

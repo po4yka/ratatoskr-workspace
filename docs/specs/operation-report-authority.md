@@ -21,6 +21,9 @@ report before it changes an operation.
   in the list of the kind.
 - Platform applies a report only when the tenant matches and `reporter` is present and equals the producer of
   the report. A report for a kind without a row is rejected.
+- One second producer is allowed: `ratatoskr-knowledge`, only for a `content.capture.submit` whose `reporter` is
+  `ratatoskr-extractor`, because Knowledge ends the analysis of that capture
+  ([content-capture-lifetime.md](content-capture-lifetime.md)). It is never the `reporter` of an operation.
 
 | Mint site | Lane |
 |---|---|
@@ -29,6 +32,7 @@ report before it changes an operation.
 | the channel-digest routes, and the occurrences of a channel-digests schedule | `ratatoskr-channel-digests` |
 | the notes routes (connect, write, write mode) | `ratatoskr-notes` |
 | a site release build | `ratatoskr-sites` |
+| the occurrences of a GitHub sync schedule | `ratatoskr-github` |
 | an AI-archive import | none: the acceptance record is the binding |
 
 ## A rejected report
@@ -43,7 +47,7 @@ mints, and it fails when a kind has no authority row or a mint site passes no la
 ## What this does not prevent
 
 - The subject is trusted by the envelope producer. A compromised producer can forge a report, but only for an
-  operation of its own lane and tenant boundary.
+  operation of its own lane and tenant boundary. For Knowledge that is a capture of the extractor.
 - X reads the subject through `ratatoskr_x_extractor_reports`, so it can read the operation-report metadata of
   every tenant. Only one subject for each producer would close that, and it needs a contract change.
 - `docs/ARCHITECTURE.md` section 11.2 and the module comment of `crates/operations/src/authority.rs`, both in

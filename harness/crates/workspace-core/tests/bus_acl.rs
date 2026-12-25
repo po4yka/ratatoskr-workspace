@@ -435,6 +435,7 @@ fn non_edge_stanzas_obey_the_permission_invariants() {
                 != [
                     "cmd.>",
                     "evt.platform.site_approval.changed.v1",
+                    "evt.platform.notification.raised.v1",
                     "$JS.API.>",
                     "$JS.ACK.>",
                 ]

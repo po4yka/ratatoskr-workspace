@@ -141,8 +141,8 @@ flow_run() {
   assert knowledge_readiness_follows_the_broker_down '[ "$probes_bad" -ge 1 ]' "non-200 readiness probes while the broker was down: $probes_bad of 15"
   assert knowledge_is_ready_again_after_the_broker_returns 'waitready 127.0.0.1:9081/ready 90' "readiness recovered"
   assert outage_operation_terminates '[[ "$(pollop "$outage_op" "$MINI" 240 outage)" =~ ^(succeeded|partially_succeeded|failed)$ ]]' "$(jq -r .status "$EV/op-outage.json")"
-  untilt '[ "$(q ratatoskr "select count(*) from extractor.outbox_events where published_at is null")" = 0 ]' 90
-  assert extractor_outbox_published_none_dead_lettered '[ "$(q ratatoskr "select count(*) from extractor.outbox_events where published_at is null or dead_lettered_at is not null")" = 0 ]'
+  untilt '[ "$(q ratatoskr "select count(*) from extractor.outbox where published_at is null")" = 0 ]' 90
+  assert extractor_outbox_published_none_dead_lettered '[ "$(q ratatoskr "select count(*) from extractor.outbox where published_at is null or undeliverable_at is not null")" = 0 ]'
 
   info "step 4: documents around MAX_EVENT_BYTES"
   assert document_just_below_the_limit_is_searchable '[ "$(search_count underfixture)" -ge 1 ] || [ "$(knowledge_count "$U1" underfixture)" -ge 1 ]' "operation $(jq -r .status "$EV/op-outage.json")"
@@ -198,8 +198,6 @@ flow_run() {
   assert ai_archive_durable_drained_after_the_large_facts '[ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]'
 
   info "step 8 (R5-03): the provider credential fails for a while (401 for 60 s, 402 and 404 for 30 s each), then recovers; a PDF and an archive are in flight"
-  local redeliveries_before runs_before
-  redeliveries_before=$(metric 9081 knowledge_ingest_redeliveries_total)
   printf '401 60\n402 30\n404 30\n' >"$S/run/fake-status"
   read -r digest length <<<"$(put_telegram_blob "$S/fx/text-small.pdf")"
   capture_blob capture-credential smoke-credential-1 ratatoskr-telegram "$digest" "$length" application/pdf
@@ -207,11 +205,14 @@ flow_run() {
   local credential_op=$CAPTURE_OP
   upload_archive chatgpt "$S/fx/chatgpt-full.zip" "$dev"
   assert credential_outage_archive_import_terminal '[[ "$ARCHIVE_STATUS" =~ ^(succeeded|partially_succeeded)$ ]]' "$ARCHIVE_STATUS"
-  assert credential_outage_capture_succeeded '[ "$(pollop "$credential_op" "$MINI" 120 credential)" = succeeded ]'
-  # the schedule ends 120 s after the control file was written; Knowledge retries on its own backoff, so allow time after that
-  untilt '[ "$(knowledge_count "$U1" chartreuse)" -ge 1 ] && [ "$(knowledge_count "$U1" quokka)" -ge 1 ]' 300
+  assert credential_outage_capture_ends_with_a_deferred_analysis '[ "$(pollop "$credential_op" "$MINI" 120 credential)" = partially_succeeded ] && [ "$(jq -r "[.warnings[].code] | index(\"knowledge.analysis.deferred\") != null" "$EV/op-credential.json")" = true ]' "$(jq -c "[.status, .warnings]" "$EV/op-credential.json")"
+  untilt '[ "$(metric 9081 ratatoskr_knowledge_deferred_deliveries)" -ge 2 ]' 90
+  assert credential_outage_deliveries_wait_in_the_database '[ "$(metric 9081 ratatoskr_knowledge_deferred_deliveries)" -ge 2 ] && [ "$(pending ratatoskr_knowledge_documents)" = 0 ] && [ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' "waiting: $(metric 9081 ratatoskr_knowledge_deferred_deliveries)"
+  # the schedule ends 120 s after the control file was written; Knowledge asks again 5 minutes after the first refusal
+  untilt '[ "$(knowledge_count "$U1" chartreuse)" -ge 1 ] && [ "$(knowledge_count "$U1" quokka)" -ge 1 ]' 480
   assert credential_outage_document_and_archive_are_searchable_after_recovery '[ "$(knowledge_count "$U1" chartreuse)" -ge 1 ] && [ "$(knowledge_count "$U1" quokka)" -ge 1 ]' "chartreuse=$(knowledge_count "$U1" chartreuse) quokka=$(knowledge_count "$U1" quokka)"
-  assert credential_outage_was_retried_not_termed '[ "$(metric 9081 knowledge_ingest_redeliveries_total)" -gt "$redeliveries_before" ] && [ "$(logcount "$S/logs/knowledge.log" unanalysable)" = "$unanalysable_at_start" ]' "redeliveries $redeliveries_before -> $(metric 9081 knowledge_ingest_redeliveries_total); R5-03: an operator-fixable provider failure is retried, never Termed"
+  untilt '[ "$(metric 9081 ratatoskr_knowledge_deferred_deliveries)" = 0 ]' 60
+  assert credential_outage_deliveries_were_analysed_not_termed '[ "$(metric 9081 ratatoskr_knowledge_deferred_deliveries)" = 0 ] && [ "$(logcount "$S/logs/knowledge.log" unanalysable)" = "$unanalysable_at_start" ]' "waiting: $(metric 9081 ratatoskr_knowledge_deferred_deliveries); R5-03: an operator-fixable provider failure waits, never Termed"
   rm -f "$S/run/fake-status"
   untilt '[ "$(pending ratatoskr_knowledge_documents)" = 0 ] && [ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' 120
   assert durables_drained_after_the_credential_outage '[ "$(pending ratatoskr_knowledge_documents)" = 0 ] && [ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]'

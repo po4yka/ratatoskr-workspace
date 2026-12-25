@@ -1,0 +1,25 @@
+id: backup-source-2026-12
+state: implementing
+goal: A backup policy says what Vault must clone, and for whom, so that a starred repository gets a real mirror.
+repositories:
+  - path: repos/contracts
+    role: the optional members source (owner and name) and user_ids of RepositoryBackupEntry
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/38"]
+  - path: repos/vault
+    role: clones from the source, keeps the mirror when the name changes, and shows a mirror only to its users
+    pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/25"]
+  - path: repos/github
+    role: fills both members; a new name, a new user and the end of a scan mark the policy as changed
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/31", "https://github.com/po4yka/ratatoskr-github/pull/32"]
+dependency_order:
+  - contracts
+  - vault, which reads both members and treats an entry without a source as degraded
+  - github, which sends them
+compatibility:
+  strategy: Both members are optional. An entry without a source is accepted and mirrors nothing, and without user_ids no user sees the mirror.
+  not_included: A preservation level, a wiki, an offsite wish and a flag for a private repository. Nothing in the catalog can set the first three today, and Vault finds out the last one itself.
+  security: The message carries no URL. Vault builds the address on github.com from the two validated names, so a message cannot point Git at another host.
+rollback: In the opposite order. Without the members Vault keeps the mirrors that it has and does not update them.
+evidence: {}
+open_risks:
+  - Every starred repository is part of the policy and nothing can leave one out through the running service. The first run of Vault is bounded only by its quotas.

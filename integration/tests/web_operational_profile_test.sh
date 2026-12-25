@@ -57,6 +57,14 @@ assert_contains "$seed" 'web012-owner-credential' \
   "seed does not document the fixed owner fixture credential"
 assert_contains "$seed" 'web012-member-credential' \
   "seed does not document the fixed member fixture credential"
+assert_contains "$seed" 'identity.browser_sign_in_codes' "seed has no sign-in code for the browser"
+assert_contains "$profile" 'RATATOSKR__IDENTITY__WEB_ORIGIN: http://localhost' \
+  "Edge is not configured with the origin of the browser smoke"
+assert_contains "$browser_smoke" 'getByLabel("Sign-in code")' \
+  "browser smoke does not sign in with the one-time code"
+if rg --quiet 'sessionStorage|localStorage' "$browser_smoke"; then
+  fail "browser smoke puts a credential into script-readable storage"
+fi
 assert_contains "$runner" 'wait_for_http' "runner has no bounded HTTP startup wait"
 assert_contains "$runner" '/v1/status' "runner does not inspect anonymous public status"
 assert_contains "$runner" '/v1/admin/operations' "runner does not inspect owner operations"

@@ -1,0 +1,30 @@
+id: ai-archive-import-2026-12
+state: implementing
+goal: A real export of Claude or ChatGPT up to 10 GiB reaches its importer, is read as a stream, and the user can stop the import.
+repositories:
+  - path: repos/platform
+    role: the broker rights of the importers; the limit of 10 GiB with a check of the free space; the delivery of a finalized archive outlives its request; a cancel for the importer that obeys it, and one that ends the import itself while the upload still runs; an import stays open while its upload lives, and one that has ended opens no new upload
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/36", "https://github.com/po4yka/ratatoskr-platform/pull/39", "https://github.com/po4yka/ratatoskr-platform/pull/43", "https://github.com/po4yka/ratatoskr-platform/pull/49", "https://github.com/po4yka/ratatoskr-platform/pull/50"]
+  - path: repos/clients/export-agent
+    role: takes archives up to 10 GiB, resumes an upload from the right place, says when the server has no room, and lets the user send an archive again after an import without a result; sends it again by itself, at most three times in a row, after an import that went stale
+    pull_requests: ["https://github.com/po4yka/ratatoskr-export-agent/pull/9", "https://github.com/po4yka/ratatoskr-export-agent/pull/10", "https://github.com/po4yka/ratatoskr-export-agent/pull/11", "https://github.com/po4yka/ratatoskr-export-agent/pull/12", "https://github.com/po4yka/ratatoskr-export-agent/pull/13", "https://github.com/po4yka/ratatoskr-export-agent/pull/14", "https://github.com/po4yka/ratatoskr-export-agent/pull/15"]
+  - path: repos/ai-archive/claude
+    role: reads the shape of the consumer export as a stream; each part of an export is one import; obeys a cancel; imports an archive again that is sent after an import without a result; keeps the content that the provider changed last, in whatever order the archives arrive
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/22", "https://github.com/po4yka/ratatoskr-claude/pull/23", "https://github.com/po4yka/ratatoskr-claude/pull/26", "https://github.com/po4yka/ratatoskr-claude/pull/27", "https://github.com/po4yka/ratatoskr-claude/pull/28", "https://github.com/po4yka/ratatoskr-claude/pull/29", "https://github.com/po4yka/ratatoskr-claude/pull/30"]
+  - path: repos/ai-archive/chatgpt
+    role: the same for ChatGPT, with nested archives and numbered parts
+    pull_requests: []
+dependency_order:
+  - platform, which creates the cancel durables and raises the limit
+  - the importers, in any order
+  - platform, which offers the cancel for an importer after it obeys one
+  - export-agent, in any order
+compatibility:
+  strategy: The receipt, the report and the source facts keep their shape. An importer that is not deployed yet is refused by the capability check of Edge.
+  shape: docs/plans/ai-archive-export-shapes.md describes the exports from public sources. No real export was read yet.
+  host: An archive needs twice its size and 1 GiB free on the volume of the staging, because the importer stores its own copy there.
+rollback: Each repository on its own. A Platform with the old limit refuses a large archive when the session opens.
+evidence: {}
+open_risks:
+  - The parsers are proven with synthetic exports only. The first import of a real export by the owner is the proof.
+  - An archive of 10 GiB was never sent through the whole chain.

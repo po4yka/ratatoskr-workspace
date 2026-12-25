@@ -1,0 +1,29 @@
+id: file-capture-2026-12
+state: implementing
+goal: A user can send a PDF from the phone or the web, and it becomes a document with an analysis as a link does.
+repositories:
+  - path: repos/extractor
+    role: reads the blob root of Platform next to the one of Telegram, read-only
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/31"]
+  - path: repos/platform
+    role: takes the file in chunks, checks it, keeps it below a root that it owns and dispatches the capture
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/43", "https://github.com/po4yka/ratatoskr-platform/pull/46", "https://github.com/po4yka/ratatoskr-platform/pull/48"]
+  - path: repos/clients/mobile
+    role: uploads a shared PDF, and refuses a shared image or text file at once
+    pull_requests: ["https://github.com/po4yka/ratatoskr-mobile/pull/21"]
+  - path: repos/clients/web
+    role: offers the upload of a PDF
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/34", "https://github.com/po4yka/ratatoskr-web/pull/35"]
+dependency_order:
+  - extractor, which accepts the owner ratatoskr-platform
+  - platform, which dispatches such a capture
+  - the clients
+compatibility:
+  strategy: The command and its blob reference do not change. Only a new owner appears in the reference, and the Extractor of today refuses it with blob_owner.
+  media_types: Only application/pdf, because Extractor reads nothing else from a file.
+  storage: Extractor copies the verified bytes into its own store. Platform deletes its copy 600 s after the last operation that names the digest ended. An upload that is never finished goes after 24 hours.
+rollback: In the opposite order. The clients lose the upload, and a link still works.
+evidence: {}
+open_risks:
+  - The host needs the group ratatoskr-platform-blobs and the root before the units of the Extractor and of Edge from this change start. Without the group both units fail with 216/GROUP.
+  - No real Extractor read a file that a real Platform wrote yet.

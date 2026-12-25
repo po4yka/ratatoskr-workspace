@@ -60,6 +60,9 @@ Tests: `e2e/accessibility.spec.ts`, `e2e/keyboard-navigation.spec.ts` in `ratato
   deterministic seeding, it uses public HTTP routes and no private schema.
 - It proves that an anonymous browser reads `/status`, the member is refused, the owner reads operations,
   schedules and audit history, and the production build serves every route.
+- In the browser the owner signs in with a seeded one-time code, and the credential is only in the `HttpOnly`
+  cookie. Edge is configured with the web origin `http://localhost`, and the browser of the test sends that name
+  to the port that Docker chose. The HTTP checks beside the browser use bearer sessions.
 - When its NATS stops after a healthy observation, the public status becomes degraded or unavailable, and the
   Web page shows that.
 - Teardown removes only the resources of its own namespace.

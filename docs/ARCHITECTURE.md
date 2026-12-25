@@ -355,9 +355,10 @@ The workspace MCP server exposes repository topology, task context, dependency g
 
 The workspace owns cross-service test environments.
 
-Current implementation is intentionally smaller than this target. `integration/compose/` holds five manual
-Docker profiles: `web-operational`, `telegram-library`, `telegram-notification`, `site-owner-editing` and
-`export-agent-product`. Each one takes explicit checkouts and revisions, uses ephemeral loopback ports and
+Current implementation is intentionally smaller than this target. `integration/compose/` holds six
+Docker profiles: `web-operational`, `telegram-library`, `telegram-notification`, `site-owner-editing`,
+`export-agent-product` and `reading-path`. CI runs `site-owner-editing` and `reading-path` against the pinned
+commits; the others are run by hand. Each one takes explicit checkouts and revisions, uses ephemeral loopback ports and
 synthetic data, and removes only what it created. `integration/native/` runs the cross-repository flows
 without Docker, against the pinned commits. No profile is exposed through `ws`. The layout below is the
 target.

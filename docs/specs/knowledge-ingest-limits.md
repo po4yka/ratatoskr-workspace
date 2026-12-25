@@ -25,10 +25,14 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/config.rs`,
 | 408, 429, 5xx | transient | Retried. |
 | 400, 422, any other 4xx | permanent | Rejected at the first delivery. |
 
-- A failure that an operator can fix is not permanent and does not count as a spent attempt. The next delivery reopens the run to
-  `queued`. The message is redelivered with the delay `min(2 s * 2^(delivered - 1), 60 s)` for as long as the
-  failure lasts, with the WARN and the counter `knowledge_ingest_redeliveries_total` of every redelivery. No document,
-  social fact or conversation is lost to a rejected key, an empty balance or a withdrawn model.
+- A failure that an operator can fix is not permanent and does not count as a spent attempt. The delivery then waits in the
+  database of Knowledge, not on the bus: its message is acknowledged after the envelope is stored. It is tried again after
+  5 minutes, doubling up to 1 hour, and at the start of the process, for as long as the failure lasts.
+- A refusal of a spend budget waits in the same way, until the start of the next UTC day.
+- No document, note, repository, social fact or conversation is lost to a rejected key, an empty balance, a withdrawn model or a
+  used budget. A recap of a channel digest is the exception: its run has a deadline, so it fails at once.
+- A newer revision of the same source removes the one that waits. A deletion of the source removes it too.
+- `ratatoskr_knowledge_deferred_deliveries` and `ratatoskr_knowledge_deferred_oldest_seconds` show how many wait, and for how long.
 - The embeddings and the channel-recap adapters use the same classes.
 
 Tests: `ratatoskr-knowledge/crates/knowledge/tests/failure_permanence.rs`,
@@ -39,20 +43,20 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/failure_permanence.rs`,
 
 GitHub asks with the event `evt.knowledge.repository_analysis.requested.v1`.
 
-- The request waits at every delivery, outside the five-delivery budget and without a
-  `knowledge.repository_analysis.failed.v1` fact, when the provider failed in a way that an operator can fix, or when the spend
-  budget refuses the call. The wait uses the common delay, counts into `knowledge_ingest_redeliveries_total`, and is logged without content as
-  `provider_operator_action` or, for the spend budget, as `repository_analysis`. The run stays recoverable: it reopens to `queued`, and after
-  the fix one completed fact is published.
+- The request waits in the database, as above, without a `knowledge.repository_analysis.failed.v1` fact, when the provider failed
+  in a way that an operator can fix, or when the spend budget refuses the call. After the wait one completed fact is published.
+- A newer request for the same repository ends the one that waits: Knowledge publishes its `failed` fact with the retryable
+  `dependency_unavailable`.
 - A transient provider failure, a timeout, a held run, an invalid response or an unavailable README (a 503, for example) is
   retried within five deliveries. The fifth settles the retryable `dependency_unavailable` or `source_unavailable`.
 - A permanent source or integrity failure settles `contract_invalid` at once.
 - A settlement that cannot be written is redelivered without a budget.
 - GitHub keeps a request `pending` from its dispatch until a terminal fact arrives, after any interval. Nothing in GitHub ages,
   fails or dispatches it again. A metadata change during the wait creates a second request with a new idempotency
-  key, and the first stays pending. A retryable `failed` fact still closes its request, and nothing queues it again.
+  key. A retryable `failed` fact still closes its request, and nothing queues it again.
 
-Tests: `ratatoskr-knowledge/services/knowledge/tests/ingest_bus/repository_wait.rs`,
+Tests: `ratatoskr-knowledge/crates/knowledge/tests/deferred.rs`,
+`ratatoskr-knowledge/services/knowledge/tests/ingest_bus/waiting.rs`,
 `ratatoskr-knowledge/services/knowledge/tests/ingest_bus/repository.rs`,
 `ratatoskr-github/crates/catalog/tests/watch_pending_open_ended.rs`, and flow F7 of `integration/native/run.sh`.
 

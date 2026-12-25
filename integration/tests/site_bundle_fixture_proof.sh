@@ -30,9 +30,9 @@ env = {
 registry = out / 'registry.json'
 registry.write_text('{}\n')
 repository = 'po4yka/ratatoskr-site-sdk'
-commit = '009afe32df0d5e10aaef79ae3e6bd6ecb3a989c9'
+commit = 'c88dd4fd1bd291fe38909d31d6c1681a460bddc4'
 signer = 'po4yka/ratatoskr-site-sdk/.github/workflows/reusable-site-bundle.yml'
-signer_commit = '89331e6aa0b845c3565c1d9785b0dd5038e2de81'
+signer_commit = 'd054bc933227f4fd3b82c33ffac99cb0f4f7aed4'
 image = 'ghcr.io/' + repository
 
 

@@ -18,7 +18,7 @@
       "binary_sha256": "e2b67c4efb35f20a546aacc680e0f81f907d3cf4cf9f1b2040c34bb471c428f1",
       "license_path": "LICENSE"
     },
-    "signer_commit": "89331e6aa0b845c3565c1d9785b0dd5038e2de81",
+    "signer_commit": "d054bc933227f4fd3b82c33ffac99cb0f4f7aed4",
     "trusted_root_sha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c"
   }
 }

@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import AxeBuilder from "@axe-core/playwright"
 import { chromium } from "playwright"
 
-const baseURL = process.env.COMPOSE_WEB_URL
+const webURL = process.env.COMPOSE_WEB_URL
 const phase = process.argv[2] ?? "healthy"
-assert(baseURL, "COMPOSE_WEB_URL is required")
+assert(webURL, "COMPOSE_WEB_URL is required")
 assert(["healthy", "degraded"].includes(phase), `unknown phase: ${phase}`)
 
 function seriousViolations(results) {
@@ -22,7 +22,12 @@ async function scan(page, route) {
   )
 }
 
-const browser = await chromium.launch()
+// Edge accepts a sign-in only from the origin that it is configured with, and the port of the
+// profile is known only after the start. So the browser opens http://localhost and is sent there.
+const baseURL = "http://localhost"
+const browser = await chromium.launch({
+  args: [`--host-resolver-rules=MAP localhost:80 ${new URL(webURL).host}`],
+})
 try {
   const publicContext = await browser.newContext()
   const publicPage = await publicContext.newPage()
@@ -41,15 +46,15 @@ try {
 
   if (phase === "healthy") {
     const ownerContext = await browser.newContext()
-    await ownerContext.addInitScript(() => {
-      sessionStorage.setItem(
-        "ratatoskr.session.credential",
-        "web012-owner-credential"
-      )
-    })
     const ownerPage = await ownerContext.newPage()
     await ownerPage.goto(`${baseURL}/ops`, { waitUntil: "networkidle" })
+    await ownerPage.getByLabel("Sign-in code").fill("WEB0-12OW-NER0")
+    await ownerPage.keyboard.press("Enter")
     await ownerPage.getByRole("heading", { name: "Recent operations" }).waitFor()
+    const session = (await ownerContext.cookies()).find(
+      ({ name }) => name === "__Host-ratatoskr-session"
+    )
+    assert.equal(session?.httpOnly, true, "the session cookie is readable by a script")
     await ownerPage.getByText("Failed", { exact: true }).waitFor()
     await ownerPage.getByText("Partially succeeded", { exact: true }).waitFor()
 

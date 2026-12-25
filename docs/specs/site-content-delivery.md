@@ -74,7 +74,7 @@ Tests: `services/sites/tests/search.rs` in `ratatoskr-sites`.
 
 ## Site SDK
 
-- `@ratatoskr/site-sdk` has a typed client for every route above. Its types are generated from
+- `@po4yka/ratatoskr-site-sdk` has a typed client for every route above. Its types are generated from
   `sites/release.v1`, `sites/page.v1` and `openapi/content-delivery.json` of `ratatoskr-sites`, which the SDK pins
   with a digest lock.
 - The SDK check fails and names the file when the committed generated code differs from a fresh generation.

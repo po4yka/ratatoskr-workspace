@@ -72,12 +72,11 @@ flow_run() {
   sleep 25
   assert unchanged_poll_queues_none '[ "$(q ratatoskr "select count(*) from github_catalog.repository_analysis_requests")" = "$requests_before" ]'
   local latest_status='select status from github_catalog.repository_analysis_requests order by created_at desc limit 1'
-  local failed_facts_before redeliveries_before analyses_before
+  local failed_facts_before analyses_before
   failed_fact_count() { "$PY" -I "$NATIVE_ROOT/fixtures/natsprobe.py" messages "$S/nk/edge.nkey" ratatoskr_events evt.knowledge.repository_analysis.failed.v1 | wc -l | tr -d ' '; }
   analysis_count() { q ratatoskr "select count(*) from knowledge.analysis_outputs where result ->> 'summary' like 'Scripted repository summary%'"; }
-  info "leg (a), the wait (R6-01): the fake provider refuses the key with 401 (an operator-fixable failure), so the second request must stay pending and Knowledge must keep redelivering, never settle a failed fact"
+  info "leg (a), the wait (R6-01): the fake provider refuses the key with 401 (an operator-fixable failure), so the second request must stay pending and wait in the database of Knowledge, which must never settle a failed fact"
   : >"$S/run/fake-fail"
-  redeliveries_before=$(metric 9081 knowledge_ingest_redeliveries_total)
   failed_facts_before=$(failed_fact_count)
   analyses_before=$(analysis_count)
   printf 'The description changed after the first analysis\n' >"$S/run/github-description"
@@ -89,10 +88,11 @@ flow_run() {
   sleep 60
   assert leg_a_second_request_stays_pending_while_the_provider_refuses_the_key '[ "$(q ratatoskr "$latest_status")" = pending ]' "status after 60 s (longer than the old five-delivery budget of about 30 s): $(q ratatoskr "$latest_status")"
   assert leg_a_no_request_is_failed '[ "$(q ratatoskr "select count(*) from github_catalog.repository_analysis_requests where status = '"'"'failed'"'"'")" = 0 ]' "failed rows: $(q ratatoskr "select count(*) from github_catalog.repository_analysis_requests where status = 'failed'")"
-  assert leg_a_knowledge_keeps_redelivering '[ "$(metric 9081 knowledge_ingest_redeliveries_total)" -gt "$redeliveries_before" ]' "knowledge_ingest_redeliveries_total $redeliveries_before -> $(metric 9081 knowledge_ingest_redeliveries_total)"
+  assert leg_a_the_request_waits_in_the_database '[ "$(metric 9081 ratatoskr_knowledge_deferred_deliveries)" -ge 1 ]' "waiting: $(metric 9081 ratatoskr_knowledge_deferred_deliveries)"
   assert leg_a_no_failed_fact_on_the_bus '[ "$(failed_fact_count)" = "$failed_facts_before" ]' "messages on evt.knowledge.repository_analysis.failed.v1: $failed_facts_before -> $(failed_fact_count)"
   rm -f "$S/run/fake-fail"
-  untilt '[ "$(q ratatoskr "$latest_status")" = completed ]' 120
+  # Knowledge asks again 5 minutes after the first refusal, and then after 10
+  untilt '[ "$(q ratatoskr "$latest_status")" = completed ]' 960
   assert leg_a_request_completes_after_the_provider_stops_refusing '[ "$(q ratatoskr "$latest_status")" = completed ] && [ "$(analysis_count)" -gt "$analyses_before" ]' "status=$(q ratatoskr "$latest_status") analyses $analyses_before -> $(analysis_count) (stored in knowledge.analysis_outputs, the read side of Knowledge)"
 
   info "leg (b), the plain transient fault (R6-01): the fake provider answers 503 for 400 s (RUN/fake-status), a fault the repository family still retries only within its delivery budget, so the third request must end failed and retryable"
