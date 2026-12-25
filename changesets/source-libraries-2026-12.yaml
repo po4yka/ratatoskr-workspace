@@ -4,7 +4,7 @@ goal: A user can list what each source service holds for them, and open the anal
 repositories:
   - path: repos/github
     role: read routes for repositories, star lists and the account; one notification for a refused token; a new request when a repository returns to an earlier revision
-    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/28", "https://github.com/po4yka/ratatoskr-github/pull/29"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/28", "https://github.com/po4yka/ratatoskr-github/pull/29", "https://github.com/po4yka/ratatoskr-github/pull/33"]
   - path: repos/social/instagram
     role: read routes for posts and data exports; the product listener moves from port 9083 to 8095
     pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/24"]
@@ -28,10 +28,10 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/37"]
   - path: repos/platform
     role: one Edge prefix for each service; broker rights for their notifications; the public description of the routes and of the lookup
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/35", "https://github.com/po4yka/ratatoskr-platform/pull/40", "https://github.com/po4yka/ratatoskr-platform/pull/41"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/35", "https://github.com/po4yka/ratatoskr-platform/pull/40", "https://github.com/po4yka/ratatoskr-platform/pull/41", "https://github.com/po4yka/ratatoskr-platform/pull/42", "https://github.com/po4yka/ratatoskr-platform/pull/44"]
   - path: repos/clients/web
     role: a live view for each source
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/31"]
 dependency_order:
   - platform, which creates the broker rights before a service raises a notification
   - the source services and knowledge, in any order
