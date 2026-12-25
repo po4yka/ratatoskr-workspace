@@ -480,12 +480,12 @@ def staging_counter(reason):
     return total
 
 
-def wait_for(predicate, seconds):
+def wait_for(predicate, seconds, step=2):
     end = time.time() + seconds
     while time.time() < end:
         if predicate():
             return True
-        time.sleep(2)
+        time.sleep(step)
     return predicate()
 
 
@@ -738,7 +738,8 @@ def s18_cancel():
         try:
             finalize = threading.Thread(target=u.finalize)
             finalize.start()
-            delivering = wait_for(lambda: sql(f"select session_state from operations.upload_transfers where operation_id = '{u.op}'")[0] != "open", 20)
+            # Edge gives the operation to the importer right before it sends the bytes. The freeze stays short, because Edge takes no archive for an importer that does not answer.
+            delivering = wait_for(lambda: sql(f"select held_by_platform from operations.operations where operation_id = '{u.op}'")[0] == "f", 10, 0.1)
             A(f"cancel.{provider}_delivery_started", delivering, f"started={delivering}")
             st, _, b = http_req(f"cancel-{provider}-read", "GET", f"/v1/operations/{u.op}", bearer(c1))
             A(f"cancel.{provider}_running_import_is_cancellable", st == 200 and js(b).get("cancellable") is True, f"status={js(b).get('status')} cancellable={js(b).get('cancellable')}")
