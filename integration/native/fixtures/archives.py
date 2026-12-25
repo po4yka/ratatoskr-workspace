@@ -119,4 +119,28 @@ for n in (1, 2, 3):
     write_zip(f"claude-series-{n}.zip", {"export.json": exports})
 write_zip("claude-u2.zip", {"export.json": claude_export("u2cl", "okapi", [])})
 write_zip("claude-inflight.zip", {"export.json": claude_export("ifcl", "rowan", [])})
+# An edited series per provider for flow F6. Export 2 changes the first message of a conversation and adds a second one. Export 3 shows the conversation as export 1 did, and the archive service keeps a message that a later export lacks, so it announces the message of export 2 under export 3. After the deletion of export 2 the service states the conversation again under export 1, the earliest archive that shows what is left. The harbour conversation changes only in export 4, which the user uploads after the deletion.
+def edited_series(provider, words):
+    earlier, deleted, kept, added = words
+    def talk(tag, title, texts):
+        texts = [f"We decided to follow the {text} along the coast." for text in texts]
+        if provider == "chatgpt":
+            nodes = {}
+            for n, text in enumerate(texts, 1):
+                name = f"message-edcg-{tag}-{n}"
+                nodes[name] = {"id": name, "parent": f"message-edcg-{tag}-{n - 1}" if n > 1 else None, "message": {"id": name, "author": {"role": "user"}, "content": {"parts": [text]}}}
+            return {"id": f"conversation-edcg-{tag}", "title": title, "mapping": nodes}
+        messages = [{"id": f"message-edcl-{tag}-{n}", "role": "user", "content": [{"type": "text", "text": text}], **({"parent_id": f"message-edcl-{tag}-{n - 1}"} if n > 1 else {})} for n, text in enumerate(texts, 1)]
+        return {"id": f"conversation-edcl-{tag}", "title": title, "created_at": "2026-08-01T08:00:00Z", "messages": messages}
+    for n in (1, 2, 3, 4):
+        talks = [talk("atlas", "Atlas notes", [f"{earlier} and the reef", deleted] if n == 2 else [earlier]),
+                 talk("harbour", "Harbour notes", [f"{kept} and the {added}" if n == 4 else kept])]
+        if n > 2:
+            talks.append(talk("quay", "Quay notes", ["ferry"]))
+        if provider == "chatgpt":
+            write_synthetic_chatgpt(f"chatgpt-edited-{n}.zip", {"conversations.json": talks, "projects.json": [], "canvas.json": []})
+        else:
+            write_zip(f"claude-edited-{n}.zip", {"export.json": {"schema": "claude-export-2026-08-synthetic", "projects": [], "conversations": talks}})
+edited_series("chatgpt", ("lynx", "ibex", "puffin", "kestrel"))
+edited_series("claude", ("stoat", "heron", "linnet", "plover"))
 print(sorted(p.name for p in out.iterdir()))
