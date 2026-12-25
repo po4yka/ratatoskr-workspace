@@ -1,0 +1,37 @@
+id: integration-artifacts-2026-12
+state: implementing
+goal: Every integration service publishes an attested linux/arm64 binary for each commit on main, so that the playbook can install it.
+repositories:
+  - path: repos/ai-archive/claude
+    role: the artifact job, after a smoke test on arm64
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/32"]
+  - path: repos/social/instagram
+    role: the same
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/36"]
+  - path: repos/social/threads
+    role: the same
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/30"]
+  - path: repos/integrations/channel-digests
+    role: the same, with one binary for each of its two units
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/23"]
+  - path: repos/vault
+    role: the same. Git starts the service itself for its credentials, so one binary is enough.
+    pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/29"]
+  - path: repos/github
+    role: the same
+    pull_requests: []
+  - path: repos/social/x
+    role: the same, with its unit
+    pull_requests: []
+  - path: repos/ai-archive/chatgpt
+    role: the same, with its unit
+    pull_requests: []
+dependency_order:
+  - any order. The playbook enrols a service in the snapshot that pins a commit with an artifact.
+compatibility:
+  strategy: New packages under ghcr.io/po4yka. No product behaviour changes, except that Vault loses the key RATATOSKR__GIT__CREDENTIAL_HELPER, which stops it with exit 78 when it is still set.
+rollback: The playbook of the earlier snapshot. A published artifact stays.
+evidence: {}
+open_risks:
+  - The packages can be read by everybody, like the repositories.
+  - The SBOM of the shared workflow names the binary and none of its crates, because nothing in a Rust binary lists them. A check of an artifact against advisories has to read Cargo.lock of the commit.
