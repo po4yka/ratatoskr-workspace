@@ -87,6 +87,8 @@ hours, direct get allowed). All are pull consumers with instant replay and no de
 | commands | `ratatoskr_github_sync_requests` | `cmd.github.sync.requested.v1` | 300 s | unlimited | GITHUB |
 | commands | `ratatoskr_extractor_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | EXTRACTOR |
 | commands | `ratatoskr_knowledge_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | KNOWLEDGE |
+| commands | `ratatoskr_chatgpt_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | CHATGPT |
+| commands | `ratatoskr_claude_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | CLAUDE |
 | events | `ratatoskr_knowledge_documents` | `evt.content.document.extracted.v1` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_social_sources` | `evt.social.source.>` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_ai_archive` | `evt.ai_archive.>` | 120 s | unlimited | KNOWLEDGE |
@@ -184,7 +186,7 @@ These identities may publish a command:
   command. Only EDGE publishes `cmd.notes.file.write_requested.v1`.
 - SITES publishes `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1`, `evt.platform.operation.reported.v1` and
   `evt.platform.notification.raised.v1`, and no command. Only EDGE publishes `cmd.sites.release.build_requested.v1`.
-- Only EDGE, KNOWLEDGE, SITES and VAULT publish `evt.platform.notification.raised.v1`.
+- Only EDGE, KNOWLEDGE, SITES, VAULT, X, THREADS, GITHUB and CHANNEL_DIGESTS publish `evt.platform.notification.raised.v1`.
 - A service keeps a copy of its stanza in `deploy/nats/identity*.conf`. It equals the deployed stanza when comments, whitespace and the
   nkey are ignored. There are fourteen copies, one for each identity except EDGE. The extractor has no
   `extractor-permissions.conf`.
@@ -212,8 +214,8 @@ Nine identities publish `evt.platform.operation.reported.v1`: extractor, Knowled
 sites and github. Its authenticity rests only on the `producer` field of the envelope. One of them can therefore forge a report for another one, and X can read the
 report metadata of every tenant through its durable. The lane check in Platform limits a forged report to the lanes of the forger.
 The lane of sites is the kind `sites.release.build`, reported only by `ratatoskr-sites`, and the lane of github is the kind
-`github.sync`, reported only by `ratatoskr-github`. Knowledge has no lane of its own: it may end a capture in the lane of the
-extractor and nothing else. No code or test may claim more. To close the gap,
+`github.sync`, reported only by `ratatoskr-github`. Knowledge has no lane of its own: it may end a capture,
+whichever lane took it, and nothing else. No code or test may claim more. To close the gap,
 each producer would need a subject of its own.
 
 ## The broker
