@@ -27,6 +27,9 @@ Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`.
 ## Analysis of a conversation
 
 - Knowledge admits a valid conversation fact into its durable analysis inbox, analyses it and adds it to search.
+- It sends at most 100000 characters of one conversation to the model: first the own text of all messages, then the text of the
+  attachments. A text or Markdown part whose first line is `Attachment: <name>` or `Attachment without a name` is the text of an
+  attachment. The analysis document keeps the full text, with `in_context` false for a message that the model did not receive in full.
 - It then emits `knowledge.ai_archive_analysis.completed.v1` for exactly the owner, the archive, the conversation
   id and the normalized-content digest that it accepted.
 - Knowledge also analyses project facts, without a completion event. It keeps archive-import and Artifact facts
@@ -37,6 +40,7 @@ Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`.
   carries the event to it, and ChatGPT has no linking code.
 
 Tests: `ratatoskr-knowledge/services/knowledge/tests/ingest_bus/lifecycle.rs`,
+`ratatoskr-knowledge/crates/knowledge/tests/archive_context.rs`,
 `ratatoskr-claude/crates/claude-archive/tests/events.rs`.
 
 ## Tombstones

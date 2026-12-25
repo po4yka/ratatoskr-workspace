@@ -7,10 +7,11 @@ How a notification that a service raises becomes a Telegram message. Producers r
 
 - A producer publishes `platform.notification.raised.v1` on `evt.platform.notification.raised.v1`. It never sends a
   Telegram command and never calls the Bot API.
-- Only Platform, Knowledge, Sites and Vault may publish it. For an operation, Platform alone raises `operation_failed`:
-  the service that did the work reports the end and raises nothing.
+- Only Platform, Knowledge, Sites, Vault, GitHub, Threads, X and Channel Digests may publish it. For an operation, Platform
+  alone raises `operation_failed`: the service that did the work reports the end and raises nothing.
 - Platform raises none when Edge gave the caller the failure in its answer, and none for a capture that the bot sent,
-  because the bot shows the end in its own message.
+  because the bot shows the end in its own message. It raises none for a sync that ended with
+  `github.sync.reauthorization_required` either, because GitHub Catalog has told the owner already.
 - Telegram decides whether, when and to which verified chat the fact goes. An enabled preference of a linked
   user gives one authorized outbound message for each eligible configured chat.
 - For a class that the user disabled, Telegram records a suppression and sends no Bot API request.
@@ -32,9 +33,12 @@ How a notification that a service raises becomes a Telegram message. Producers r
 | `budget_reached` | Knowledge | a spending limit refused a model call; once for each limit and period, to the user of that call |
 | `operation_failed` | Platform | an operation ended as `failed`, or was silent for too long |
 | `operation_failed` | Sites | the automatic rebuild of a site failed, which is no operation; once until a build succeeds |
+| `operation_failed` | GitHub, Threads | the provider refused the stored token; once until the account is connected again. The text names the command |
+| `operation_failed` | Channel Digests | the Telegram session was refused, to each owner with an active subscription; once until a session works |
+| `backup_outcome` | Vault | a backup began to fail, or a source replaced its whole history; once for each subject, to each user who has the repository in the catalog |
 | `site_published` | Sites | a release that somebody asked for became current |
 
-- The registry of the contract also has `operation_completed`, `backup_outcome`, `watch_triggered` and `archive_imported`.
+- The registry of the contract also has `operation_completed`, `watch_triggered` and `archive_imported`.
   No service raises them yet.
 - `/settings` of the bot switches each class of the registry.
 - For `analysis_ready` the message shows the analysis itself, which Telegram reads as the recipient. The other

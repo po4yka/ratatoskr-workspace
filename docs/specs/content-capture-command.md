@@ -1,12 +1,12 @@
 # Content capture
 
-How a URL or a Telegram PDF becomes a document: the one capture command, Platform's blob route, the Extractor's work on a blob, and what
-the Telegram bot sends and answers.
+How a URL or a PDF becomes a document: the one capture command, the key of a capture, Platform's blob route and file routes, the
+Extractor's work on a blob, and what the Telegram bot sends and answers.
 
 ## The command
 
 - `content.capture.requested.v1` is a `CommandEnvelope` on `cmd.content.capture.requested.v1`. `ratatoskr-platform` publishes it for
-  `POST /v1/captures`, `POST /v1/captures/blobs` and the webhook adapter, and `ratatoskr-x` for a linked article. The Extractor consumes it.
+  `POST /v1/captures`, `POST /v1/captures/blobs`, `POST /v1/captures/files` and the webhook adapter, and `ratatoskr-x` for a linked article. The Extractor consumes it.
 - The envelope has a UUIDv7 `command_id`, the aggregate `operation:<operation_id>`, a required tenant `user:<uuid>`, the
   issue time and the current schema version.
 - The payload is exactly one of `{operation_id, idempotency_key, url}` and `{operation_id, idempotency_key, blob}`. Both the
@@ -18,6 +18,14 @@ the Telegram bot sends and answers.
   processed or delivered again.
 
 Tests: `ratatoskr-contracts/crates/document-contracts/tests/capture_command.rs`.
+
+## The key of a capture
+
+Platform knows the `Idempotency-Key` of a capture, and the event identifier of a webhook, for 31 days. A repeat in that time
+returns the first operation. A later one is a new capture. The same key on another capture route is `409` with
+`platform.request.idempotency_conflict`.
+
+Tests: `ratatoskr-platform/crates/public-api/tests/capture_key_lifetime.rs`.
 
 ## The blob route of Platform
 
@@ -39,12 +47,23 @@ Tests: `ratatoskr-contracts/crates/document-contracts/tests/capture_command.rs`.
 
 Tests: `ratatoskr-platform/crates/public-api/tests/capture_blobs.rs`.
 
+## The file routes of Platform
+
+- A browser session or a device sends a PDF of up to 52428800 bytes in chunks to `/v1/captures/files` and finalizes it. A client
+  offers this only when the capability `content.submit_file` is present.
+- The file becomes a blob of the owner `ratatoskr-platform`, and the finalize publishes the command. Platform removes the blob
+  when no live operation names its digest.
+
+Tests: `ratatoskr-platform/crates/public-api/tests/capture_files.rs`.
+
 ## The Extractor and a blob
 
-- The Extractor reads the Telegram root `RATATOSKR__BLOBS__TELEGRAM_ROOT`, an absolute path with the default
-  `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram`. The path need not exist at start.
+- The Extractor reads the root of the blob's owner: `RATATOSKR__BLOBS__TELEGRAM_ROOT` with the default
+  `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram`, and `RATATOSKR__BLOBS__PLATFORM_ROOT` with the default
+  `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`. Another owner is refused. On the host it reads each root through the group of
+  that root.
 - It checks owner, sha256, length and a fresh hash, and copies the bytes into its own store with the same digest. It never writes, renames or
-  deletes in the Telegram root. [blob-references.md](blob-references.md) has the general rules.
+  deletes in a root of another service. [blob-references.md](blob-references.md) has the general rules.
 - It extracts only `application/pdf`, and publishes `content.document.extracted.v1` with a raw reference that it owns itself.
 - A failed run is not retryable and has one class: `blob_owner`, `blob_missing`, `blob_mismatch`, `blob_unreadable`,
   `unsupported_media`, `pdf_encrypted`, `pdf_no_text_layer` or `parse`. `blob_unreadable` also stands for a missing read group on the host.

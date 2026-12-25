@@ -24,6 +24,9 @@ and data of the host. Platform serves it, and Web shows it at `/status`.
 | `unavailable` | the latest fact says that `storage` or `command_delivery` cannot serve work; after an earlier success, `stale` is true and the last success time stays |
 | `unknown` | `storage` or `command_delivery` was not observed yet, or a service of `connected_services` never answered; the observation time is absent |
 
+A service of `connected_services` is observed when it gives a complete HTTP response below `500` within 5 seconds, also a `404`. It
+does not need a capability document.
+
 | Overall state | When |
 |---|---|
 | `operational` | every component is `operational` and not stale |
