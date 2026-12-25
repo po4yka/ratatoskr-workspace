@@ -401,8 +401,26 @@ def another_user(owner, other):
     )
 
 
+def hosting():
+    """The site file of the host, which nginx runs here unchanged."""
+    status, _, page = http("GET", f"{WEB}/library/some-page?of=the-client")
+    policy = page.get("Content-Security-Policy", "")
+    seen = {"status": status, "type": page.get_content_type(), "cache": page.get("Cache-Control"), "policy": policy, "frames": page.get("X-Frame-Options")}
+    check(
+        "pages_carry_the_headers_of_the_client",
+        status == 200 and seen["type"] == "text/html" and seen["cache"] == "no-cache, no-transform" and "frame-ancestors 'none'" in policy and seen["frames"] == "DENY",
+        seen,
+    )
+    # Nobody is signed in, so the answer is the refusal of Edge.
+    status, answer, api = http("GET", f"{WEB}/v1/capabilities")
+    seen = {"status": status, "code": (answer or {}).get("code"), "policy": api.get("Content-Security-Policy")}
+    check("the_api_gets_no_header_of_a_page", status == 401 and seen["code"] and seen["policy"] is None, seen)
+
+
 def main():
     owner, other = Person(OWNER), Person(OTHER)
+    with leg("pages_carry_the_headers_of_the_client", "the_api_gets_no_header_of_a_page"):
+        hosting()
     with leg("both_people_sign_in_with_a_code_from_the_bot"):
         owner.sign_in()
         other.sign_in()

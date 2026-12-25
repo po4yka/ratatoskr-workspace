@@ -212,6 +212,9 @@ Platform, Knowledge, Extractor, Telegram and web client with PostgreSQL/pgvector
   the contract. Knowledge asks once more in such a case, which a second page without a cancel shows, so a
   call after the cancel would be seen.
 - Another signed-in user gets `404` for the analysis and for the document, the same as for an unknown id.
+- nginx runs the site file that the playbook installs on the host
+  (`deploy/ansible/roles/web_client/files/ratatoskr-web.conf`), and a second server in front of it plays
+  `cloudflared`. A page has the security headers and an answer of the API has not.
 
 Each check is recorded with what it saw, also after an earlier one failed. The run fails when one check
 fails.

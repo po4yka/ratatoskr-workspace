@@ -14,6 +14,9 @@ ratatoskr_freeze_statement: "The host is frozen"
 ratatoskr_artifact_cache: "{{ lookup('env', 'HOME') }}/.cache/ratatoskr-deploy/artifacts"
 ratatoskr_artifact_registry: ghcr.io
 ratatoskr_signer_workflow: po4yka/ratatoskr-workspace/.github/workflows/reusable-release-artifact.yml
+# The reusable workflow builds binaries, so web publishes its static bundle from its own workflow.
+ratatoskr_signer_workflows:
+  web: po4yka/ratatoskr-web/.github/workflows/ci.yml
 
 # Operator-supplied secrets live in an ansible-vault file OUTSIDE the repository. The production
 # inventory names it; the Molecule inventory sets test values directly instead.
@@ -157,5 +160,8 @@ ratatoskr_generated_secrets:
   - {path: /etc/ratatoskr/secrets/channel-digests-source-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
   - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
 
-# The existing tunnel configuration is host state. Only the marked site block is managed.
+# Where nginx finds the static bundle of the web client: `releases/<commit>`, `current`, `previous`.
+ratatoskr_web_root: /usr/local/share/ratatoskr-web
+
+# The existing tunnel configuration is host state. Only the two marked blocks are managed.
 ratatoskr_cloudflared_config: /etc/cloudflared/config.yml

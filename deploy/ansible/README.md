@@ -25,6 +25,9 @@ service first starts. The decision is ADR-0009, and the behaviour is in
   po4yka/ratatoskr-workspace/.github/workflows/reusable-release-artifact.yml`. It also checks every
   binary against `SHA256SUMS` on every run. Nothing is compiled on the host. The host needs no
   network access to ghcr.io.
+- **The web client.** Its bundle comes the same way. The client repository signs it with its own
+  workflow, `po4yka/ratatoskr-web/.github/workflows/ci.yml`. nginx serves it
+  (`docs/specs/web-client-hosting.md`).
 - **Configuration.** Each config example is rendered on the host. The values are the settings in
   `group_vars/all/services.json` and the database password, which is read from the host file it was
   generated into. The render refuses a file that still holds `CHANGE-ME` or `REPLACE_ME`.
@@ -50,6 +53,16 @@ ratatoskr_operator_secrets:
   telegram_bot_token: "<token from @BotFather>"
   openrouter_api_key: "<OpenRouter API key for Knowledge>"
 ratatoskr_telegram_owner_user_id: "<numeric Telegram user id>"
+ratatoskr_web_hostname: "<hostname of the web client, for example read.example.org>"
+```
+
+Choose `ratatoskr_web_hostname` once: a passkey belongs to it, so another hostname later makes every
+registered passkey useless. The playbook adds the rule of the hostname to
+`/etc/cloudflared/config.yml`, which must exist and end with `service: http_status:404`. The DNS
+record is one command of the operator:
+
+```bash
+cloudflared tunnel route dns <tunnel> <hostname>
 ```
 
 ## Running it
@@ -114,6 +127,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the monitoring lines;
 - the provisioning order;
 - a role file that fails;
+- the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed
+  release, and its rule in the tunnel;
 - no restart on a rerun;
 - the freeze guard;
 - a pin that disagrees with the lock;
@@ -132,5 +147,4 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
   not `/health/ready`, so its entry sets `ready_path`, and the secrets it shares with GitHub and
   channel-digests are readable by its group only until those peers are enrolled.
 - It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
-- It does not serve the web client. Where that bundle is served is still an open decision in
-  `DEPLOYMENT_TARGET.md`.
+- It does not create the tunnel, its credentials or a DNS record.

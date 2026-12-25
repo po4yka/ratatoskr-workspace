@@ -381,6 +381,7 @@ bind to `0.0.0.0`.
 | 8080 | `ratatoskr-edge` public API; also the base URL Telegram's Platform client targets | `cloudflared` tunnel |
 | 8181 | `ratatoskr-ingest` webhook adapter | `cloudflared` tunnel |
 | 8183 | `ratatoskr-sites-gateway` public listener | `cloudflared` tunnel, loopback only |
+| 8184 | nginx: the web client, and Edge's `/v1/` in the same origin (ADR-0014) | `cloudflared` tunnel, loopback only |
 | 9473 | `ratatoskr-sites-gateway` operator listener | Host only |
 | 8182 | `ratatoskr-telegram-webhook` public listener | `cloudflared` tunnel |
 | 8091 | `ratatoskr-knowledge` domain API (`/v1/k`, `/v1/capabilities`, `/internal/search`, `/internal/user-content/*`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9081` | loopback; reached only through Edge and Platform's library client |
@@ -503,16 +504,14 @@ No client runs on this host. The mobile apps, the browser extension and the macO
 on the user's devices, and each one reaches Ratatoskr only through Edge's public API on 8080, through
 the `cloudflared` tunnel. None of them needs a port in the table above.
 
-The web client is the exception that is not decided yet. It builds to a static bundle, and **no
-repository serves that bundle**: Platform has no static route, and the port table allocates no port
-for it. Where the bundle is served is an open decision for the owner. Whatever is chosen gets a row
-in the port table, or a route on Edge, before it is deployed.
+The web client is the exception. It is a static bundle, and nginx on this host serves it on
+`127.0.0.1:8184` together with Edge's `/v1/`, behind a hostname of its own on the tunnel (ADR-0014,
+`docs/specs/web-client-hosting.md`). The Ansible role `web_client` installs it.
 
-Whatever serves the bundle must send `Content-Security-Policy: frame-ancestors 'none'` and
-`X-Frame-Options: DENY` with every page. The web client holds the consent page of a site sign-in
-(SITE-027), and a page that another site can frame lets that site make the owner click "Sign in"
-without seeing it. `integration/nginx/web-operational.conf` sends both headers in the
-`web-operational` profile; no Ansible role serves the bundle yet.
+Every page has the security headers that the pinned client ships, among them
+`Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. The web client holds
+the consent page of a site sign-in (SITE-027), and a page that another site can frame lets that site
+make the owner click "Sign in" without seeing it.
 
 ## Provisioning
 

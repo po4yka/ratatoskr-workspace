@@ -1,0 +1,79 @@
+# One release directory for each commit, and two links: `current`, and `previous` for the pages that
+# are still open. Preflight checked the attestation and SHA256SUMS of the archive on the controller.
+
+- name: Is this release complete already
+  ansible.builtin.stat:
+    path: "{{ ratatoskr_state_dir }}/web/{{ ratatoskr_web_commit }}"
+  register: ratatoskr_web_complete
+
+- name: The release {{ ratatoskr_web_commit }}
+  when: not ratatoskr_web_complete.stat.exists
+  block:
+    - name: Nothing of an interrupted run stays in it
+      ansible.builtin.file:
+        path: "{{ ratatoskr_web_root }}/releases/{{ ratatoskr_web_commit }}"
+        state: absent
+
+    - name: Its directory
+      ansible.builtin.file:
+        path: "{{ ratatoskr_web_root }}/releases/{{ ratatoskr_web_commit }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Its files, readable by nginx and writable by root only
+      ansible.builtin.unarchive:
+        src: "{{ ratatoskr_artifact_cache }}/web/{{ ratatoskr_web_commit }}/web-bundle.tar.gz"
+        dest: "{{ ratatoskr_web_root }}/releases/{{ ratatoskr_web_commit }}"
+        owner: root
+        group: root
+        mode: u=rwX,go=rX
+
+    - name: Its marker, written after the last file
+      ansible.builtin.copy:
+        dest: "{{ ratatoskr_state_dir }}/web/{{ ratatoskr_web_commit }}"
+        content: "complete\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+- name: The release that is served now
+  ansible.builtin.stat:
+    path: "{{ ratatoskr_web_root }}/current"
+  register: ratatoskr_web_current
+
+- name: It stays as the previous one when another release follows it
+  ansible.builtin.file:
+    src: "{{ ratatoskr_web_current.stat.lnk_target }}"
+    path: "{{ ratatoskr_web_root }}/previous"
+    state: link
+  when:
+    - ratatoskr_web_current.stat.exists
+    - ratatoskr_web_current.stat.lnk_target != 'releases/' ~ ratatoskr_web_commit
+
+- name: The release of the pinned commit is served
+  ansible.builtin.file:
+    src: "releases/{{ ratatoskr_web_commit }}"
+    path: "{{ ratatoskr_web_root }}/current"
+    state: link
+
+- name: The previous release, if there is one
+  ansible.builtin.stat:
+    path: "{{ ratatoskr_web_root }}/previous"
+  register: ratatoskr_web_previous
+
+- name: The release directories
+  ansible.builtin.find:
+    paths: "{{ ratatoskr_web_root }}/releases"
+    file_type: directory
+  register: ratatoskr_web_releases
+
+- name: Only the two releases that are linked stay on the disk
+  ansible.builtin.file:
+    path: "{{ item.0 }}/{{ item.1 }}"
+    state: absent
+  loop: >-
+    {{ [ratatoskr_state_dir ~ "/web", ratatoskr_web_root ~ "/releases"]
+       | product(ratatoskr_web_releases.files | map(attribute="path") | map("basename")
+                 | difference([ratatoskr_web_commit, (ratatoskr_web_previous.stat.lnk_target | default("")) | basename])) | list }}

@@ -84,6 +84,10 @@
       vars:
         ratatoskr_roles_only: "{{ ratatoskr_database_roles | rejectattr('role', 'in', ratatoskr_services | map(attribute='database_role') | list) | list }}"
 
+    - name: The web client, and nginx in front of it and of Edge
+      ansible.builtin.include_role:
+        name: web_client
+
     - name: The scrape target, the alert rules and the extra_hosts line
       ansible.builtin.include_role:
         name: monitoring

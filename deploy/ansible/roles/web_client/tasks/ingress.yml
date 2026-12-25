@@ -1,0 +1,33 @@
+# The tunnel and DNS belong to the operator. Change only this marked block before the catch-all.
+# `cloudflared` takes the first rule that matches, so a second rule for the hostname would decide
+# by its place alone.
+- name: Read the existing tunnel configuration
+  ansible.builtin.slurp:
+    src: "{{ ratatoskr_cloudflared_config }}"
+  register: ratatoskr_web_tunnel
+
+- name: The tunnel has a catch-all, and nothing outside the managed block names this route
+  ansible.builtin.assert:
+    that:
+      - >-
+        ratatoskr_web_unmanaged is search('(?m)^  - service: http_status:404\s*$')
+      - "':8184' not in ratatoskr_web_unmanaged"
+      - >-
+        ratatoskr_web_unmanaged is not search('(?m)hostname:\s*\W?' ~ (ratatoskr_web_hostname | regex_escape) ~ '\W?\s*$')
+    fail_msg: >-
+      The tunnel needs its final http_status:404 rule, and no rule for the web client's hostname or
+      port outside the block that this playbook manages.
+    quiet: true
+  vars:
+    ratatoskr_web_unmanaged: >-
+      {{ (ratatoskr_web_tunnel.content | b64decode)
+         | regex_replace('(?ms)^# BEGIN ratatoskr-web$.*?^# END ratatoskr-web$', '') }}
+
+- name: The web client has one route inside its managed tunnel block
+  ansible.builtin.blockinfile:
+    path: "{{ ratatoskr_cloudflared_config }}"
+    marker: "# {mark} ratatoskr-web"
+    insertbefore: '^  - service: http_status:404\s*$'
+    block: "{{ lookup('ansible.builtin.template', 'web-ingress.j2') | replace('# BEGIN ratatoskr-web\n', '') | replace('# END ratatoskr-web\n', '') }}"
+    validate: cloudflared tunnel --config %s ingress validate
+  notify: Reload cloudflared for the web client

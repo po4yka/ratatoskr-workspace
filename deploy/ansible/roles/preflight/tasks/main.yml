@@ -26,9 +26,13 @@
       - ratatoskr_operator_secrets.telegram_bot_token | default('') | length > 0
       - ratatoskr_operator_secrets.openrouter_api_key | default('') | length > 0
       - ratatoskr_telegram_owner_user_id | default('') | string is match('^[0-9]+$')
+      # A DNS name in lower case, with no scheme, port, path or wildcard.
+      - >-
+        ratatoskr_web_hostname | default('') is match('^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
     fail_msg: >-
       {{ ratatoskr_secrets_file }} must set ratatoskr_operator_secrets.telegram_bot_token,
-      ratatoskr_operator_secrets.openrouter_api_key and ratatoskr_telegram_owner_user_id.
+      ratatoskr_operator_secrets.openrouter_api_key, ratatoskr_telegram_owner_user_id and
+      ratatoskr_web_hostname.
     quiet: true
   no_log: true
   run_once: true
@@ -40,8 +44,8 @@
     ratatoskr_needed: >-
       {{ (['platform'] + (ratatoskr_services | map(attribute='repository') | list)
           + (ratatoskr_template_units | map(attribute='repository') | list)
-          + (ratatoskr_database_roles | map(attribute='repository') | list)) | unique }}
-    ratatoskr_published: "{{ ratatoskr_services | map(attribute='repository') | unique }}"
+          + (ratatoskr_database_roles | map(attribute='repository') | list) + ['web']) | unique }}
+    ratatoskr_published: "{{ ratatoskr_services | map(attribute='repository') | unique + ['web'] }}"
   run_once: true
   delegate_to: localhost
 

@@ -36,6 +36,9 @@ Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 When a `role.sql` exits non-zero, provisioning stops before that service starts and reports the repository and the
 file. It never edits or retries the file.
 
+The web client comes after the services: its page reads the API of Edge
+([web-client-hosting](web-client-hosting.md)).
+
 ## Running it again
 
 A second run against a converged host changes nothing: zero changed tasks, and every service keeps its start time.
