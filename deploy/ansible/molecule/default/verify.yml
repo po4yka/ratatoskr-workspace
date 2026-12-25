@@ -1106,12 +1106,12 @@
           {{ notes_key.stat.mode | default('') }}
 
     # --- database_backup ----------------------------------------------------------------------------
-    - name: "database_backup: the timers of the dump and of the copy run, and start at boot"
+    - name: "database_backup: the timers of the dump and of the copies run, and start at boot"
       ansible.builtin.shell:
         cmd: |
           set -e
-          systemctl is-active ratatoskr-backup.timer ratatoskr-offhost-backup.timer
-          systemctl is-enabled ratatoskr-backup.timer ratatoskr-offhost-backup.timer
+          systemctl is-active ratatoskr-backup.timer ratatoskr-offhost-backup.timer ratatoskr-offhost-files.timer
+          systemctl is-enabled ratatoskr-backup.timer ratatoskr-offhost-backup.timer ratatoskr-offhost-files.timer
       changed_when: false
 
     - name: "database_backup: the unit writes one dump, which has the users of Platform"
@@ -1143,6 +1143,54 @@
       register: backup_copy
       changed_when: false
       failed_when: backup_copy.stdout_lines != ['root:root 600', '0']
+
+    # --- files_backup -------------------------------------------------------------------------------
+    - name: "files_backup: the bucket that Platform tests its copy with"
+      ansible.builtin.copy:
+        src: "{{ workspace }}/{{ pins.platform.path }}/deploy/backup/tests/s3_stub.py"
+        dest: /root/s3_stub.py
+        mode: "0600"
+
+    # Each store has a layout of its own, and only its service can read it. The unit has to find the
+    # file of each one inside its sandbox, and to end without a problem.
+    - name: "files_backup: the unit sends a file of each of the eight services"
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          systemd-run --quiet --collect --unit=test-bucket --working-directory=/root python3 -c '
+          import http.server, s3_stub
+          server = http.server.ThreadingHTTPServer(("127.0.0.1", 9), s3_stub.Handler)
+          server.objects, server.uploads, server.refuse_writes = {}, {}, False
+          server.serve_forever()'
+          digest=$(printf blob | sha256sum | cut -d' ' -f1)
+          folder=sha256/${digest:0:2}
+          stores=()
+          for blob in extractor/$folder/${digest:2} knowledge/$folder/$digest notes/$folder/${digest:2} \
+              sites/$folder/${digest:2} chatgpt/$folder/${digest:2} claude/$folder/${digest:2} \
+              instagram/objects/sha256/$digest threads/sha256/$digest; do
+            file=/mnt/nvme/ratatoskr/blobs/ratatoskr-$blob
+            stores+=("$file")
+            runuser -u "$(stat -c %U "/mnt/nvme/ratatoskr/blobs/ratatoskr-${blob%%/*}")" -- \
+              sh -c "umask 077; mkdir -p '${file%/*}' && printf blob > '$file'"
+          done
+          systemctl start ratatoskr-offhost-files.service
+          rm "${stores[@]}"
+          cd /mnt/nvme/backups/ratatoskr/offhost-files
+          grep -oE 'ratatoskr-[a-z]+/[a-z0-9/]*'"${digest: -20}" state.json | sort -u | wc -l
+          ls -A
+          curl -fsS 'http://127.0.0.1:9/recovery?list-type=2&prefix=ratatoskr-platform/files/' \
+            | grep -oE '(lists|packs)/[0-9TZ]+(-0001\.tar|\.json\.gz)\.age'
+          systemctl stop test-bucket.service
+        executable: /bin/bash
+      register: files_backup
+      changed_when: false
+
+    - name: "files_backup: one pack and one list are in the bucket, and the pack is no longer on the disk"
+      ansible.builtin.assert:
+        that:
+          - files_backup.stdout_lines[:4] == ['8', 'last-complete', 'lock', 'state.json']
+          - files_backup.stdout_lines[4:] | map('dirname') | list == ['lists', 'packs']
+        fail_msg: "{{ files_backup.stdout }}"
 
     # --- monitoring_lines ---------------------------------------------------------------------------
     - name: "monitoring_lines: the files of the stack"

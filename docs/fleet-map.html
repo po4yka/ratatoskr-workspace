@@ -468,8 +468,8 @@ tr.dim-row { opacity: 0.35; }
     <p class="source">Status: <span class="st installed">installed</span> ran on the host on 2026-08-19 · <span class="st playbook">playbook</span> the playbook installs it, and it never ran on the host · <span class="st waits">waits</span> the playbook installs it and starts it only after the owner has written to the bot, and for the digest worker made its Telegram session. Every port has one owner in <code>docs/DEPLOYMENT_TARGET.md</code>.</p>
     <div class="card timeline">
       <h3 class="vh">Backups</h3>
-      <svg viewBox="0 0 960 150" role="img" aria-label="Nightly backups: 02:30 database dump, 04:00 encrypted off-host copy; Sundays 08:00 restore drill on a separate machine." id="backup-svg"></svg>
-      <p class="source">The three are units in <code>platform/deploy/backup/</code>. The playbook installs the dump, and the off-host copy when the vault file has a bucket. The drill needs a separate machine, and nobody has set it up. JetStream and the blobs of Vault and the AI archives are out of its scope.</p>
+      <svg viewBox="0 0 960 190" role="img" aria-label="Nightly backups: 02:30 database dump, 04:00 encrypted off-host copy of it, 04:30 encrypted off-host copy of the files; Sundays 08:00 restore drill on a separate machine." id="backup-svg"></svg>
+      <p class="source">The four are units in <code>platform/deploy/backup/</code>. The playbook installs the dump, and the two off-host copies when the vault file has a bucket. The copy of the files has the blobs of eight services. The drill needs a separate machine, and nobody has set it up.</p>
     </div>
     <h3 style="margin:6px 0 0;font:600 1.1rem var(--display)">Open gaps</h3>
     <ol class="issues" id="gaps"></ol>
@@ -1218,7 +1218,7 @@ tr.dim-row { opacity: 0.35; }
     ["Knowledge publishes the completed analysis of posts and of archive items, and no durable reads these two events. The sources do not learn that the analysis exists.", "knowledge/crates/knowledge/src/event_outbox.rs › AnalysisCompleted, AiArchiveAnalysisCompleted; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
     ["Account erasure is a contract without a transport. The registry names ten services that erase the data of a user. Platform sends no such command, no durable carries it, and only GitHub has code for it.", "contracts/contracts.toml › identity.account.erasure_requested.v1; github/README.md › the NATS transport of account erasure; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
     ["No step with a real account or a real export is recorded: X, Threads, GitHub, Obsidian Sync, and the exports of Claude, ChatGPT, Instagram and Threads are proven with stand-ins.", "changesets/x-bookmark-sync-2026-12.yaml › open_risks; changesets/own-posts-2026-12.yaml › open_risks; changesets/github-schedule-2026-12.yaml › open_risks; changesets/ai-archive-import-2026-12.yaml › open_risks; changesets/social-data-export-2026-12.yaml › open_risks; docs/FIRST_DEPLOYMENT.md › No run has used a real Obsidian Sync account"],
-    ["The copy of the database has not met a real bucket, and no machine runs the restore drill. No backup holds five key files. The backup document puts JetStream and the blobs of Vault and the AI archives out of scope.", "docs/FIRST_DEPLOYMENT.md › \"10. After the smoke test\"; platform/deploy/backup/README.md › \"Scope and recovery copies\""],
+    ["The copies of the database and of the files have not met a real bucket, and no machine runs the restore drill. No backup holds five key files, and until the monitoring stack is there, a failed copy tells nobody.", "docs/FIRST_DEPLOYMENT.md › \"10. After the smoke test\"; platform/deploy/backup/README.md › \"Scope and recovery copies\""],
     ["The host has no monitoring stack yet, so nobody hears of a failed backup, a full disk or a service that is not ready. With a stack, the series of only three processes are collected: the scrape job names those of Platform, so the alert for unacknowledged tombstones has no data.", "platform/deploy/monitoring/promscrape.ratatoskr.yml; platform/deploy/monitoring/ratatoskr-bus-alerts.rules.yml › RatatoskrUnacknowledgedTombstones; docs/DEPLOYMENT_TARGET.md › \"Metrics and alerting\""],
   ];
   document.getElementById("gaps").innerHTML = GAPS.map(([text, cite]) => `<li>${esc(text)} <span class="cite">${esc(cite)}</span></li>`).join("");
@@ -1231,7 +1231,8 @@ tr.dim-row { opacity: 0.35; }
     el("text", { class: "tick", x: hx(h), y: 24, "text-anchor": "middle" }, bsvg).textContent = `${String(h).padStart(2, "0")}:00`;
   }
   [[2.5, 70, "02:30 database dump", "on the NVMe, 14 kept"],
-   [4, 110, "04:00 off-host copy", "dump and configuration, age-encrypted to S3, 90 days"],
+   [4, 110, "04:00 off-host copy of the dump", "with the configuration, age-encrypted to S3, 90 days"],
+   [4.5, 150, "04:30 off-host copy of the files", "new blobs of eight services in encrypted packs, again after 30 days"],
    [8, 70, "Sundays 08:00 restore drill", "on a separate verifier machine"]].forEach(([h, y, a, b]) => {
     el("line", { class: "axis", x1: hx(h), x2: hx(h), y1: 40, y2: y - 4, "stroke-dasharray": "2 3" }, bsvg);
     el("circle", { class: "ev", cx: hx(h), cy: 40, r: 5 }, bsvg);

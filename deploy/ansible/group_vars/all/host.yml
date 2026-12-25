@@ -150,6 +150,8 @@ ratatoskr_directories:
   - {path: /mnt/nvme/ratatoskr/notes/clients, owner: ratatoskr-notes-sync, group: ratatoskr-notes-sync, mode: "0700"}
   - {path: /mnt/nvme/backups, owner: root, group: root, mode: "0755"}
   - {path: /mnt/nvme/backups/ratatoskr, owner: root, group: root, mode: "0700"}
+  # In ReadWritePaths= of ratatoskr-offhost-files.service with no `-`.
+  - {path: /mnt/nvme/backups/ratatoskr/offhost-files, owner: root, group: root, mode: "0700"}
   - {path: /var/lib/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-webhook, mode: "0750"}
 
 # The marker of the one-time migration of decision 7.11 (roles/host/tasks/main.yml). Its folder,

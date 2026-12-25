@@ -30,12 +30,14 @@ How a notification that a service raises becomes a Telegram message. Producers r
 | Class | Raised by | When |
 |---|---|---|
 | `analysis_ready` | Knowledge | an analysis that was deferred when its capture ended is ready |
+| `analysis_ready` | Channel Digests | a scheduled digest is ready. The text has the last day of its period and a link to the web client |
 | `budget_reached` | Knowledge | a spending limit refused a model call; once for each limit and period, to the user of that call |
 | `budget_reached` | X | the credits of the X app or the daily limit of X reads stopped the bookmark sync; once until a sync finishes |
 | `operation_failed` | Platform | an operation ended as `failed`, or was silent for too long |
 | `operation_failed` | Sites | the automatic rebuild of a site failed, which is no operation; once until a build succeeds |
 | `operation_failed` | GitHub, Threads | the provider refused the stored token; once until the account is connected again. The text names the command |
 | `operation_failed` | Channel Digests | the Telegram session was refused, to each owner with an active subscription; once until a session works |
+| `operation_failed` | Channel Digests | a scheduled digest failed; once for each reason until a scheduled run ends well |
 | `operation_failed` | X | the bookmark sync needs a new connection, correct keys of the app or a full pass; once until a sync finishes or the account is connected again |
 | `backup_outcome` | Vault | a backup began to fail, or a source replaced its whole history; once for each subject, to each user who has the repository in the catalog |
 | `site_published` | Sites | a release that somebody asked for became current |
@@ -43,8 +45,9 @@ How a notification that a service raises becomes a Telegram message. Producers r
 - The registry of the contract also has `operation_completed`, `watch_triggered` and `archive_imported`.
   No service raises them yet.
 - `/settings` of the bot switches each class of the registry.
-- For `analysis_ready` the message shows the analysis itself, which Telegram reads as the recipient. The other
-  classes show the title and the detail that the producer wrote.
+- A notification that names an analysis shows the analysis itself, which Telegram reads as the recipient. Every other
+  one, the digest included, shows the title and the detail that the producer wrote.
+- A class has one switch for all its producers. So `/settings notification analysis_ready off` also silences the digest.
 
 ## No duplicate message
 

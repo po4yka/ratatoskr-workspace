@@ -35,9 +35,9 @@ done
 
 assert_contains "$webhook_config" 'RATATOSKR__WEBHOOK__BIND=127.0.0.1:8182' \
   "webhook public listener differs from 8182"
-assert_contains "$webhook_config" 'RATATOSKR__ADMIN__BIND=0.0.0.0:9467' \
+assert_contains "$webhook_config" 'RATATOSKR__ADMIN__BIND=127.0.0.1:9467' \
   "webhook operator listener differs from 9467"
-assert_contains "$dispatcher_config" 'RATATOSKR__ADMIN__BIND=0.0.0.0:9468' \
+assert_contains "$dispatcher_config" 'RATATOSKR__ADMIN__BIND=127.0.0.1:9468' \
   "dispatcher operator listener differs from 9468"
 if rg --quiet 'RATATOSKR__WEBHOOK__BIND' "$dispatcher_config"; then
   fail "dispatcher claims a public listener"

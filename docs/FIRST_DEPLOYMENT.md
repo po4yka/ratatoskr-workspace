@@ -23,11 +23,11 @@ the host.
   is for the bot.
 - **The vault file** with the bot token, the keys, the models and the real prices. The README of the playbook has its
   shape in the section Secrets.
-- **The optional parts** of the same file: the encrypted copy of the database, channel digests, the S3 copy of Vault, the
+- **The optional parts** of the same file: the encrypted copies of the database and of the files, channel digests, the S3 copy of Vault, the
   own posts at Threads, and the paid reads at X. Each can come with a later run. Without the X part, a link to a post of X
   is saved without its text.
-- **The bucket for the database**, private and apart from the one of Vault, with keys that read and write only there. Give
-  it a rule that deletes an object below `ratatoskr-platform/` after 90 days. Cloudflare R2 has no key that writes and cannot
+- **The bucket for the database and the files**, private and apart from the one of Vault, with keys that read and write only
+  there. It holds about three copies of each file, because a file goes again after 30 days. Give it a rule that deletes an object below `ratatoskr-platform/` after 90 days. Cloudflare R2 has no key that writes and cannot
   delete, so add a [bucket lock](https://developers.cloudflare.com/r2/buckets/bucket-locks/) of 80 days for the same prefix:
   a key that was stolen from the host then cannot delete or replace a copy.
 - **The age key.** On the own computer, `age-keygen -o ratatoskr-backup.agekey` makes the file and prints the public key.
@@ -36,7 +36,8 @@ the host.
 - **The exports.** Meta, Anthropic and OpenAI prepare an export for hours or days, so ask for them now. At Meta, set the
   language of the Instagram and Threads account to English first, and choose "Saved" and the format JSON: the services
   know the labels of the English export.
-- **The tools:** Python 3.11 or later, `ansible-core`, `oras`, and `gh` with a login.
+- **The tools:** Python 3.11 or later, `ansible-core`, `oras`, and `gh` with a login. Section 10 also needs Docker, `age` and
+  the AWS CLI.
 
 ## 2. Look at the host
 
@@ -282,6 +283,24 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
   docker rm -f -v ratatoskr-restore && rm ratatoskr.dump
   ```
 
+- Make the first copy of the files, on the host. The timer does it each night, at 04:30. The command must print `sent` with a
+  number of files:
+
+  ```bash
+  sudo systemctl start ratatoskr-offhost-files.service && sudo journalctl -u ratatoskr-offhost-files.service --output=cat --no-pager | grep sent | tail -1
+  ```
+
+- Read that copy one time on the own computer, in the checkout. The first command asks for the two keys of the bucket. The
+  second must print `PASS` with the same number of files, and removes them again, because they are readable there:
+
+  ```bash
+  export AWS_ENDPOINT_URL_S3=https://<endpoint> AWS_REGION=<region> RATATOSKR_OFFHOST_BUCKET=<bucket> && printf 'key id: ' && read -r AWS_ACCESS_KEY_ID && printf 'secret: ' && read -rs AWS_SECRET_ACCESS_KEY && export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+  ```
+
+  ```bash
+  python3 repos/platform/deploy/backup/ratatoskr-offhost-files.py fetch --identity ratatoskr-backup.agekey --out ~/ratatoskr-restored-files && rm -r ~/ratatoskr-restored-files
+  ```
+
 - Nothing sends an alert yet. The monitoring stack comes next, in a change of its own.
 - Keep a copy of these five files outside the host. No backup holds them, and they are secrets.
 
@@ -294,6 +313,10 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
   | `/etc/ratatoskr/notes-secrets.key` | Each Obsidian vault has to be connected again |
 
 - Write into `docs/DEPLOYMENT_TARGET.md` what the look of section 2 found to be different, with the date.
+
+After the loss of the disk, `deploy/backup/README.md` of Platform has the way to a new one, from the bucket alone. The order
+is the playbook, the database, the files, the five keys, and then the services. Connect each Obsidian vault again, and never
+make an empty tree for one: its watcher reads that as "every note was deleted".
 
 ## 11. The way back
 

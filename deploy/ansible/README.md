@@ -110,7 +110,8 @@ ratatoskr_operator_secrets:
   # Channel digests: an application of https://my.telegram.org/apps
   telegram_api_id: "<number>"
   telegram_api_hash: "<hash>"
-  # The database: its encrypted copy in an S3 bucket each night, with ratatoskr_backup_copy
+  # The database and the files of the services: encrypted copies in an S3 bucket each night, with
+  # ratatoskr_backup_copy
   backup_s3_access_key: "<key id>"
   backup_s3_secret_access_key: "<secret key>"
   # Vault: a copy of the snapshots in an S3 bucket, with ratatoskr_vault_replica
@@ -143,7 +144,7 @@ these prices, because a run reserves 20 posts and 20 authors before it asks. The
 client ("Web App") with the redirect address `http://127.0.0.1:8917/callback`. Set a spending limit in
 the X console too: it is the only one that X enforces itself.
 
-The two buckets are private, and each has keys of its own that reach only it. The keys for the database read and
+The two buckets are private, and each has keys of its own that reach only it. The keys for the database and the files read and
 write, and need not delete: a rule of the bucket deletes an object after 90 days. Where a key that writes also
 deletes, as at Cloudflare R2, a bucket lock of 80 days keeps the copies from a stolen key. `age-keygen` makes the key
 pair on the computer of the owner. Only the public key goes into the vault file; without the private one no

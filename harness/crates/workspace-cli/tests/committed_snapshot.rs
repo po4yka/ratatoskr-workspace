@@ -19,7 +19,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "channel-digests",
         "repos/integrations/channel-digests",
-        "3e2b792654727c6b2ea597b72262b1454d84eb9d",
+        "d210aabd4602316d07e752fc9d5af95c0d5cde18",
     ),
     (
         "chatgpt",
@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "2b2b438b326f6ae41cbe7be146db94bc71b582e9",
+        "e98a8c768bfd95151ab2ef57f5055413ab627829",
     ),
     (
         "site-sdk",
@@ -94,7 +94,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "telegram",
         "repos/integrations/telegram",
-        "963ef9b24b77fe7f750656673e2d7df55180b4fb",
+        "f65f1ddcdcf52238e0b23c5f9d05ea4b7fc69610",
     ),
     (
         "threads",

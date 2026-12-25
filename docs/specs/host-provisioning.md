@@ -122,16 +122,16 @@ binary, unit or config changed.
 
 - Every run installs the nightly dump of the database, from the files of the pinned Platform, and starts its timer.
 - When the vault file has the bucket, the public age key and the two keys of the bucket, a run also installs `age` and the
-  AWS CLI, writes `/etc/ratatoskr/offhost-backup.env` for root alone, and starts the timer of the encrypted copy.
+  AWS CLI, writes `/etc/ratatoskr/offhost-backup.env` for root alone, and starts the timers of the two encrypted copies: of
+  the dump, and of the files of eight services.
 - A private age key in the place of the public one is refused before the first change.
 
-Tests: `database_backup` and `operator_values` in `deploy/ansible/molecule/default/verify.yml`.
+Tests: `database_backup`, `files_backup` and `operator_values` in `deploy/ansible/molecule/default/verify.yml`.
 
 ## The network
 
 - No listener of a service is open to the network of the host, which has no firewall. A service listens on loopback, or
-  its unit refuses every address that it does not name. For the two services of Telegram, the playbook sets loopback in
-  the place of the value of their examples.
+  its unit refuses every address that it does not name.
 - The playbook does not touch the tunnel. It prints the two routes that the owner adds in the Cloudflare dashboard.
 
 Tests: `no_listener_is_open_to_the_network_of_the_host` in `harness/crates/workspace-core/tests/deploy_inventory.rs`.

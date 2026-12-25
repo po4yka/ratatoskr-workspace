@@ -195,6 +195,7 @@ conf_worker() {
     "--set RATATOSKR__PROVIDER__SESSION_FILE=$S/keys/session.enc" \
     "--set RATATOSKR__PROVIDER__SESSION_KEY_FILE=$S/keys/session.key" \
     "--set RATATOSKR__SCHEDULE__OWNER_USER_ID=${2:-$U1}" \
+    "--uncomment RATATOSKR__NOTIFICATIONS__WEB_BASE_URL=https://read.example.test" \
     "--set RATATOSKR__LIMITS__RUN_DEADLINE_SECONDS=${1:-60}" \
     ${3:+"--set RATATOSKR__RETENTION__BODY_DAYS=$3"} \
     ${4:+"--set RATATOSKR__RETENTION__SWEEP_INTERVAL_SECONDS=$4"} \
