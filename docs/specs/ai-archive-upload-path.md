@@ -68,8 +68,8 @@ cleanup of what is abandoned. The delivery to the importer is in
 
 - Until the delivery starts, a cancel of the operation ends it as `cancelled` at once and removes the upload. The device then
   gets `409` with `platform.ai_archive.cancelled` for an open, a chunk, a status read and a finalize, and stops.
-- After the start of the delivery the importer decides. `ratatoskr-claude` stops an import until its commit. An import of
-  `ratatoskr-chatgpt` is not cancellable then: `409` with `platform.operation.not_cancellable`.
+- After the start of the delivery the importer decides. `ratatoskr-chatgpt` and `ratatoskr-claude` stop an import until its
+  commit. A cancelled import leaves the raw archive in the service and nothing else.
 - The member `cancellable` of the operation says what is possible now. The same archive can be sent again under a new key.
 
 Tests: `ratatoskr-platform/crates/public-api/tests/ai_archives.rs`,

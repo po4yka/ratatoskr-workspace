@@ -24,10 +24,13 @@ analysis and a search result. Raw archive bytes never cross this boundary. Delet
 - Of a message, only its text leaves the archive. The reasoning of the model, the calls and the output of tools, standing
   instructions and files without text are named by their kind and size in a `withheld_part`, or for a tool of Claude by the name of the
   tool and the outcome of the call.
+- A `text` part holds at most 65,536 bytes and no control character except a tab and line breaks. `ratatoskr-claude` sends a
+  longer text as consecutive parts and puts a space for each other control character.
 
 Tests: `ratatoskr-contracts/crates/ai-archive-contracts/tests/events.rs`,
 `ratatoskr-chatgpt/crates/chatgpt-archive/tests/chatgpt_export_import.rs`,
-`ratatoskr-claude/crates/claude-archive/tests/message_text.rs`.
+`ratatoskr-claude/crates/claude-archive/tests/message_text.rs`,
+`ratatoskr-claude/crates/claude-archive/tests/message_text_facts.rs`.
 
 ## Analysis of a conversation
 
