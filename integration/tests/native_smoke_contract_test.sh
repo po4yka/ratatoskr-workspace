@@ -154,6 +154,19 @@ rg --quiet '^whole 1 0$' <<<"$stopped" || fail "run_to_end does not accept a flo
 rg --quiet '^cut_short 2 1$' <<<"$stopped" || fail "run_to_end lets a flow pass that stopped before its end: $stopped"
 rg --quiet '^    run_to_end flow_run$' "$run" || fail "run.sh does not check that a flow reached its end"
 
+# --- a flow starts from clean data, unless it asks for the data that another flow kept --------------------------
+kept="$scratch/kept"
+mkdir -p "$kept/pg" "$kept/bin" "$scratch/unmarked/pg"
+: >"$kept/$SMOKE_MARKER"
+(
+  source <(sed -n '/^remove_data() {$/,/^}$/p' "$run")
+  S=$kept remove_data
+  S=$scratch/unmarked remove_data
+) || fail "remove_data does not run"
+[[ ! -d "$kept/pg" && -d "$kept/bin" ]] || fail "remove_data keeps a database or takes the binaries"
+[[ -d "$scratch/unmarked/pg" ]] || fail "remove_data takes data from a directory without the marker"
+rg --quiet '^  \[\[ -n "\$\{FLOW_NEEDS_KEPT:-\}" \]\] \|\| remove_data$' "$run" || fail "run.sh lets a flow start on the data of an earlier one"
+
 # assert evaluates the caller's condition in the caller's scope, so its own locals must not shadow a caller variable.
 shadow=$(EV="$scratch/shadow-ev" bash -c 'mkdir -p "$EV"; source "$1"
   name=caller-name cond=caller-cond detail=caller-detail line=caller-line

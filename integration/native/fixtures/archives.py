@@ -119,6 +119,9 @@ for n in (1, 2, 3):
     write_zip(f"claude-series-{n}.zip", {"export.json": exports})
 write_zip("claude-u2.zip", {"export.json": claude_export("u2cl", "okapi", [])})
 write_zip("claude-inflight.zip", {"export.json": claude_export("ifcl", "rowan", [])})
+# The archive that a page of the web client sends in F1.
+write_synthetic_chatgpt("chatgpt-browser.zip", {"conversations.json": [conv("webcg", "wombat")], "projects.json": [], "canvas.json": []})
+write_zip("claude-browser.zip", {"export.json": claude_export("webcl", "yarrow", [])})
 # An edited series per provider for flow F6. Export 2 changes the first message of a conversation and adds a second one. Export 3 shows the conversation as export 1 did, and the archive service keeps a message that a later export lacks, so it announces the message of export 2 under export 3. After the deletion of export 2 the service states the conversation again under export 1, the earliest archive that shows what is left. The harbour conversation changes only in export 4, which the user uploads after the deletion.
 def edited_series(provider, words):
     earlier, deleted, kept, added = words
