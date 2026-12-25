@@ -1,5 +1,5 @@
 id: channel-digest-views-2026-12
-state: implementing
+state: complete
 goal: The user manages the subscriptions and reads the channel digests in the web client.
 repositories:
   - path: repos/contracts
@@ -42,6 +42,16 @@ compatibility:
   order: Platform decodes the answers of channel-digests with the contract types, so channel-digests comes first. The web client shows the page only with the capability.
   schema: channel-digests gets two columns in place, and Instagram and Threads get narrower checks. The database of channel-digests is created anew.
 rollback: Web first, then Platform, then channel-digests with a database created anew. The three other services can go back alone.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of the pull request that closes this changeset, and the CI of each pinned commit is
+    green.
+  integration: >-
+    F4 of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with 92 assertions. Eight of them read through Edge
+    what the page shows: the capability, the read state of a subscription, two pages of results with a cursor, the 400 for the cursor
+    of another owner, and the public link behind each citation, which stays when the text of the manifest is gone.
+  not_covered: >-
+    The posts come from a helper of the profile, because no session of Telegram exists there. The web client itself did not run
+    against a live Platform. The eight assertions were not run against older commits, which do not have these members.
 open_risks:
   - The answers of a real Telegram about a wrong name were not tested. The mapping follows the source of the client library.
