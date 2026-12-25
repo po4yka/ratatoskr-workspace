@@ -111,8 +111,151 @@
         "RATATOSKR__PROVIDER__EMBEDDINGS__MODEL": "{{ ratatoskr_knowledge_embeddings.model }}",
         "RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken }}",
         "RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/github-readme-service-secret}",
-        "RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-source-secret}",
+        "RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
         "RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-result-reader-secret}"
+      }
+    },
+    {
+      "name": "vault",
+      "repository": "vault",
+      "unit": "ratatoskr-vault.service",
+      "binary": "ratatoskr-vault",
+      "user": "ratatoskr-vault",
+      "config_example": "deploy/systemd/vault.conf.example",
+      "config": "/etc/ratatoskr/vault.conf",
+      "database_role": "ratatoskr_vault",
+      "role_file": true,
+      "operator_port": 9570,
+      "ready_path": "/health/ready",
+      "settings": {
+        "RATATOSKR__VERIFICATION__MANIFEST_SIGNING_SEED": "{file:/etc/ratatoskr/secrets/vault-manifest-signing-seed}",
+        "RATATOSKR__GIT__GITHUB_TOKEN": "{{ '{file:/etc/ratatoskr/secrets/vault-github-token}' if ratatoskr_operator_secrets.vault_github_token | default('') else '' }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__ENDPOINT": "{{ ratatoskr_vault_replica.endpoint | default('') }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__BUCKET": "{{ ratatoskr_vault_replica.bucket | default('') }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__REGION": "{{ ratatoskr_vault_replica.region | default('') }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__KEY_PREFIX": "{{ ratatoskr_vault_replica.key_prefix | default('') }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__ACCESS_KEY": "{{ '{file:/etc/ratatoskr/secrets/vault-s3-access-key}' if ratatoskr_vault_replica else '' }}",
+        "RATATOSKR__REPLICAS__TARGETS__OFFSITE__SECRET_ACCESS_KEY": "{{ '{file:/etc/ratatoskr/secrets/vault-s3-secret-access-key}' if ratatoskr_vault_replica else '' }}"
+      }
+    },
+    {
+      "name": "github",
+      "repository": "github",
+      "unit": "ratatoskr-github.service",
+      "binary": "ratatoskr-github-catalog",
+      "user": "ratatoskr-github",
+      "config_example": "deploy/systemd/github.conf.example",
+      "config": "/etc/ratatoskr/github.conf",
+      "database_role": "ratatoskr_github",
+      "role_file": true,
+      "operator_port": 9095,
+      "ready_path": "/ready",
+      "settings": {
+        "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_github:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_github.password}@127.0.0.1:5432/ratatoskr",
+        "RATATOSKR__CREDENTIALS__ENCRYPTION_KEY_HEX": "{file:/etc/ratatoskr/secrets/github-credentials-key}",
+        "RATATOSKR__INTERNAL__READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/github-readme-service-secret}"
+      }
+    },
+    {
+      "name": "instagram",
+      "repository": "instagram",
+      "unit": "ratatoskr-instagram.service",
+      "binary": "ratatoskr-instagram-archive",
+      "user": "ratatoskr-instagram",
+      "config_example": "deploy/systemd/instagram.conf.example",
+      "config": "/etc/ratatoskr/instagram.conf",
+      "database_role": "ratatoskr_instagram",
+      "role_file": true,
+      "operator_port": 9082,
+      "ready_path": "/health/ready",
+      "settings": {
+        "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_instagram:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_instagram.password}@127.0.0.1:5432/ratatoskr",
+        "RATATOSKR__DATA_EXPORT__ENABLED": "true",
+        "RATATOSKR__DATA_EXPORT__BLOB_ROOT": "/mnt/nvme/ratatoskr/blobs/ratatoskr-instagram/objects",
+        "RATATOSKR__DATA_EXPORT__STAGING_ROOT": "/mnt/nvme/ratatoskr/blobs/ratatoskr-instagram/staging"
+      }
+    },
+    {
+      "name": "threads",
+      "repository": "threads",
+      "unit": "ratatoskr-threads.service",
+      "binary": "ratatoskr-threads-archive",
+      "user": "ratatoskr-threads",
+      "config_example": "deploy/systemd/threads.conf.example",
+      "config": "/etc/ratatoskr/threads.conf",
+      "database_role": "ratatoskr_threads",
+      "role_file": true,
+      "operator_port": 9084,
+      "ready_path": "/health/ready",
+      "settings": {
+        "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_threads:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_threads.password}@127.0.0.1:5432/ratatoskr",
+        "RATATOSKR__THREADS_APP__APP_ID": "{{ ratatoskr_threads_app.app_id | default('') }}",
+        "RATATOSKR__THREADS_APP__APP_SECRET_PATH": "{{ '/etc/ratatoskr/threads-app.secret' if ratatoskr_threads_app else '' }}",
+        "RATATOSKR__THREADS_APP__REDIRECT_URI": "{{ ratatoskr_threads_app.redirect_uri | default('') }}",
+        "RATATOSKR__THREADS_APP__TOKEN_KEY_PATH": "{{ '/etc/ratatoskr/threads-token.key' if ratatoskr_threads_app else '' }}"
+      }
+    },
+    {
+      "name": "claude",
+      "repository": "claude",
+      "unit": "ratatoskr-claude.service",
+      "binary": "ratatoskr-claude-archive",
+      "user": "ratatoskr-claude",
+      "config_example": "deploy/systemd/claude.conf.example",
+      "config": "/etc/ratatoskr/claude.conf",
+      "database_role": "ratatoskr_claude",
+      "role_file": true,
+      "operator_port": 9086,
+      "ready_path": "/health/ready",
+      "waits_for": [
+        {"what": "the first message of the owner to the bot", "value": "{{ ratatoskr_owner_user_id }}"}
+      ],
+      "settings": {
+        "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_claude:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_claude.password}@127.0.0.1:5432/ratatoskr",
+        "RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS": "{{ ratatoskr_owner_user_id }}={{ ratatoskr_owner_user_id | to_uuid }}"
+      }
+    },
+    {
+      "name": "channel-digests-api",
+      "repository": "channel-digests",
+      "unit": "ratatoskr-channel-digests-api.service",
+      "binary": "ratatoskr-channel-digests-api",
+      "user": "ratatoskr-channel-digests-api",
+      "config_example": "deploy/systemd/api.conf.example",
+      "config": "/etc/ratatoskr/channel-digests-api.conf",
+      "database_role": "ratatoskr_channel_digests",
+      "role_file": true,
+      "operator_port": 9469,
+      "ready_path": "/ready",
+      "settings": {
+        "RATATOSKR__AUTH__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
+        "RATATOSKR__KNOWLEDGE__RESULT_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-result-reader-secret}"
+      }
+    },
+    {
+      "name": "channel-digests-worker",
+      "repository": "channel-digests",
+      "unit": "ratatoskr-channel-digests-worker.service",
+      "binary": "ratatoskr-channel-digests-worker",
+      "user": "ratatoskr-channel-digests",
+      "config_example": "deploy/systemd/worker.conf.example",
+      "config": "/etc/ratatoskr/channel-digests-worker.conf",
+      "database_role": "ratatoskr_channel_digests",
+      "role_file": true,
+      "operator_port": 9470,
+      "ready_path": "/ready",
+      "waits_for": [
+        {"what": "the first message of the owner to the bot", "value": "{{ ratatoskr_owner_user_id }}"},
+        {"what": "telegram_api_id in the vault file", "file": "/etc/ratatoskr/secrets/channel-digests-api-id"},
+        {"what": "telegram_api_hash in the vault file", "file": "/etc/ratatoskr/secrets/channel-digests-api-hash"},
+        {"what": "the Telegram session, which the sign-in command of the worker makes", "file": "/var/lib/ratatoskr-channel-digests/session.enc"},
+        {"what": "the key of the Telegram session, from the same command", "file": "/var/lib/ratatoskr-channel-digests/session.key"}
+      ],
+      "settings": {
+        "RATATOSKR__AUTH__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
+        "RATATOSKR__PROVIDER__API_ID": "{file:/etc/ratatoskr/secrets/channel-digests-api-id}",
+        "RATATOSKR__PROVIDER__API_HASH": "{file:/etc/ratatoskr/secrets/channel-digests-api-hash}",
+        "RATATOSKR__SCHEDULE__OWNER_USER_ID": "{{ ratatoskr_owner_user_id }}"
       }
     },
     {
@@ -187,15 +330,15 @@
     {"identity": "telegram", "group": "ratatoskr-telegram-dispatcher"},
     {"identity": "extractor", "group": "ratatoskr-extractor"},
     {"identity": "chatgpt", "group": "root"},
-    {"identity": "claude", "group": "root"},
+    {"identity": "claude", "group": "ratatoskr-claude"},
     {"identity": "x", "group": "root"},
-    {"identity": "instagram", "group": "root"},
-    {"identity": "threads", "group": "root"},
+    {"identity": "instagram", "group": "ratatoskr-instagram"},
+    {"identity": "threads", "group": "ratatoskr-threads"},
     {"identity": "extractor-browser-worker", "group": "root"},
     {"identity": "knowledge", "group": "ratatoskr-knowledge"},
-    {"identity": "github", "group": "root"},
-    {"identity": "vault", "group": "root"},
-    {"identity": "channel-digests", "group": "root"},
+    {"identity": "github", "group": "ratatoskr-github"},
+    {"identity": "vault", "group": "ratatoskr-vault"},
+    {"identity": "channel-digests", "group": "ratatoskr-channel-digests"},
     {"identity": "notes", "group": "ratatoskr-notes"},
     {"identity": "sites", "group": "ratatoskr-sites"}
   ]

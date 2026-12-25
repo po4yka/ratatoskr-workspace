@@ -51,6 +51,15 @@ provisioner:
           telegram_bot_token: "123456:MOLECULE-test-token"
           openrouter_api_key: "sk-or-v1-MOLECULE-test-key"
           embeddings_api_key: "sk-MOLECULE-embeddings-key"
+          telegram_api_id: "12345"
+          telegram_api_hash: "0123456789abcdef-MOLECULE-api-hash"
+          vault_github_token: "github_pat_MOLECULE-test-token"
+          vault_s3_access_key: "MOLECULE-access-key"
+          vault_s3_secret_access_key: "MOLECULE-secret-access-key"
+          threads_app_secret: "MOLECULE-threads-app-secret"
+        # No service calls the two addresses: no account is connected and nothing is mirrored here.
+        ratatoskr_vault_replica: {endpoint: "http://127.0.0.1:9", bucket: vault, region: test-1, key_prefix: ratatoskr}
+        ratatoskr_threads_app: {app_id: "1", redirect_uri: https://read.example.test/threads}
         ratatoskr_telegram_owner_user_id: "700100200"
         ratatoskr_knowledge_analysis:
           model: example/analysis

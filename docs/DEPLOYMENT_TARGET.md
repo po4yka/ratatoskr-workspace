@@ -57,10 +57,14 @@ keeps durable state off it either way.
 | Database dumps | `/mnt/nvme/backups/ratatoskr` | NVMe |
 | Off-host copies | `/mnt/backup/borg` | SATA SSD, 954 GB |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
+| Files to capture | `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, owner `ratatoskr-edge:ratatoskr-platform-blobs`, mode 2750 (setgid); Edge writes, the extractor reads through the group | NVMe |
 | Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
 | Notes blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes`, owner `ratatoskr-notes:ratatoskr-notes-blobs`, mode 2750 (setgid) | NVMe |
 | Site bundles | `/mnt/nvme/ratatoskr/sites`, owner `ratatoskr-sites:ratatoskr-sites-bundles`, mode 2750; gateway reads through the group | NVMe |
 | Sites blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-sites`, owner `ratatoskr-sites:ratatoskr-sites`, mode 0700 | NVMe |
+| Archives of the owner | `/mnt/nvme/ratatoskr/blobs/ratatoskr-claude`, `.../ratatoskr-instagram` and `.../ratatoskr-threads`, each owned by its service with mode 0700. At Threads also the answers of the official API | NVMe |
+| Vault | `/mnt/nvme/ratatoskr/vault` (mirrors), `vault-work` (clones in progress), `vault-snapshots` and `vault-restore-scratch` next to it, owner `ratatoskr-vault:ratatoskr-vault`, mode 0700; at most 280 GiB together (`vault.conf.example`) | NVMe |
+| Telegram session of channel digests | `/var/lib/ratatoskr-channel-digests/session.enc` and `session.key`, owner `ratatoskr-channel-digests`, mode 0600, made by the `login` command of the worker. Never copied and never in a backup: the two files together are the Telegram account of the owner | root filesystem |
 | Notes working trees | `/mnt/nvme/ratatoskr/notes/trees`, owner `ratatoskr-notes-sync:ratatoskr-notes-trees`, mode 2770 (setgid); one `<id>` for each `sync` connection, folders 2770, files 0660 | NVMe |
 | Notes `ob` client state | `/mnt/nvme/ratatoskr/notes/clients`, owner `ratatoskr-notes-sync:ratatoskr-notes-sync`, mode 0700; one `<id>` for each `sync` connection, mode 0700 | NVMe |
 | Notes sync journal | `/var/log/journal/<machine id>.ratatoskr-notes-sync` (`LogNamespace=ratatoskr-notes-sync` of the sync unit), owner `root:systemd-journal`, mode 2755, with an ACL and a default ACL that name the group `ratatoskr-notes` (`r-x`) and no other group; at most 8 MiB (`journald@ratatoskr-notes-sync.conf`) | `/var/log` (log2ram tmpfs) |
@@ -86,7 +90,9 @@ Two rules follow, and both are contracts rather than advice:
   `ratatoskr-knowledge` and `ratatoskr-sites` (SITE-025, design D3) are the only members of the
   group. The deploy role creates the group, the memberships and the root
   (`deploy/ansible/group_vars/all/host.yml`), and the Molecule verify case `notes_blob_read_group`
-  checks them.
+  checks them. The files that a client uploads for a capture follow it too: `ratatoskr-edge` writes
+  `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, and `ratatoskr-extractor` reads it through the group
+  `ratatoskr-platform-blobs`.
 - **`/mnt/backup` is a second volume on the same machine.** It survives a disk failure and does not
   survive losing the Pi. Nothing may treat it as an off-host replica — `vault`'s policy of blocking
   `healthy` until a verified remote copy exists is not satisfied by it.
@@ -311,7 +317,7 @@ reach any of the three until the rule above existed. A verification is only evid
 arrangement it was performed on.
 
 `9464:9468` are the only operator ports opened to the monitoring bridge. Every other operator port in
-the table, including the new `9081` to `9088`, `9095`, `9469`, `9470` and `9570`, is host only until
+the table is host only until
 someone deliberately opens it, and opening one means widening the rule above and this sentence
 together.
 
@@ -392,17 +398,17 @@ bind to `0.0.0.0`.
 | 8182 | `ratatoskr-telegram-webhook` public listener | `cloudflared` tunnel |
 | 8091 | `ratatoskr-knowledge` domain API (`/v1/k`, `/v1/capabilities`, `/internal/search`, `/internal/user-content/*`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9081` | loopback; reached only through Edge and Platform's library client |
 | 8092 | `ratatoskr-github` domain API (`/v1/gh`), plus its internal reader routes, which Edge never exposes | loopback; reached only through Edge |
-| 8093 | `ratatoskr-vault` domain API (`/v1/vault`); no listener yet, so Edge reports its capability as stale, which is truthful | loopback; reached only through Edge |
-| 8094 | `ratatoskr-social` domain API (`/v1/social`); no listener yet, same as `8093` | loopback; reached only through Edge |
-| 8095 | `ratatoskr-ai-archive` domain API (`/v1/ai`); no listener yet, same as `8093` | loopback; reached only through Edge |
+| 8093 | `ratatoskr-vault` domain API (`/v1/vault`), a dedicated listener (`RATATOSKR__API__BIND`) next to the operator listener `9570` | loopback; reached only through Edge |
+| 8094 | `ratatoskr-x` domain API (`/v1/x`); no listener yet, so Edge reports its capability as stale, which is truthful | loopback; reached only through Edge |
+| 8095 | `ratatoskr-instagram` domain API (`/v1/instagram`) and the receipt of a Data Export (`POST /v1/data-exports`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9082` | loopback; reached only through Edge |
 | 8096 | `ratatoskr-chatgpt` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9085` | loopback; reached only through Platform archive acceptance |
-| 8097 | `ratatoskr-claude` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9086` | loopback; reached only through Platform archive acceptance |
+| 8097 | `ratatoskr-claude` archive receipt (`/v1/ai-archives/receipt`, `/v1/capabilities`) and domain API (`/v1/claude`), a dedicated listener (`RATATOSKR__RECEIPT__LISTEN_ADDRESS`) next to the operator listener `9086` | loopback; reached only through Edge |
 | 8098 | `ratatoskr-channel-digests` API (`/v1/manifests`, `/v1/subscriptions`, `/v1/results`, `/ready`) | loopback; Platform and Knowledge only |
 | 8099 | `ratatoskr-notes` domain API (`/v1/notes`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9471` | loopback; reached only through Edge |
 | 8100 | `ratatoskr-sites` domain API (`/v1/sites`, and the Content Delivery API), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9472` | loopback; reached only through Edge. Edge trusts `X-Ratatoskr-Client-IP` on the content routes only from `127.0.0.83`, the source address of the sites gateway (`RATATOSKR__SITES__GATEWAY_PEER`, SITE-026) |
+| 8101 | `ratatoskr-threads` domain API (`/v1/threads`) and the receipt of a Data Export (`POST /v1/data-exports`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9084` | loopback; reached only through Edge |
 | 9081 | `ratatoskr-knowledge` operator listener | host only |
 | 9082 | `ratatoskr-instagram` operator listener | host only |
-| 9083 | `ratatoskr-instagram` product API (`POST /v1/captures`, data exports) | host only |
 | 9084 | `ratatoskr-threads` operator listener | host only |
 | 9085 | `ratatoskr-chatgpt` operator listener (moved from 9084) | host only |
 | 9086 | `ratatoskr-claude` operator listener (moved from 9084) | host only |
@@ -460,7 +466,7 @@ Because the tunnel terminates TLS and adds its own headers, "internal headers ar
 public ingress" means the header set arriving at a public listener is attacker-influenced up to
 whatever the tunnel overwrites. A service may trust no inbound header it did not itself mint.
 
-The five domain API listeners above bind only to `127.0.0.1`. Their capability document is
+The domain API listeners above bind only to `127.0.0.1`. Their capability document is
 `GET /v1/capabilities` on the same listener; Edge owns the public prefix, authenticates the client,
 strips inbound `x-ratatoskr-*` headers, and mints the bounded identity claims before proxying.
 

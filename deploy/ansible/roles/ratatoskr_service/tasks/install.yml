@@ -45,6 +45,13 @@
     daemon_reload: true
   when: ratatoskr_units is changed or ratatoskr_template_unit_files is changed
 
+- name: The Debian packages that a service runs
+  ansible.builtin.apt:
+    name: "{{ ratatoskr_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
 - name: polkitd, which systemd asks before a manager starts or stops an instance
   ansible.builtin.apt:
     name: polkitd
@@ -143,29 +150,15 @@
       > /etc/ratatoskr/secrets/telegram-platform-signing-key.pub
     creates: /etc/ratatoskr/secrets/telegram-platform-signing-key.pub
 
-- name: The bot token, from the operator's vault file
+- name: The operator's secrets, from the vault file
   ansible.builtin.copy:
-    dest: /etc/ratatoskr/secrets/telegram-bot-token
-    content: "{{ ratatoskr_operator_secrets.telegram_bot_token }}\n"
+    dest: "{{ item.path }}"
+    content: "{{ ratatoskr_operator_secrets[item.secret] }}\n"
     owner: root
-    group: ratatoskr-telegram-secrets
-    mode: "0640"
-  no_log: true
-
-- name: The OpenRouter API key of Knowledge, from the operator's vault file
-  ansible.builtin.copy:
-    dest: /etc/ratatoskr/secrets/openrouter-api-key
-    content: "{{ ratatoskr_operator_secrets.openrouter_api_key }}\n"
-    owner: root
-    group: ratatoskr-knowledge
-    mode: "0640"
-  no_log: true
-
-- name: The API key of Knowledge's embeddings provider, from the operator's vault file
-  ansible.builtin.copy:
-    dest: /etc/ratatoskr/secrets/embeddings-api-key
-    content: "{{ ratatoskr_operator_secrets.embeddings_api_key }}\n"
-    owner: root
-    group: ratatoskr-knowledge
-    mode: "0640"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ ratatoskr_operator_files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: ratatoskr_operator_secrets[item.secret] | default('') | string | length > 0
   no_log: true

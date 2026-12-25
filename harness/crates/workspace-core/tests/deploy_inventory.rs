@@ -9,7 +9,8 @@
 //!   a service, a plain unit never as a template, and every listed template unit ships at its pin
 //!   and names a manager that `ratatoskr_users` of `host.yml` creates;
 //! - every enrolled unit joins `ratatoskr.target` (`PartOf=` and `WantedBy=`);
-//! - every user, group and path that an installed unit needs to start is one the playbook creates;
+//! - every user, group and path that an installed unit needs to start is one the playbook creates, or
+//!   one that `waits_for` of the service names;
 //! - every pinned `deploy/postgres/role.sql` is provisioned, under the role name the file creates;
 //! - `deploy/ansible/` holds no copy of a child deploy file and no secret in plain text. The
 //!   playbook reads child files from the submodule at the pinned commit; a copy here would drift
@@ -51,6 +52,15 @@ struct Service {
     unit: String,
     binary: String,
     config_example: String,
+    /// What only the operator can supply. The playbook does not start the service before that.
+    #[serde(default)]
+    waits_for: Vec<OperatorInput>,
+}
+
+/// One entry of `waits_for`: a file on the host, or a value of the playbook.
+#[derive(Debug, Deserialize)]
+struct OperatorInput {
+    file: Option<String>,
 }
 
 /// A systemd template unit (`ratatoskr-*@.service`) that the playbook installs and never starts.
@@ -459,15 +469,22 @@ fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
     let units = inventory
         .services
         .iter()
-        .map(|service| (&service.repository, &service.unit))
+        .map(|service| {
+            let waited = service
+                .waits_for
+                .iter()
+                .filter_map(|input| input.file.clone());
+            let paths = paths.iter().cloned().chain(waited).collect::<BTreeSet<_>>();
+            (&service.repository, &service.unit, paths)
+        })
         .chain(
             inventory
                 .template_units
                 .iter()
-                .map(|template| (&template.repository, &template.unit)),
+                .map(|template| (&template.repository, &template.unit, paths.clone())),
         );
     let mut gaps = Vec::new();
-    for (repository, unit) in units {
+    for (repository, unit, paths) in units {
         let path = pinned
             .get(repository)
             .map(|root| root.join("deploy/systemd").join(unit))

@@ -1,0 +1,33 @@
+# Two services act for the owner and need the owner's Platform user. Edge makes that user when the
+# owner first writes to the bot, so a first run finds none, and the two services wait for the next.
+
+- name: The Platform user of the owner
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -i
+      - "{{ ratatoskr_postgres_container }}"
+      - psql
+      - -XAtq
+      - -U
+      - postgres
+      - -d
+      - ratatoskr
+      - -v
+      - ON_ERROR_STOP=1
+      - -v
+      - "telegram_id={{ ratatoskr_telegram_owner_user_id }}"
+    stdin: |
+      select to_regclass('identity.identities') is not null as present \gset
+      \if :present
+      select user_id
+      from identity.identities join identity.users using (user_id)
+      where provider = 'telegram' and external_id = :'telegram_id' and status = 'active';
+      \endif
+  register: ratatoskr_owner
+  changed_when: false
+
+- name: Remember it for the configuration of the services
+  ansible.builtin.set_fact:
+    ratatoskr_owner_user_id: "{{ ratatoskr_owner.stdout | trim }}"

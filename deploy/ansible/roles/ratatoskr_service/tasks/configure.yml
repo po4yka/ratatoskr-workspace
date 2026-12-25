@@ -1,5 +1,21 @@
 # Each config example, copied unchanged next to the playbook's state and rendered on the host: the
-# enrolment's settings, the operator's overrides, and the database password read from the host.
+# enrolment's settings, the operator's overrides, and the database password read from the host. A
+# setting whose value is empty is left out: it belongs to an optional part that the operator did not
+# ask for. A service that waits for a value of the operator gets no configuration yet.
+
+- name: Which of the files that a service waits for are there
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: >-
+    {{ ratatoskr_services | map(attribute='waits_for', default=[]) | flatten
+       | selectattr('file', 'defined') | map(attribute='file') | unique }}
+  register: ratatoskr_waited_files
+
+- name: What each service still waits for
+  ansible.builtin.set_fact:
+    ratatoskr_waiting: >-
+      {{ ratatoskr_services
+         | ratatoskr_waiting(ratatoskr_waited_files.results | selectattr('stat.exists') | map(attribute='item') | list) }}
 
 - name: Config examples, unchanged from the pinned repository
   ansible.builtin.copy:
@@ -27,8 +43,11 @@
     owner: root
     group: "{{ item.user }}"
     mode: "0640"
-    settings: "{{ item.settings | combine(ratatoskr_config_overrides[item.name] | default({})) }}"
+    settings: >-
+      {{ item.settings | dict2items | rejectattr('value', 'equalto', '') | items2dict
+         | combine(ratatoskr_config_overrides[item.name] | default({})) }}
     database_role: "{{ item.database_role }}"
+  when: item.name not in ratatoskr_waiting.unconfigured
   loop: "{{ ratatoskr_services }}"
   loop_control:
     label: "{{ item.config }}"

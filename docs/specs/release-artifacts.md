@@ -12,8 +12,7 @@ and a consumer can find it by commit and verify it before it installs it. The de
   an SPDX SBOM.
 - A binary that a unit starts and the build did not produce, or a built file that no unit starts, fails the workflow
   before it publishes.
-- A template unit needs no artifact, because it starts only host programs. A repository that ships no other unit
-  publishes none.
+- A template unit needs no artifact, because it starts only host programs.
 - `ratatoskr-web` ships no unit and no binary. It publishes `ghcr.io/po4yka/ratatoskr-web:sha-<full commit SHA>`
   of the type `application/vnd.ratatoskr.web-bundle.v1` with `web-bundle.tar.gz`, a `SHA256SUMS` file for it and
   an SPDX SBOM. The target ABI and the one workflow below are about binaries, so they do not apply to it.

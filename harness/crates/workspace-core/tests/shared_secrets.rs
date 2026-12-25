@@ -5,14 +5,16 @@
 //! - The channel-digests API `RATATOSKR__KNOWLEDGE__RESULT_READER_SERVICE_SECRET` and Knowledge `RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET`.
 //! - Knowledge `RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET` and GitHub `RATATOSKR__INTERNAL__READER_SERVICE_SECRET`.
 //!
-//! What this check can and cannot see. It requires that each key of every pair is set on an active line of the owning repository's deploy example, so a key renamed on one side only fails here. It CANNOT compare values: every example holds the placeholder `CHANGE-ME`, and a real value never enters a repository. Whether the two sides of a deployment hold the same secret is checked only at run time (a 401 between the services) and by the manual native smoke, which renders one random value into both sides of each pair.
+//! What this check can and cannot see. It requires that each key of every pair is set on an active line of the owning repository's deploy example, so a key renamed on one side only fails here. It CANNOT compare values: every example holds the placeholder `CHANGE-ME`, and a real value never enters a repository. For the host it compares where the values come from: the inventory of `deploy/ansible/` gives both sides of a pair the content of one file. Another deployment is checked only at run time (a 401 between the services) and by the manual native smoke, which renders one random value into both sides of each pair.
 
 #![allow(dead_code, clippy::expect_used, clippy::panic)]
 
 #[path = "support/checkout.rs"]
 mod checkout;
 
-use checkout::{committed_manifest, require_checkout};
+use checkout::{committed_manifest, require_checkout, workspace_root};
+use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::fs;
 
 /// One side of a pair: the repository, the example file inside it and the key.
@@ -73,6 +75,47 @@ const PAIRS: [(Side, Side); 4] = [
     KNOWLEDGE_TO_GITHUB,
 ];
 
+/// The enrolment of `deploy/ansible/`: what the playbook writes into the configuration of a service.
+#[derive(Debug, Deserialize)]
+struct Inventory {
+    #[serde(rename = "ratatoskr_services")]
+    services: Vec<Service>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Service {
+    repository: String,
+    config_example: String,
+    settings: BTreeMap<String, String>,
+}
+
+/// The pairs whose two sides do not get one file of the host, `{file:/path}`, from the inventory.
+fn unequal_sources(inventory: &Inventory, pairs: &[(Side, Side)]) -> Vec<String> {
+    let source = |(repository, example, key): Side| {
+        inventory
+            .services
+            .iter()
+            .find(|service| service.repository == repository && service.config_example == example)
+            .and_then(|service| service.settings.get(key))
+            .filter(|value| value.starts_with("{file:/"))
+    };
+    pairs
+        .iter()
+        .filter(|(left, right)| source(*left).is_none() || source(*left) != source(*right))
+        .map(|(left, right)| {
+            format!(
+                "{} {} gets {:?} and {} {} gets {:?}",
+                left.0,
+                left.2,
+                source(*left),
+                right.0,
+                right.2,
+                source(*right)
+            )
+        })
+        .collect()
+}
+
 /// Whether an active (not commented) line of the example assigns the key.
 fn sets_key(example: &str, key: &str) -> bool {
     example
@@ -111,6 +154,25 @@ fn missing_keys(read: &dyn Fn(&str, &str) -> String, pairs: &[(Side, Side)]) -> 
 fn paired_secret_keys_exist_on_both_sides() {
     let problems = missing_keys(&read_example, &PAIRS);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn the_host_gives_both_sides_of_a_pair_the_same_file() {
+    let path = workspace_root().join("deploy/ansible/group_vars/all/services.json");
+    let text = fs::read_to_string(&path).expect("services.json is readable");
+    let mut inventory = serde_json::from_str::<Inventory>(&text).expect("services.json is valid");
+    let problems = unequal_sources(&inventory, &PAIRS);
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+
+    for service in &mut inventory.services {
+        if service.repository == "knowledge" {
+            service.settings.insert(
+                KNOWLEDGE_TO_DIGESTS.0.2.to_owned(),
+                "{file:/etc/ratatoskr/secrets/another}".to_owned(),
+            );
+        }
+    }
+    assert_eq!(unequal_sources(&inventory, &PAIRS).len(), 1);
 }
 
 #[test]

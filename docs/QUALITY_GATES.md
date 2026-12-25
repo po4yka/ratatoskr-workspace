@@ -77,14 +77,11 @@ lacks the info, next or ack permission of one of its four durables or one of its
 allows a `cmd.` subject, or when any stanza names `cmd.sites.release.build_requested.v1`, which only
 EDGE publishes, through `cmd.>`.
 `edge_upstreams.rs` fails when an address in `ratatoskr-platform`'s `edge.conf.example` for a route
-whose service exists (Knowledge 8091, GitHub 8092, ChatGPT 8096, Claude 8097) is not bound, outside
+whose service exists is not bound, outside
 the operator listener, by a deploy example of the owning repository, and when a route appears that is
-in neither the implemented group nor the allow-list of routes without a service (vault 8093, social
-8094, ai-archive 8095). It cannot see that the service really serves the route on that listener; the
+in neither the implemented group nor the allow-list of routes without a service (X 8094). It cannot see that the service really serves the route on that listener; the
 service's own tests do. `bus_durables.rs` fails when a fixed durable of `ratatoskr-platform`'s
-`crates/eventing/src/stream.rs` table (the thirty service-owned ones: twenty-three after round 5, the
-two Knowledge durables of the notes events from OBS-023, the notes write durable from OBS-024 and the
-four sites durables from SITE-025; the three social capture durables, the Telegram notification durable and the two AI-archive projections) lacks its name and
+`crates/eventing/src/stream.rs` table (the thirty-five service-owned ones, the three social capture durables, the Telegram notification durable and the two AI-archive projections) lacks its name and
 filter as a row there, or when the owning repository's tracked `.rs` files do not hold the name and
 the filter as string literals; a mutation test proves the scan reports a renamed durable. It is a
 text scan: it cannot see a literal assembled at run time, and says nothing about `max_deliver` or the

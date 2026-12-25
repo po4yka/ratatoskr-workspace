@@ -43,6 +43,8 @@ ratatoskr_groups:
   - ratatoskr
   - ratatoskr-telegram-secrets
   - ratatoskr-telegram-blobs
+  # Read access to the files that clients send to Edge. Only Edge writes, and the extractor reads.
+  - ratatoskr-platform-blobs
   # Read access to the notes blob root (add-notes-vault-connections, design D12). Only notes writes.
   - ratatoskr-notes-blobs
   # Access to the working trees of the notes sync connections (owner decision B of 2026-10-14).
@@ -54,10 +56,10 @@ ratatoskr_groups:
 # Each service user gets its own group (--user-group) and these memberships, as the deploy guides of
 # Platform, the extractor and Telegram create them.
 ratatoskr_users:
-  - {name: ratatoskr-edge, groups: [ratatoskr]}
+  - {name: ratatoskr-edge, groups: [ratatoskr, ratatoskr-platform-blobs]}
   - {name: ratatoskr-ingest, groups: [ratatoskr]}
   - {name: ratatoskr-scheduler, groups: [ratatoskr]}
-  - {name: ratatoskr-extractor, groups: [ratatoskr, ratatoskr-telegram-blobs]}
+  - {name: ratatoskr-extractor, groups: [ratatoskr, ratatoskr-telegram-blobs, ratatoskr-platform-blobs]}
   - {name: ratatoskr-telegram-webhook, groups: [ratatoskr, ratatoskr-telegram-secrets, ratatoskr-telegram-blobs]}
   - {name: ratatoskr-telegram-dispatcher, groups: [ratatoskr, ratatoskr-telegram-secrets]}
   - {name: ratatoskr-nats, groups: []}
@@ -74,6 +76,18 @@ ratatoskr_users:
   # group in SupplementaryGroups= too.
   - {name: ratatoskr-sites-gateway, groups: [ratatoskr, ratatoskr-sites-bundles]}
   - {name: ratatoskr-sites, groups: [ratatoskr, ratatoskr-notes-blobs]}
+  - {name: ratatoskr-vault, groups: [ratatoskr]}
+  - {name: ratatoskr-github, groups: [ratatoskr]}
+  - {name: ratatoskr-instagram, groups: [ratatoskr]}
+  - {name: ratatoskr-threads, groups: [ratatoskr]}
+  - {name: ratatoskr-claude, groups: [ratatoskr]}
+  # The API and the worker of channel-digests are two users, so that only the worker reads the
+  # Telegram session. A user name has at most 31 characters, so the worker's is the shorter one.
+  - {name: ratatoskr-channel-digests-api, groups: [ratatoskr]}
+  - {name: ratatoskr-channel-digests, groups: [ratatoskr]}
+
+# Debian packages that a service runs: Vault mirrors repositories with Git over HTTPS.
+ratatoskr_packages: [ca-certificates, git]
 
 # The one layout the three deploy guides agree on once reconciled (DPL-022): the shared `ratatoskr`
 # group owns the configuration and log directories, and each data directory belongs to one service.
@@ -97,6 +111,16 @@ ratatoskr_directories:
   # The Sites blob root (pages and assets of each release), in ReadWritePaths= of
   # ratatoskr-sites.service with no `-`.
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-sites, owner: ratatoskr-sites, group: ratatoskr-sites, mode: "0700"}
+  # The uploaded archives, and at Threads the answers of its API. Private data, so each belongs to
+  # its one service.
+  - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-claude, owner: ratatoskr-claude, group: ratatoskr-claude, mode: "0700"}
+  - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-instagram, owner: ratatoskr-instagram, group: ratatoskr-instagram, mode: "0700"}
+  - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-threads, owner: ratatoskr-threads, group: ratatoskr-threads, mode: "0700"}
+  # The mirrors, the clones in progress, the snapshots and the restore drills of Vault.
+  - {path: /mnt/nvme/ratatoskr/vault, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+  - {path: /mnt/nvme/ratatoskr/vault-work, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+  - {path: /mnt/nvme/ratatoskr/vault-snapshots, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+  - {path: /mnt/nvme/ratatoskr/vault-restore-scratch, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
   # The working trees and the ob client state of the notes sync connections (owner decision B of
   # 2026-10-14). ob creates trees/<id> and clients/<id> as ratatoskr-notes-sync. The setgid bit of
   # the trees root gives each tree the group ratatoskr-notes-trees, of which the notes service and
@@ -149,19 +173,46 @@ ratatoskr_better_sqlite3:
       sha256: e277fc5bae5847d54351b12f907e9b6929c8f2c5c0660520ae4632b4806ee6f8
       module_sha256: 41762ec6699d0741b6856b47c404ce7695b9976f7d11082e172a57b31be3cb31
 
-# Host secrets the playbook generates; each is created once and never read back.
+# Host secrets the playbook generates; each is created once and never read back. Only root reads one
+# that `settings` of services.json copies into a configuration.
 ratatoskr_generated_secrets:
-  - {path: /etc/ratatoskr/secrets/channel-digests-service-secret, owner: root, group: ratatoskr-edge, mode: "0640"}
   - {path: /etc/ratatoskr/secrets/telegram-webhook, owner: root, group: ratatoskr-telegram-webhook, mode: "0640"}
-  # Knowledge's shared secrets with GitHub (the README byte endpoint) and channel-digests (the
-  # manifest source and the recap result reader). Neither peer is enrolled yet; its enrolment
-  # adds its user to the group of the file it reads.
-  - {path: /etc/ratatoskr/secrets/github-readme-service-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
-  - {path: /etc/ratatoskr/secrets/channel-digests-source-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
-  - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
+  # Three shared secrets: of the channel-digests API with its callers Edge and Knowledge, of the
+  # recap results with the same API, and of the README bytes of GitHub with Knowledge.
+  - {path: /etc/ratatoskr/secrets/channel-digests-service-secret, owner: root, group: root, mode: "0600"}
+  - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: root, mode: "0600"}
+  - {path: /etc/ratatoskr/secrets/github-readme-service-secret, owner: root, group: root, mode: "0600"}
+  # The keys of the stored tokens of GitHub and Threads. Without its key a token is lost, and the
+  # owner connects the account again.
+  - {path: /etc/ratatoskr/secrets/github-credentials-key, owner: root, group: root, mode: "0600"}
+  - {path: /etc/ratatoskr/threads-token.key, owner: root, group: ratatoskr-threads, mode: "0440"}
+  # Vault signs the manifest of each snapshot with it. Without it nobody can check an old manifest.
+  - {path: /etc/ratatoskr/secrets/vault-manifest-signing-seed, owner: root, group: root, mode: "0600"}
   # The key of the Obsidian passwords that notes stores: 32 bytes with no encoding. Notes refuses a
   # key that another user owns or that its group can read. A lost key makes the passwords unreadable.
   - {path: /etc/ratatoskr/notes-secrets.key, owner: ratatoskr-notes, group: ratatoskr-notes, mode: "0400", encoding: raw}
+
+# Secrets of the operator, by their name in `ratatoskr_operator_secrets` of the vault file. Each is
+# copied to its file on the host when the vault file has it; preflight says which ones it must have.
+ratatoskr_operator_files:
+  - {secret: telegram_bot_token, path: /etc/ratatoskr/secrets/telegram-bot-token, group: ratatoskr-telegram-secrets, mode: "0640"}
+  - {secret: openrouter_api_key, path: /etc/ratatoskr/secrets/openrouter-api-key, group: root, mode: "0600"}
+  - {secret: embeddings_api_key, path: /etc/ratatoskr/secrets/embeddings-api-key, group: root, mode: "0600"}
+  - {secret: telegram_api_id, path: /etc/ratatoskr/secrets/channel-digests-api-id, group: root, mode: "0600"}
+  - {secret: telegram_api_hash, path: /etc/ratatoskr/secrets/channel-digests-api-hash, group: root, mode: "0600"}
+  - {secret: vault_github_token, path: /etc/ratatoskr/secrets/vault-github-token, group: root, mode: "0600"}
+  - {secret: vault_s3_access_key, path: /etc/ratatoskr/secrets/vault-s3-access-key, group: root, mode: "0600"}
+  - {secret: vault_s3_secret_access_key, path: /etc/ratatoskr/secrets/vault-s3-secret-access-key, group: root, mode: "0600"}
+  - {secret: threads_app_secret, path: /etc/ratatoskr/threads-app.secret, group: ratatoskr-threads, mode: "0440"}
+
+# Two optional parts, off while empty: the S3 bucket for a second copy of the snapshots of Vault, and
+# the Meta app that reads the owner's own posts at Threads. The vault file sets them.
+ratatoskr_vault_replica: {}
+ratatoskr_threads_app: {}
+
+# The Platform user of the owner. Edge makes it when the owner first writes to the bot, and
+# roles/postgres/tasks/owner.yml reads it before the services are configured.
+ratatoskr_owner_user_id: ""
 
 # Where nginx finds the static bundle of the web client: `releases/<commit>`, `current`, `previous`.
 ratatoskr_web_root: /usr/local/share/ratatoskr-web

@@ -39,11 +39,13 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | PostgreSQL role passwords | generated on the host, `/etc/ratatoskr/secrets/postgres/<role>.password` | no; set through psql's standard input |
 | nkey seeds (all fifteen identities) | `nk -gen user -pubout` on the host, `/etc/ratatoskr/<identity>.nkey` | no; only the public keys go into `ratatoskr.conf` |
 | Telegram signing key | `ratatoskr-telegram-webhook assertion-key generate` on the host | no; only its public key goes into `edge.conf` |
-| Telegram webhook secret, channel-digests service secret | generated on the host | no |
-| Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; keep a copy, because without this key the owner has to connect each vault again |
-| Knowledge's secrets shared with GitHub (README endpoint) and channel-digests (manifest source, recap result reader) | generated on the host, readable by `ratatoskr-knowledge` | no |
+| Telegram webhook secret | generated on the host | no |
+| Secrets that two services share: channel-digests with Edge and Knowledge, its recap results with Knowledge, the README endpoint of GitHub with Knowledge | generated on the host, `/etc/ratatoskr/secrets/`, readable by root only | no |
+| Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; [keep a copy](../../docs/FIRST_DEPLOYMENT.md#10-after-the-smoke-test) |
+| Keys of the stored tokens of GitHub and Threads, and the signing seed of Vault | generated on the host, `/etc/ratatoskr/secrets/github-credentials-key`, `/etc/ratatoskr/threads-token.key` and `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | no; keep a copy of them too |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
 | OpenRouter API key and embeddings API key of Knowledge | the operator's vault file | copied once, with `no_log` |
+| The secrets of the optional parts | the operator's vault file | copied once, with `no_log` |
 
 The vault file is outside the repository, at `~/.config/ratatoskr/secrets.vault.yml` by default
 (`ratatoskr_secrets_file`):
@@ -66,14 +68,38 @@ ratatoskr_knowledge_embeddings:
   input_micro_usd_per_mtoken: <whole number>
 ```
 
-A price is in micro-US dollars for one million tokens: 0.10 USD is `100000`. Knowledge turns it into
-the cost of each call, so its daily and monthly cost ceilings are only as true as these prices.
-OpenRouter spreads the calls of one model over providers with different prices, so give the highest
-price of the list:
+A price is in micro-US dollars for one million tokens: 0.10 USD is `100000`. It has two effects:
+
+- Knowledge turns it into the cost of each call, so its daily and monthly cost ceilings are only as
+  true as these prices.
+- It is the most that a call at OpenRouter may cost. OpenRouter spreads the calls of one model over
+  providers with different prices, and it uses only those within the price. With a price below the
+  cheapest provider, no analysis runs.
+
+So give a price that at least two or three providers of the list stay within:
 
 ```bash
 curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
   | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
+```
+
+Three more parts are off until the vault file has all their values. Preflight refuses only some of
+them.
+
+```yaml
+ratatoskr_operator_secrets:
+  # Channel digests: an application of https://my.telegram.org/apps
+  telegram_api_id: "<number>"
+  telegram_api_hash: "<hash>"
+  # Vault: a copy of the snapshots in an S3 bucket, with ratatoskr_vault_replica
+  vault_s3_access_key: "<key id>"
+  vault_s3_secret_access_key: "<secret key>"
+  # Threads: the own posts of the owner, with ratatoskr_threads_app
+  threads_app_secret: "<app secret>"
+  # Vault: a token that reads the private repositories to mirror. It belongs to no part.
+  vault_github_token: "<fine-grained token with the repository permission Contents: read>"
+ratatoskr_vault_replica: {endpoint: "https://<endpoint>", bucket: "<bucket>", region: "<region>", key_prefix: "<optional>"}
+ratatoskr_threads_app: {app_id: "<number>", redirect_uri: "<https address of the app at Meta>"}
 ```
 
 After a change of the embeddings provider or model, run
@@ -107,14 +133,30 @@ that it holds no database `ratatoskr` of an earlier installation. The monitoring
 at `ratatoskr_monitoring_dir`: Platform's scrape job, Platform's bus alert rule file, and
 `extra_hosts` on the `victoriametrics` service. It skips them when that stack is absent.
 
+## Services that wait for the owner
+
+Two services need something that the owner makes only after the first run: Claude the user that Edge
+makes at the first message to the bot, and the worker of channel-digests also the Telegram session.
+The playbook installs them, does not start them, and names what is missing in its last task. A later
+run starts them. [The first deployment](../../docs/FIRST_DEPLOYMENT.md#7-the-second-run) has the steps.
+
 ## Enrolling a service
 
 A service is deployed once its repository ships `deploy/systemd/ratatoskr-<role>.service` that
 joins `ratatoskr.target`, and once that repository publishes its artifact through the reusable
-workflow. Then add one entry to `ratatoskr_services` in `group_vars/all/services.json`, and add its
-user to `ratatoskr_users` in `group_vars/all/host.yml`. Its database role and its nkey are already
-provisioned. `deploy_inventory.rs` fails while a pinned unit has no entry, and while an entry names a
-unit, binary or example that the pinned repository lacks.
+workflow. Then:
+
+- Add one entry to `ratatoskr_services` in `group_vars/all/services.json`. `settings` has the values
+  of its config example that this host decides. A setting whose value is empty is left out.
+  `waits_for` names what the owner has to make first.
+- Set the group of its nkey seed in `ratatoskr_nats_identities` of the same file.
+- Add its user to `ratatoskr_users` in `group_vars/all/host.yml`, and each directory that its unit
+  names to `ratatoskr_directories`.
+- Add a secret that the host makes to `ratatoskr_generated_secrets`, and one that the owner supplies
+  to `ratatoskr_operator_files`.
+
+Its database role is already provisioned. `deploy_inventory.rs` fails while a pinned unit has no
+entry, and while an entry names a unit, binary or example that the pinned repository lacks.
 
 ## Sites bundle verifier
 
@@ -150,7 +192,9 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the host facts;
 - units byte-identical to their pinned sources;
 - the broker with one public key per identity and correct seed modes;
-- every service ready, and the key of notes as that service reads it;
+- every started service ready, and the key of notes as that service reads it;
+- the two services that wait for the owner: installed and not started, and Claude started by the run
+  that finds the owner's user;
 - the monitoring lines;
 - the provisioning order;
 - a role file that fails;
@@ -169,11 +213,10 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
 
 ## What it does not do
 
-- It does not deploy the services that ship no unit yet (github, vault, channel-digests, chatgpt,
-  claude, x, instagram, threads). It provisions their database roles and nkeys, so that enrolling
-  them later is one entry. Knowledge is enrolled (OBS-023): its operator listener answers `/ready`,
-  not `/health/ready`, so its entry sets `ready_path`, and the secrets it shares with GitHub and
-  channel-digests are readable by its group only until those peers are enrolled.
+- It does not deploy ChatGPT and X, which ship no unit yet. It provisions their database roles and
+  nkeys.
+- It connects no account of the owner: GitHub, Threads and Telegram channels each have a command of
+  their service, in [the first deployment](../../docs/FIRST_DEPLOYMENT.md#8-connect-the-accounts).
 - It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
 - It does not create the tunnel, its credentials or a DNS record.
 - It does not register the webhook of the Telegram bot and adds no tunnel rule for it.

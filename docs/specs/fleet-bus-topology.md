@@ -235,13 +235,16 @@ example, on a listener that is not its operator listener.
 |---|---|---|---|
 | Knowledge | 8091 | `RATATOSKR__API__LISTEN_ADDRESS` | 9081 |
 | GitHub | 8092 | `RATATOSKR__API__LISTEN_ADDRESS` | 9095 |
+| Vault | 8093 | `RATATOSKR__API__BIND` | 9570 |
+| Instagram | 8095 | `RATATOSKR__API__LISTEN_ADDRESS` | 9082 |
 | ChatGPT | 8096 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9085 |
 | Claude | 8097 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9086 |
 | notes | 8099 | `RATATOSKR__API__LISTEN_ADDRESS` | 9471 |
 | sites | 8100 | `RATATOSKR__API__LISTEN_ADDRESS` | 9472 |
+| Threads | 8101 | `RATATOSKR__API__LISTEN_ADDRESS` | 9084 |
 
 - An operator listener serves health, metrics and version only, and only on the host.
-- The routes `VAULT` 8093, `SOCIAL` 8094 and `AI` 8095 have no service, and Edge reports their capability as stale.
+- X does not serve its route `X` 8094 yet, and Edge reports its capability as stale.
 - The harness fails when an owner does not bind a route's port, when a new route is not classified, and when two examples
   bind one port or a port that is not allocated.
 

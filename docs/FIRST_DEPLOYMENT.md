@@ -3,10 +3,11 @@
 > Status: Proposed. Nobody has run it on the host yet.  
 > Owner: `ratatoskr-workspace`
 
-How the owner brings the main path to the host for the first time: Platform, Extractor, Knowledge, Telegram, Notes,
-Sites and the web client. `deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
+How the owner brings Ratatoskr to the host for the first time: Platform, Extractor, Knowledge, Telegram, Notes, Sites, the
+web client, and the integrations GitHub, Vault, Instagram, Threads, Claude and channel digests. ChatGPT and X come
+later. `deploy/ansible/` does the work ([README](../deploy/ansible/README.md),
 [host-provisioning](specs/host-provisioning.md)). This page has what the playbook does not do: the look before it, the
-backup, the bot, the smoke test and the way back.
+backup, the bot, the accounts, the smoke test and the way back.
 
 Every command runs on the machine of the owner, or on the host where the text says so. No session in the cloud reaches
 the host.
@@ -21,6 +22,11 @@ the host.
   the playbook allows no second rule for the first one.
 - **The vault file** with the bot token, the keys, the models and the real prices. The README of the playbook has its
   shape in the section Secrets.
+- **The optional parts** of the same file: channel digests, the S3 copy of Vault, and the own posts at Threads. Each can
+  come with a later run.
+- **The exports.** Meta, Anthropic and OpenAI prepare an export for hours or days, so ask for them now. At Meta, set the
+  language of the Instagram and Threads account to English first, and choose "Saved" and the format JSON: the services
+  know the labels of the English export.
 - **The tools:** Python 3.11 or later, `ansible-core`, `oras`, and `gh` with a login.
 
 ## 2. Look at the host
@@ -104,6 +110,8 @@ cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault
 
 - Preflight pulls and verifies every artifact before the first change on the host.
 - A run that stops can start again. It does only what is missing.
+- It ends with the names of two services that wait for the owner, `claude` and `channel-digests-worker`. Section 7
+  starts them.
 - Run it a second time. It must end with `changed=0`.
 
 The DNS record of the web client is one command. `<tunnel>` is the name of the tunnel:
@@ -142,18 +150,72 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/setWebhook\ndata-urlenc
 
 A program that still reads this bot with `getUpdates` stops getting messages now.
 
-## 7. Smoke test
+## 7. The second run
+
+Send `/start` to the bot. Edge now makes the user of the owner, and the next run of the playbook finds it:
+
+```bash
+cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass --ask-become-pass
+```
+
+`ratatoskr-claude` runs after it. The archives that it imports belong to an account that is made from the UUID of this
+user. When Platform's database is made new, the user gets another UUID, and an archive uploaded then goes to a new empty
+account.
+
+**Channel digests**, when the vault file has the API id and hash. The run wrote the configuration of the worker, and it
+waits only for the Telegram session. The sign-in asks for the phone number, the code and the two-step password. On the
+host:
+
+```bash
+sudo systemd-run --pty --wait --collect --uid=ratatoskr-channel-digests -p EnvironmentFile=/etc/ratatoskr/channel-digests-worker.conf -p StateDirectory=ratatoskr-channel-digests -p StateDirectoryMode=0700 /usr/local/bin/ratatoskr-channel-digests-worker login
+```
+
+Run the playbook once more, and it starts the worker. Never copy the two files of the session in
+`/var/lib/ratatoskr-channel-digests`: together they are the Telegram account of the owner. To end the session, use
+"Devices" in the settings of Telegram.
+
+## 8. Connect the accounts
+
+On the host. The commands need the UUID of the user, which this one prints:
+
+```bash
+sudo docker exec shared-postgres psql -U postgres -d ratatoskr -XAtc "select user_id from identity.identities where provider = 'telegram'"
+```
+
+**GitHub.** Create a fine-grained token for the own account. "Starring: read and write" is enough for the stars and
+public repositories; private ones need "Contents: read" too. The command prints which permissions are missing. The token
+goes through standard input, so neither the history of the shell nor the process list has it:
+
+```bash
+read -rsp 'Token: ' token && printf '%s' "$token" | sudo systemd-run --pipe --wait --collect --quiet --uid=ratatoskr-github -p EnvironmentFile=/etc/ratatoskr/github.conf /usr/local/bin/ratatoskr-github-catalog connect-pat <uuid>; unset token
+```
+
+Every repository with a star is then mirrored daily, up to the limits of Vault. A private one also needs
+`vault_github_token` in the vault file.
+
+**The own posts at Threads**, when the vault file has the app. The account must be a tester of the app, and its profile
+public. The command prints an address, and it takes the address to which the browser is sent back:
+
+```bash
+sudo systemd-run --pty --wait --collect --uid=ratatoskr-threads -p EnvironmentFile=/etc/ratatoskr/threads.conf /usr/local/bin/ratatoskr-threads-archive connect <uuid>
+```
+
+**Claude, Instagram and Threads archives** need no connection. Upload each export in the web client.
+
+## 9. Smoke test
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl is-active ratatoskr-edge ratatoskr-ingest ratatoskr-scheduler ratatoskr-extractor ratatoskr-telegram-webhook ratatoskr-telegram-dispatcher ratatoskr-knowledge ratatoskr-notes ratatoskr-sites ratatoskr-sites-gateway nginx` on the host | `active`, eleven times |
-| 2 | Open `https://<hostname of the web client>/v1/status` | `degraded`, because Edge has routes to services that are not deployed yet. API, storage and command delivery are operational |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: sixteen of Ratatoskr, or seventeen with the worker of channel digests, and nginx |
+| 2 | Open `https://<hostname of the web client>/v1/status` | `degraded`, because Edge has routes to ChatGPT and X, which are not deployed yet. API, storage and command delivery are operational |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
 | 5 | Register a passkey, sign out, and sign in with it | The library again |
 | 6 | Compare the call on the activity page of OpenRouter with the vault file | The model is the configured one, and the prices are not above the configured ones |
 | 7 | Connect an Obsidian vault made for this test, with writes off | Its notes appear. No run has used a real Obsidian Sync account before this one |
-| 8 | Send another link, and `sudo reboot` the host at once | Every service is active again, and the operation ends without help, as done or as failed |
+| 8 | Star a small repository at GitHub, and look at the web client an hour later | The repository is in the catalog, and Vault has a snapshot of it |
+| 9 | Upload one export of Claude | The conversations appear, and their analyses follow within the limit for archives |
+| 10 | Send another link, and `sudo reboot` the host at once | Every service is active again, and the operation ends without help, as done or as failed |
 
 The bot is silent when its rule or the registration is wrong. This says why, on the host:
 
@@ -161,14 +223,21 @@ The bot is silent when its rule or the registration is wrong. This says why, on 
 sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(cat /etc/ratatoskr/secrets/telegram-bot-token)"' | curl -sS --config -
 ```
 
-## 8. After the smoke test
+## 10. After the smoke test
 
 - Install the dump and the off-host copy of Platform: `repos/platform/deploy/backup/README.md`.
-- Keep a copy of `/etc/ratatoskr/notes-secrets.key` outside the host. No backup holds it. Without it each Obsidian vault
-  has to be connected again.
+- Keep a copy of these four files outside the host. No backup holds them, and they are secrets.
+
+  | File | Without it |
+  |---|---|
+  | `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | Nobody can prove that an earlier snapshot of Vault is genuine |
+  | `/etc/ratatoskr/secrets/github-credentials-key` | GitHub has to be connected again |
+  | `/etc/ratatoskr/threads-token.key` | Threads has to be connected again |
+  | `/etc/ratatoskr/notes-secrets.key` | Each Obsidian vault has to be connected again |
+
 - Write into `docs/DEPLOYMENT_TARGET.md` what the look of section 2 found to be different, with the date.
 
-## 9. The way back
+## 11. The way back
 
 There is no earlier version to return to, so the way back is to stop everything. Nothing that existed before is lost.
 
@@ -189,13 +258,13 @@ There is no earlier version to return to, so the way back is to stop everything.
 
 To try again, correct the cause and start at section 5.
 
-## 10. A later deployment
+## 12. A later deployment
 
 Check out the new approved commit and do section 5. To go back, check out the earlier commit and run the playbook.
 
 Both ways hold only while no schema changed between the two commits. There are no migrations
 (`AGENTS.md`, Development status), so after a change of a `schema.sql` the database has to be made new. Accounts,
-passkeys, analyses and vault connections are then gone. Disconnect each Obsidian vault in the web client first, because this also
+passkeys, analyses, archives, connected accounts and vault connections are then gone. Disconnect each Obsidian vault in the web client first, because this also
 removes its local copy and its token. Then, on the host:
 
 ```bash

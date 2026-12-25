@@ -65,6 +65,10 @@ struct Durable {
     platform_row: bool,
 }
 
+/// Platform provisions this one, and its owner does not read it yet. Remove the exception with the
+/// pin that does.
+const CHATGPT_CANCELS: &str = "ratatoskr_chatgpt_operation_cancels";
+
 /// The subject Knowledge publishes when it has applied or refused a deletion fact (R5-11).
 const DELETION_ACKNOWLEDGED: &str = "evt.knowledge.deletion.acknowledged.v1";
 
@@ -78,11 +82,12 @@ const fn durable(name: &'static str, filter: &'static str, owner: &'static str) 
     }
 }
 
-/// The 33 service-owned entries of CONTRACTS S04 (`DOMAIN_CONSUMERS`), as amended by R5-11, by
+/// The 35 service-owned entries of CONTRACTS S04 (`DOMAIN_CONSUMERS`), as amended by R5-11, by
 /// OBS-023, which added the two Knowledge durables of the notes events, by OBS-024, which added
 /// the notes durable of the write command, by SITE-025, which added the four sites durables, and by
-/// github-bus-sync-2026-12 and reading-path-2026-12, which added the sync and the two cancels.
-const DOMAIN: [Durable; 33] = [
+/// github-bus-sync-2026-12 and reading-path-2026-12, which added the sync and the two cancels. The
+/// two archive services got theirs later.
+const DOMAIN: [Durable; 35] = [
     durable(
         "ratatoskr_extractor_capture",
         "cmd.content.capture.requested.v1",
@@ -132,6 +137,16 @@ const DOMAIN: [Durable; 33] = [
         "ratatoskr_knowledge_operation_cancels",
         "cmd.platform.operation.cancel_requested.v1",
         "knowledge",
+    ),
+    durable(
+        CHATGPT_CANCELS,
+        "cmd.platform.operation.cancel_requested.v1",
+        "chatgpt",
+    ),
+    durable(
+        "ratatoskr_claude_operation_cancels",
+        "cmd.platform.operation.cancel_requested.v1",
+        "claude",
     ),
     durable(
         "ratatoskr_knowledge_documents",
@@ -727,8 +742,15 @@ fn every_owner_hard_codes_its_durable_name_and_filter() {
             )
         })
         .collect::<BTreeMap<_, _>>();
-    let problems = owner_problems(&sources, &all_durables());
+    let (unread, read) = all_durables()
+        .into_iter()
+        .partition::<Vec<_>, _>(|durable| durable.name == CHATGPT_CANCELS);
+    let problems = owner_problems(&sources, &read);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+    assert!(
+        !owner_problems(&sources, &unread).is_empty(),
+        "{CHATGPT_CANCELS} has a reader now; remove its exception"
+    );
 }
 
 #[test]

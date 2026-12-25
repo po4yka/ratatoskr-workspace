@@ -13,10 +13,9 @@
 //! `support/binds.rs`, shared with `port_allocation.rs`). Matches at the round 2 pins (Platform
 //! `8f8a8d8`):
 //!
-//! - platform `deploy/systemd/edge.conf.example`: nine `GATEWAY__ROUTES__<NAME>__LISTENER` lines,
-//!   KNOWLEDGE 8091, GITHUB 8092, VAULT 8093, SOCIAL 8094, AI 8095, CHATGPT 8096, CLAUDE 8097 and
-//!   the channel-digests listener 8098, which is not a route and is ignored here (the key does not
-//!   start with `RATATOSKR__GATEWAY__ROUTES__`).
+//! - platform `deploy/systemd/edge.conf.example`: one `GATEWAY__ROUTES__<NAME>__LISTENER` line for
+//!   each route, beginning with KNOWLEDGE 8091, and the channel-digests listener 8098, which is not a
+//!   route and is ignored here (the key does not start with `RATATOSKR__GATEWAY__ROUTES__`).
 //! - knowledge `knowledge.conf.example`: `API__LISTEN_ADDRESS` 8091 beside `ADMIN__LISTEN_ADDRESS` 9081.
 //! - github `github.conf.example`: `API__LISTEN_ADDRESS` 8092 beside `ADMIN__LISTEN_ADDRESS` 9095.
 //! - chatgpt `chatgpt.conf.example`: `RECEIPT__LISTEN_ADDRESS` 8096 beside `ADMIN__LISTEN_ADDRESS` 9085.
@@ -42,9 +41,12 @@ const ROUTE_PREFIX: &str = "RATATOSKR__GATEWAY__ROUTES__";
 const ROUTE_SUFFIX: &str = "__LISTENER";
 
 /// Routes with an implementing service: `(route name, owning repository)`.
-const IMPLEMENTED: [(&str, &str); 6] = [
+const IMPLEMENTED: [(&str, &str); 9] = [
     ("KNOWLEDGE", "knowledge"),
     ("GITHUB", "github"),
+    ("VAULT", "vault"),
+    ("INSTAGRAM", "instagram"),
+    ("THREADS", "threads"),
     ("CHATGPT", "chatgpt"),
     ("CLAUDE", "claude"),
     ("NOTES", "notes"),
@@ -52,11 +54,11 @@ const IMPLEMENTED: [(&str, &str); 6] = [
 ];
 
 /// Routes that have no implementing service, with the port Edge keeps for them.
-const UNIMPLEMENTED: [(&str, u16); 3] = [("VAULT", 8093), ("SOCIAL", 8094), ("AI", 8095)];
+const UNIMPLEMENTED: [(&str, u16); 1] = [("X", 8094)];
 
-const UNIMPLEMENTED_REASON: &str = "no service implements the vault (8093), social (8094) or \
-ai-archive (8095) domain API yet; Edge reports their capability stale on purpose (XR-021 R2-01 \
-rule 3). When one is implemented, move its name to IMPLEMENTED so the owner has to bind it.";
+const UNIMPLEMENTED_REASON: &str = "X has no domain API (8094) yet; Edge reports its capability \
+stale on purpose (XR-021 R2-01 rule 3). When it has one, move its name to IMPLEMENTED so the owner \
+has to bind it.";
 
 /// `route name -> port` for every gateway route of an Edge example.
 fn routes_of(edge_example: &str) -> BTreeMap<String, u16> {
@@ -158,7 +160,7 @@ fn every_implemented_edge_upstream_is_bound_by_its_owner() {
 }
 
 #[test]
-fn routes_without_a_service_are_exactly_vault_social_and_ai() {
+fn the_only_route_without_a_service_is_x() {
     let manifest = committed_manifest();
     let platform = require_checkout(&manifest, "platform");
     let edge = fs::read_to_string(platform.join("deploy/systemd/edge.conf.example"))
@@ -196,11 +198,11 @@ fn a_route_in_neither_group_is_reported() {
     );
 
     routes.remove("BILLING");
-    routes.insert("VAULT".to_owned(), 8199);
+    routes.insert("X".to_owned(), 8199);
     let problems = classification_problems(&routes);
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
-        problems.first().is_some_and(|line| line.contains("VAULT")),
+        problems.first().is_some_and(|line| line.contains("`X`")),
         "{problems:?}"
     );
 }
