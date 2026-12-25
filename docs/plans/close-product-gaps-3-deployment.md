@@ -1,6 +1,7 @@
 # Wave 3: deployment
 
-The main path runs on the Raspberry Pi. It starts when the check of wave 2 passes and the owner unfreezes the host.
+The main path runs on the Raspberry Pi. Its code is written now, by a decision of the owner on
+2026-12-25. Nothing reaches the host before the check of wave 2 passes and the owner unfreezes the host.
 [Program](close-product-gaps.md).
 
 | # | Repository | Work |
