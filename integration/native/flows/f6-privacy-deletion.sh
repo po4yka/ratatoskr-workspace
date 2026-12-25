@@ -407,6 +407,8 @@ flow_run() {
   assert importers_and_knowledge_ready '[ "$(code 127.0.0.1:9081/ready)" = 200 ] && [ "$(code 127.0.0.1:9085/health/ready)" = 200 ] && [ "$(code 127.0.0.1:9086/health/ready)" = 200 ]'
   untilt '[ "$(q ratatoskr "select count(*) from knowledge.ai_archive_object_inbox")" -ge 1 ]' 120
   untilt '[ "$(q ratatoskr "select count(*) from knowledge.search_documents")" -ge 1 ]' 120
+  # Knowledge takes the archive facts in order, a tombstone too, and starts at most one analysis in a second. So the facts of flow F1 are finished before the first deletion.
+  untilt '[ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' 420
   assert knowledge_consumed_the_retained_facts '[ "$(q ratatoskr "select count(*) from knowledge.ai_archive_object_inbox")" -ge 1 ] && [ "$(q ratatoskr "select count(*) from knowledge.search_documents")" -ge 1 ]'
   f6_chatgpt
   f6_claude
