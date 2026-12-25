@@ -31,10 +31,10 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/35", "https://github.com/po4yka/ratatoskr-platform/pull/40", "https://github.com/po4yka/ratatoskr-platform/pull/41", "https://github.com/po4yka/ratatoskr-platform/pull/42", "https://github.com/po4yka/ratatoskr-platform/pull/44", "https://github.com/po4yka/ratatoskr-platform/pull/45", "https://github.com/po4yka/ratatoskr-platform/pull/47", "https://github.com/po4yka/ratatoskr-platform/pull/62", "https://github.com/po4yka/ratatoskr-platform/pull/63"]
   - path: repos/clients/web
     role: a live view for each source
-    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/31", "https://github.com/po4yka/ratatoskr-web/pull/32", "https://github.com/po4yka/ratatoskr-web/pull/33", "https://github.com/po4yka/ratatoskr-web/pull/36", "https://github.com/po4yka/ratatoskr-web/pull/41"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/31", "https://github.com/po4yka/ratatoskr-web/pull/32", "https://github.com/po4yka/ratatoskr-web/pull/33", "https://github.com/po4yka/ratatoskr-web/pull/36", "https://github.com/po4yka/ratatoskr-web/pull/41", "https://github.com/po4yka/ratatoskr-web/pull/42"]
   - path: repos/clients/mobile
-    role: reading views for GitHub, Threads, Instagram and Claude
-    pull_requests: ["https://github.com/po4yka/ratatoskr-mobile/pull/23", "https://github.com/po4yka/ratatoskr-mobile/pull/24", "https://github.com/po4yka/ratatoskr-mobile/pull/25"]
+    role: reading views for GitHub, Threads, Instagram, X, Claude and ChatGPT
+    pull_requests: ["https://github.com/po4yka/ratatoskr-mobile/pull/23", "https://github.com/po4yka/ratatoskr-mobile/pull/24", "https://github.com/po4yka/ratatoskr-mobile/pull/25", "https://github.com/po4yka/ratatoskr-mobile/pull/33"]
 dependency_order:
   - platform, which creates the broker rights before a service raises a notification
   - the source services and knowledge, in any order
