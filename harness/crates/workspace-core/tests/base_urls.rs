@@ -26,8 +26,9 @@ struct Reference {
 const KNOWLEDGE_API: &str = "`ratatoskr-knowledge` domain API";
 const GITHUB_API: &str = "`ratatoskr-github` domain API";
 const VAULT_API: &str = "`ratatoskr-vault` domain API";
-const SOCIAL_API: &str = "`ratatoskr-social` domain API";
-const AI_API: &str = "`ratatoskr-ai-archive` domain API";
+const X_API: &str = "`ratatoskr-x` domain API";
+const INSTAGRAM_API: &str = "`ratatoskr-instagram` domain API";
+const THREADS_API: &str = "`ratatoskr-threads` domain API";
 const CHATGPT_RECEIPT: &str = "`ratatoskr-chatgpt` archive receipt";
 const CLAUDE_RECEIPT: &str = "`ratatoskr-claude` archive receipt";
 const DIGESTS_API: &str = "`ratatoskr-channel-digests` API (";
@@ -47,7 +48,7 @@ const fn reference(
     }
 }
 
-const REFERENCES: [Reference; 20] = [
+const REFERENCES: [Reference; 21] = [
     reference(
         "knowledge",
         "deploy/systemd/knowledge.conf.example",
@@ -117,14 +118,20 @@ const REFERENCES: [Reference; 20] = [
     reference(
         "platform",
         "deploy/systemd/edge.conf.example",
-        "RATATOSKR__GATEWAY__ROUTES__SOCIAL__LISTENER",
-        SOCIAL_API,
+        "RATATOSKR__GATEWAY__ROUTES__X__LISTENER",
+        X_API,
     ),
     reference(
         "platform",
         "deploy/systemd/edge.conf.example",
-        "RATATOSKR__GATEWAY__ROUTES__AI__LISTENER",
-        AI_API,
+        "RATATOSKR__GATEWAY__ROUTES__INSTAGRAM__LISTENER",
+        INSTAGRAM_API,
+    ),
+    reference(
+        "platform",
+        "deploy/systemd/edge.conf.example",
+        "RATATOSKR__GATEWAY__ROUTES__THREADS__LISTENER",
+        THREADS_API,
     ),
     reference(
         "platform",

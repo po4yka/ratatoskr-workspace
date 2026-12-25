@@ -3,7 +3,7 @@
 //!
 //! Regex sanity check (run against the real files before the matcher was trusted). A line is a
 //! bind when, after dropping leading `#` and whitespace, it is `RATATOSKR__<...>__BIND`,
-//! `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port`. The real matches at the XR-021 pins:
+//! `__LISTEN_ADDR`, `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port`. The real matches at the XR-021 pins:
 //!
 //! - platform `.env.example`: `ADMIN__BIND` 9464, `PUBLIC__BIND` 8080, `CHANNEL_DIGESTS__LISTENER` 8098
 //!   (the last is an upstream address, not a bind).
@@ -35,8 +35,8 @@ use std::path::{Path, PathBuf};
 
 /// Every listener the table must name: the XR-021 allocation of S05, and nginx of ADR-0014.
 const REQUIRED_PORTS: &[u16] = &[
-    4222, 5432, 8080, 8091, 8092, 8093, 8094, 8095, 8096, 8097, 8098, 8181, 8182, 8184, 8222, 9081,
-    9082, 9083, 9084, 9085, 9086, 9087, 9088, 9095, 9464, 9465, 9466, 9467, 9468, 9469, 9470, 9570,
+    4222, 5432, 8080, 8091, 8092, 8093, 8094, 8095, 8096, 8097, 8098, 8101, 8181, 8182, 8184, 8222,
+    9081, 9082, 9084, 9085, 9086, 9087, 9088, 9095, 9464, 9465, 9466, 9467, 9468, 9469, 9470, 9570,
 ];
 
 /// Keys that name the address of another service's listener. They must be allocated but they do

@@ -3,16 +3,25 @@ state: implementing
 goal: The stars of a connected GitHub account are read regularly without a row that an operator writes by hand.
 repositories:
   - path: repos/platform
-    role: lets the bus identity of GitHub publish cmd.platform.schedule.registration_requested.v1
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/57"]
+    role: >-
+      lets the bus identity of GitHub publish cmd.platform.schedule.registration_requested.v1; one sync stands for all times that an outage
+      missed, and a schedule that is enabled again starts after its registration
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/57", "https://github.com/po4yka/ratatoskr-platform/pull/59"]
   - path: repos/github
-    role: registers the schedules incremental-sync and full-sync when an account is connected
-    pull_requests: []
+    role: registers the schedules incremental-sync-<user uuid> and full-sync-<user uuid> of each user with a connected account
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/39"]
 dependency_order:
   - platform, because the broker refuses the registration without the right
   - github
 compatibility:
-  strategy: Platform already takes registrations of ratatoskr-github. A row that an operator wrote has the same names, so the registration updates it.
+  strategy: >-
+    Platform already takes registrations of ratatoskr-github. The name of a schedule holds the user. The rows incremental-sync and full-sync
+    that an operator wrote by hand have other names and would start each sync twice, so a database that holds them is created again.
 rollback: In the opposite order. The registered rows stay and go on, and an operator can disable them.
-evidence: {}
-open_risks: []
+evidence:
+  integration: >-
+    F7 of integration/native/run.sh passed on 2026-12-25 with 89 assertions against platform 9d14f9f, knowledge 9f958ac and
+    github 17b81e4, whose code is the code of 9bb419a. GitHub itself was a fake.
+open_risks:
+  - A tick of the full sync at 04:30 UTC did not run in any test.
+  - No synchronisation ran against the real GitHub.

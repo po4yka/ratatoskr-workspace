@@ -21,11 +21,11 @@ repositories:
     role: the same
     pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/38"]
   - path: repos/social/x
-    role: the same, with its unit
-    pull_requests: []
+    role: the same, with its unit and the program of the bookmark sync
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/34"]
   - path: repos/ai-archive/chatgpt
     role: the same, with its unit
-    pull_requests: []
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/34"]
 dependency_order:
   - any order. The playbook enrols a service in the snapshot that pins a commit with an artifact.
 compatibility:

@@ -6,8 +6,8 @@ repositories:
     role: the contract of github.sync.requested.v1
     pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/31", "https://github.com/po4yka/ratatoskr-contracts/pull/32", "https://github.com/po4yka/ratatoskr-contracts/pull/35"]
   - path: repos/platform
-    role: the durable ratatoskr_github_sync_requests, the kind github.sync and the lane of ratatoskr-github
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/25"]
+    role: the durable ratatoskr_github_sync_requests, the kind github.sync and the lane of ratatoskr-github; each stage under one status is shown
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/25", "https://github.com/po4yka/ratatoskr-platform/pull/60"]
   - path: repos/github
     role: consumes the command and reports the operation; connect-pat; no OAuth, no legacy import
     pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/22", "https://github.com/po4yka/ratatoskr-github/pull/23", "https://github.com/po4yka/ratatoskr-github/pull/24", "https://github.com/po4yka/ratatoskr-github/pull/26", "https://github.com/po4yka/ratatoskr-github/pull/27"]
@@ -19,3 +19,7 @@ compatibility:
   strategy: The command is new, and nothing consumed the former kind github.sync.requested.
   configuration: RATATOSKR__GITHUB_OAUTH__* must leave the environment of github before the deployment, because the service refuses unknown settings.
 rollback: GitHub first, then platform. An account that was connected with a token stays connected.
+evidence:
+  integration: >-
+    F7 of integration/native/run.sh passed on 2026-12-25 with 89 assertions against platform 9d14f9f, knowledge 9f958ac and
+    github 17b81e4, whose code is the code of 9bb419a. GitHub itself was a fake.

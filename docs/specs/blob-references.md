@@ -13,7 +13,8 @@ How services hand stored bytes to each other without a shared blob service, and 
 
 - Each service writes its own blobs, under a content-addressed path of its own on the durable device of the host, and never into
   the store of another service.
-- Platform, the control plane, owns no blobs. A change that stores a document, a summary or an embedding there is refused.
+- Platform, the control plane, owns no blobs, except the files that a client hands over for a capture. It keeps them only
+  for the Extractor. A change that stores a document, a summary or an embedding there is refused.
 - The owner decides the lifetime of a blob. It stays readable after its event aged out of the bus.
 
 ## Reading the root of another service
@@ -30,9 +31,10 @@ How services hand stored bytes to each other without a shared blob service, and 
 |---|---|---|
 | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | `ratatoskr-telegram-blobs` | Extractor |
 | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes` | `ratatoskr-notes-blobs` | Knowledge, sites |
+| `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform` | `ratatoskr-platform-blobs` | Extractor |
 
-- The Extractor stores its own copy of a Telegram PDF with the same digest. A `BlobRef` whose owner is not
-  `ratatoskr-telegram` fails the run with the class `blob_owner`, and nothing is read from the root.
+- The Extractor stores its own copy of the PDF with the same digest. A `BlobRef` whose owner is neither
+  `ratatoskr-telegram` nor `ratatoskr-platform` fails the run with the class `blob_owner`, and nothing is read from the root.
 
 Tests: `ratatoskr-extractor/services/extractor/tests/blob_pdf_pipeline.rs`,
 `ratatoskr-extractor/crates/blob-store/tests/ownership.rs`.

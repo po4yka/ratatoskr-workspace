@@ -35,17 +35,19 @@ Tests: `ratatoskr-contracts/tools/contractsc/tests/live_message_types.rs`,
 - A transient failure (broker unreachable, publish error, acknowledgement error or timeout) gets a capped backoff. It
   never dead-letters or deletes the row, however long the outage lasts. Platform removes a command that waits when its operation
   ends, so that a long outage does not start work that was already given up. The request to cancel stays.
-- In X, Instagram, GitHub, ChatGPT and Claude a permanent failure (the serialized envelope is larger than the server's
+- ChatGPT and Claude have a relay of their own. There a permanent failure (the serialized envelope is larger than the server's
   `max_payload` minus 1 KiB, or it cannot be serialized) marks the row undeliverable at once, logs only the
   class and goes on with the next rows. An undeliverable row does not make the service unready. These services count such rows in
   `<service>_outbox_undeliverable_total{class}`.
-- A service that uses `ratatoskr-service-runtime` does the same, and shows the number of rows that it holds now in the gauge
-  `ratatoskr_<service>_outbox_undeliverable`. The name in Platform is `platform_outbox_dead_lettered`.
+- The relay of `ratatoskr-service-runtime` does the same, and the service shows the number of rows that it holds now in a gauge:
+  `ratatoskr_<service>_outbox_undeliverable`, or without the prefix `github_catalog_outbox_undeliverable`,
+  `instagram_outbox_undeliverable`, `threads_outbox_undeliverable`, `x_outbox_undeliverable`, `vault_outbox_undeliverable` and
+  `channel_digests_outbox_undeliverable`. The name in Platform is `platform_outbox_dead_lettered`.
 - Such a service deletes a published row after 7 days, the extractor after 24 hours and Platform after 30 days, and a consumed inbox row after 8 days. A
   redelivery cannot be older than the stream, so the rows are no longer needed to stop a second publication or a second effect. A service that sends a published
   row again until it gets an answer keeps the rows (`keep_published: None`) and deletes them itself.
 
-Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`,
+Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`,
 `ratatoskr-contracts/crates/service-runtime/tests/cleanup.rs`.
 
 ## Readiness
@@ -60,13 +62,12 @@ Tests: `ratatoskr-extractor/crates/eventing/tests/outbox.rs`, `ratatoskr-x/crate
   the streams and durables that are missing, also those of the other services.
 - A service with a bus consumer must also have the credentials and endpoints that it needs to finish the work. Otherwise
   it exits with code 78 and an error that names the missing setting.
-- X, Instagram, GitHub and Vault keep one `bus` readiness check. It is unhealthy when the last pass had a failed publish and
-  the oldest unpublished publishable row has `attempt_count >= 3` or is older than 300 seconds. It is healthy again after a
-  pass that publishes every due row or finds none.
-- An unhealthy check stops neither the relay nor the process, and it raises a labelled counter. Threads, ChatGPT, Claude and Knowledge
-  report a failing pass on their own.
+- A service with the crate has the check `bus` for the first connection, `outbox` for the relay and one for each durable. It
+  serves without the broker and is not ready until the broker answers.
+- An unhealthy check stops neither the relay nor the process. In ChatGPT and Claude the check `outbox` of their own relay is
+  down after a failed pass until a later pass publishes.
 
-Tests: `ratatoskr-github/services/catalog/tests/bus_health.rs`, `ratatoskr-x/crates/x-capture/tests/outbox_relay.rs`.
+Tests: `ratatoskr-github/services/catalog/tests/bus_health.rs`, `ratatoskr-x/services/x/tests/smoke.rs`.
 
 ## Durables
 
@@ -87,6 +88,8 @@ hours, direct get allowed). All are pull consumers with instant replay and no de
 | commands | `ratatoskr_github_sync_requests` | `cmd.github.sync.requested.v1` | 300 s | unlimited | GITHUB |
 | commands | `ratatoskr_extractor_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | EXTRACTOR |
 | commands | `ratatoskr_knowledge_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | KNOWLEDGE |
+| commands | `ratatoskr_chatgpt_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | CHATGPT |
+| commands | `ratatoskr_claude_operation_cancels` | `cmd.platform.operation.cancel_requested.v1` | 30 s | unlimited | CLAUDE |
 | events | `ratatoskr_knowledge_documents` | `evt.content.document.extracted.v1` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_social_sources` | `evt.social.source.>` | 120 s | unlimited | KNOWLEDGE |
 | events | `ratatoskr_knowledge_ai_archive` | `evt.ai_archive.>` | 120 s | unlimited | KNOWLEDGE |
@@ -177,14 +180,17 @@ These identities may publish a command:
 | CHATGPT, CLAUDE | `cmd.platform.stream_erasure.requested.v1` |
 | X | `cmd.content.capture.requested.v1` |
 | EXTRACTOR | `cmd.content.render.requested.v1` |
-| GITHUB | `cmd.vault.backup_policy.apply_requested.v1` |
+| GITHUB | `cmd.vault.backup_policy.apply_requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 | CHANNEL_DIGESTS | `cmd.knowledge.channel_digest_recap.requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 
+- GITHUB registers `incremental-sync-<user uuid>` (every five minutes) and `full-sync-<user uuid>` (04:30 UTC) for each user
+  with a connected account. A refused token disables both, and a reconnect enables them. Platform sends no answer to a
+  registration, so the service repeats it at each start and once a day.
 - NOTES publishes `evt.notes.conflict.raised.v1` and `evt.notes.conflict.resolved.v1` beside its vault and file events, and no
   command. Only EDGE publishes `cmd.notes.file.write_requested.v1`.
 - SITES publishes `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1`, `evt.platform.operation.reported.v1` and
   `evt.platform.notification.raised.v1`, and no command. Only EDGE publishes `cmd.sites.release.build_requested.v1`.
-- Only EDGE, KNOWLEDGE, SITES and VAULT publish `evt.platform.notification.raised.v1`.
+- Only EDGE, KNOWLEDGE, SITES, VAULT, X, THREADS, GITHUB and CHANNEL_DIGESTS publish `evt.platform.notification.raised.v1`.
 - A service keeps a copy of its stanza in `deploy/nats/identity*.conf`. It equals the deployed stanza when comments, whitespace and the
   nkey are ignored. There are fourteen copies, one for each identity except EDGE. The extractor has no
   `extractor-permissions.conf`.
@@ -212,8 +218,8 @@ Nine identities publish `evt.platform.operation.reported.v1`: extractor, Knowled
 sites and github. Its authenticity rests only on the `producer` field of the envelope. One of them can therefore forge a report for another one, and X can read the
 report metadata of every tenant through its durable. The lane check in Platform limits a forged report to the lanes of the forger.
 The lane of sites is the kind `sites.release.build`, reported only by `ratatoskr-sites`, and the lane of github is the kind
-`github.sync`, reported only by `ratatoskr-github`. Knowledge has no lane of its own: it may end a capture in the lane of the
-extractor and nothing else. No code or test may claim more. To close the gap,
+`github.sync`, reported only by `ratatoskr-github`. Knowledge has no lane of its own: it may end a capture,
+whichever lane took it, and nothing else. No code or test may claim more. To close the gap,
 each producer would need a subject of its own.
 
 ## The broker
@@ -228,21 +234,24 @@ Tests: `ratatoskr-platform/crates/eventing/tests/deployed_max_payload.rs`,
 
 ## Edge routes and their listeners
 
-Each address `RATATOSKR__GATEWAY__ROUTES__<NAME>__LISTENER` in Platform's Edge example with an implemented service is bound by that service's own
-example, on a listener that is not its operator listener.
+Each address `RATATOSKR__GATEWAY__ROUTES__<NAME>__LISTENER` in Platform's Edge example is bound by the own
+example of its service, on a listener that is not the operator listener.
 
 | Service | Upstream | Key | Operator listener |
 |---|---|---|---|
 | Knowledge | 8091 | `RATATOSKR__API__LISTEN_ADDRESS` | 9081 |
 | GitHub | 8092 | `RATATOSKR__API__LISTEN_ADDRESS` | 9095 |
+| Vault | 8093 | `RATATOSKR__API__BIND` | 9570 |
+| X | 8094 | `RATATOSKR__API__LISTEN_ADDR` | 9087 |
+| Instagram | 8095 | `RATATOSKR__API__LISTEN_ADDRESS` | 9082 |
 | ChatGPT | 8096 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9085 |
 | Claude | 8097 | `RATATOSKR__RECEIPT__LISTEN_ADDRESS` | 9086 |
 | notes | 8099 | `RATATOSKR__API__LISTEN_ADDRESS` | 9471 |
 | sites | 8100 | `RATATOSKR__API__LISTEN_ADDRESS` | 9472 |
+| Threads | 8101 | `RATATOSKR__API__LISTEN_ADDRESS` | 9084 |
 
 - An operator listener serves health, metrics and version only, and only on the host.
-- The routes `VAULT` 8093, `SOCIAL` 8094 and `AI` 8095 have no service, and Edge reports their capability as stale.
-- The harness fails when an owner does not bind a route's port, when a new route is not classified, and when two examples
+- The harness fails when an owner does not bind a route's port, when a route has no owner, and when two examples
   bind one port or a port that is not allocated.
 
 Tests: `harness/crates/workspace-core/tests/edge_upstreams.rs`,

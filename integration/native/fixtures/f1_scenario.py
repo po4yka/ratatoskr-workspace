@@ -334,10 +334,10 @@ def s6_direct_receipt():
 
 def s7_ceilings():
     c1 = state["cred1"]
-    big = 2 * 1024 ** 3 + 1
+    big = 10 * 1024 ** 3 + 1
     u = Upload("chatgpt", c1, FX / "chatgpt-conversations-only.zip", key=f"smoke-big-{os.urandom(3).hex()}")
     st, j = u.prepare(size=big, sha="1" * 64)
-    A("ceiling.declared_size_above_2GiB_413", st == 413, f"status={st} code={j.get('code')}")
+    A("ceiling.declared_size_above_10GiB_413", st == 413, f"status={st} code={j.get('code')}")
     # chunk boundary: declare 20 MiB with the 16 MiB chunk ceiling; a 16 MiB chunk is accepted, one byte more is refused
     sha = "2" * 64
     u2 = Upload("chatgpt", c1, FX / "chatgpt-conversations-only.zip", chunk=16 * 1024 * 1024, key=f"smoke-chunk-{os.urandom(3).hex()}")
@@ -480,12 +480,12 @@ def staging_counter(reason):
     return total
 
 
-def wait_for(predicate, seconds):
+def wait_for(predicate, seconds, step=2):
     end = time.time() + seconds
     while time.time() < end:
         if predicate():
             return True
-        time.sleep(2)
+        time.sleep(step)
     return predicate()
 
 
@@ -518,7 +518,7 @@ def s16_claude_knowledge_and_repeats():
     for provider in ("chatgpt", "claude"):
         u, op, fj = full_upload(provider, c1, "corrupt.zip")
         A(f"corrupt.{provider}_ends_failed", op.get("status") == "failed", f"status={op.get('status')} codes={warn_codes(op)}")
-        session, _, _ = sql(f"select coalesce(max(session_state), 'reaped') from operations.ai_archive_transfers where operation_id = '{u.op}'")
+        session, _, _ = sql(f"select coalesce(max(session_state), 'reaped') from operations.upload_transfers where operation_id = '{u.op}'")
         A(f"corrupt.{provider}_session_is_failed_or_already_reaped", session in ("failed", "reaped", "finalized"), f"session={session}")
         A(f"corrupt.{provider}_carries_a_public_error_code", len(warn_codes(op)) >= 1, f"codes={warn_codes(op)}")
         A(f"corrupt.{provider}_no_staging_directory_is_left_for_the_token", wait_for(lambda: u.token not in staging_dirs(), 70), f"token present={u.token in staging_dirs()}")
@@ -594,7 +594,7 @@ def s14_staging_reaper():
         mismatch.put(i)
     fs, fj, _ = mismatch.finalize()
     # The row is read once, at once, before the first reaper tick (SWEEP_INTERVAL_SECONDS=30) can remove it.
-    mismatch_row, mismatch_rc, mismatch_err = sql(f"select session_state from operations.ai_archive_transfers where operation_id = '{mismatch.op}'")
+    mismatch_row, mismatch_rc, mismatch_err = sql(f"select session_state from operations.upload_transfers where operation_id = '{mismatch.op}'")
     mismatch_dir_present = mismatch.token in staging_dirs()
     declared = mismatch.sha  # the digest of the ORIGINAL bytes, fixed when the upload was built, before the first byte was flipped
     computed = hashlib.sha256(mismatch.data).hexdigest()  # the digest of the bytes that were actually sent
@@ -606,10 +606,10 @@ def s14_staging_reaper():
     A("reaper.mismatch_chunks_are_left_for_the_reaper", mismatch_dir_present, f"staging directory of the mismatch token present right after finalize={mismatch_dir_present}")
     fresh = Upload("chatgpt", c1, FX / "chatgpt-multichunk.zip", key=f"smoke-fresh-{os.urandom(3).hex()}")
     fresh.prepare(); fresh.open(); fresh.put(0)
-    rows, rc, err = sql(f"select resumption_token || ' ' || session_state from operations.ai_archive_transfers where operation_id in ('{abandoned.op}','{mismatch.op}','{fresh.op}') order by opened_at")
+    rows, rc, err = sql(f"select resumption_token || ' ' || session_state from operations.upload_transfers where operation_id in ('{abandoned.op}','{mismatch.op}','{fresh.op}') order by opened_at")
     A("reaper.three_sessions_staged", rc == 0 and len(rows.splitlines()) == 3 and all(t in staging_dirs() for t in (abandoned.token, fresh.token)), f"rows={rows!r} dirs={len(staging_dirs())} {err[:100]}")
     # SEEDED: rewind the abandoned session's clock (the schema requires expires_at to follow opened_at, so both move); an orphan directory an hour old, made by hand
-    out, rc, err = sql(f"update operations.ai_archive_transfers set opened_at = now() - interval '25 hours', expires_at = now() - interval '1 minute' where operation_id = '{abandoned.op}' returning 1")
+    out, rc, err = sql(f"update operations.upload_transfers set opened_at = now() - interval '25 hours', expires_at = now() - interval '1 minute' where operation_id = '{abandoned.op}' returning 1")
     A("reaper.expiry_rewound_by_sql_seeded", rc == 0 and out == "1", f"{out!r} {err[:160]}")
     orphan = S / "staging/edge" / ("rst_" + "0123456789abcdefghijklmn")
     orphan.mkdir()
@@ -622,7 +622,7 @@ def s14_staging_reaper():
       gone and fresh.token in staging_dirs(),
       "removed=abandoned,mismatch,orphan kept=fresh" if gone and fresh.token in staging_dirs()
       else f"should have been removed but remain: {still_there}; fresh directory kept={fresh.token in staging_dirs()}")
-    rows_after, _, _ = sql(f"select count(*) from operations.ai_archive_transfers where operation_id in ('{abandoned.op}','{mismatch.op}')")
+    rows_after, _, _ = sql(f"select count(*) from operations.upload_transfers where operation_id in ('{abandoned.op}','{mismatch.op}')")
     A("reaper.expired_and_failed_rows_removed", rows_after == "0", f"rows={rows_after}")
     A("reaper.fresh_open_session_untouched", fresh.token in staging_dirs() and fresh.status()[0] == 200, f"status={fresh.status()[0]}")
     A("reaper.counter_counts_each_reason", staging_counter("expired") > before["expired"] and staging_counter("failed") > before["failed"],
@@ -632,7 +632,7 @@ def s14_staging_reaper():
     dead = Upload("chatgpt", c1, FX / "chatgpt-multichunk.zip", key=f"smoke-dead-{os.urandom(3).hex()}")
     dead.prepare(); dead.open(); dead.put(0)
     old = dead.token
-    out, rc, err = sql(f"delete from operations.ai_archive_transfers where operation_id = '{dead.op}' returning 1")
+    out, rc, err = sql(f"delete from operations.upload_transfers where operation_id = '{dead.op}' returning 1")
     A("reaper.dead_token_made_by_sql_seeded", rc == 0 and out == "1", f"{out!r} {err[:160]}")
     A("reaper.dead_token_status_404", dead.status()[0] == 404)
     A("reaper.dead_token_chunk_404", dead.put(1)[0] == 404)
@@ -677,17 +677,17 @@ def s14_staging_reaper():
 
 
 def s15_scale():
-    """R5-04 (d), best-effort and labelled: one 256 MiB synthetic archive through prepare, chunks and finalize. Wall time is recorded; this is NOT the Raspberry Pi measurement. The bytes are a ZIP of one stored member of zeros-like pseudo-random padding, so the receiver reads a valid archive."""
+    """R5-04 (d), best-effort and labelled: one 256 MiB synthetic archive through prepare, chunks and finalize. Wall time is recorded; this is NOT the Raspberry Pi measurement. The archive has the shape of the real ChatGPT export: one conversation and 64 files with a file id."""
     c1 = state["cred1"]
     import zipfile
     path = FX / "chatgpt-256mib.zip"
     pad = hashlib.sha256(b"scale").digest() * (4 * 1024 * 1024 // 32)
-    conv = {"id": "conversation-scale", "title": "Okapi scale notes", "mapping": {"message-scale": {"id": "message-scale", "parent": None, "message": {"id": "message-scale", "author": {"role": "user"}, "content": {"parts": ["Scale fixture about the numbat."]}}}}}
-    info = zipfile.ZipInfo("conversations.json", (2026, 8, 31, 0, 0, 0)); info.compress_type = zipfile.ZIP_STORED
+    conv = {"id": "conversation-scale", "title": "Okapi scale notes", "mapping": {"message-scale": {"id": "message-scale", "parent": None, "message": {"id": "message-scale", "author": {"role": "user"}, "content": {"content_type": "text", "parts": ["Scale fixture about the numbat."]}}}}}
+    info = zipfile.ZipInfo("conversations-000.json", (2026, 8, 31, 0, 0, 0)); info.compress_type = zipfile.ZIP_STORED
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as z:
         z.writestr(info, json.dumps([conv]).encode() + b"\n")
         for i in range(64):
-            member = zipfile.ZipInfo(f"assets/pad-{i:02d}.bin", (2026, 8, 31, 0, 0, 0)); member.compress_type = zipfile.ZIP_STORED
+            member = zipfile.ZipInfo(f"file-ScaleFixture{i:08d}-pad.bin", (2026, 8, 31, 0, 0, 0)); member.compress_type = zipfile.ZIP_STORED
             z.writestr(member, pad)
     t0 = time.time()
     u, op, fj = full_upload("chatgpt", c1, path.name, chunk=16 * 1024 * 1024)
@@ -695,6 +695,71 @@ def s15_scale():
     print(f"INFO scale: {path.stat().st_size} bytes, wall {wall:.1f} s, status={op.get('status')} (best-effort, not the Raspberry Pi measurement)", flush=True)
     A("scale.256mib_archive_reaches_a_terminal_state", op.get("status") in ("succeeded", "partially_succeeded", "failed"), f"status={op.get('status')} wall={wall:.0f}s codes={warn_codes(op)}")
     path.unlink()
+
+
+def cancel_archive(provider):
+    """An invented export of 60 conversations with 40 messages each, so an import takes longer than the message with its cancel. Flow F6 reads the facts, so there are not more conversations."""
+    import zipfile
+    count, length = 60, 40
+    path = FX / f"{provider}-cancel.zip"
+    if provider == "chatgpt":
+        def one(n):
+            tag = f"cancel-{n:04d}"
+            nodes = {f"{tag}-0": {"id": f"{tag}-0", "parent": None, "children": [f"{tag}-1"], "message": None}}
+            for m in range(1, length + 1):
+                nodes[f"{tag}-{m}"] = {"id": f"{tag}-{m}", "parent": f"{tag}-{m - 1}", "children": [f"{tag}-{m + 1}"] if m < length else [], "message": {
+                    "id": f"message-{tag}-{m}", "author": {"role": "user" if m % 2 else "assistant", "name": None, "metadata": {}}, "create_time": 1787990400.5 + m,
+                    "content": {"content_type": "text", "parts": [f"Invented line {m} of the notes {n}."]}, "metadata": {}, "recipient": "all"}}
+            return {"id": tag, "conversation_id": tag, "title": f"Cancelled notes {n}", "create_time": 1787990400.25, "update_time": 1787994000.0, "current_node": f"{tag}-{length}", "mapping": nodes}
+        members = {"conversations-000.json": [one(n) for n in range(count)], "user.json": {"id": "user-invented"}, "chat.html": "<html></html>"}
+    else:
+        def one(n):
+            tag = f"cancel-{n:04d}"
+            return {"id": tag, "title": f"Cancelled notes {n}", "created_at": "2026-08-01T08:00:00Z",
+                    "messages": [{"id": f"message-{tag}-{m}", "role": "user" if m % 2 else "assistant", "content": [{"type": "text", "text": f"Invented line {m} of the notes {n}."}]} for m in range(1, length + 1)]}
+        members = {"export.json": {"schema": "claude-export-2026-08-synthetic", "projects": [], "conversations": [one(n) for n in range(count)]}}
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for name, value in members.items():
+            z.writestr(name, value if isinstance(value, str) else json.dumps(value))
+    return path, count
+
+
+def s18_cancel():
+    """A cancel between the running services. The importer is frozen with SIGSTOP while Edge delivers the archive, so the cancel surely comes before the import ends."""
+    import signal, threading
+    c1 = state["cred1"]
+    stored = {"chatgpt": "chatgpt_archive.conversations where external_id like 'cancel-%'", "claude": "claude_archive.conversations where external_conversation_id like 'cancel-%'"}
+    for provider in ("chatgpt", "claude"):
+        path, count = cancel_archive(provider)
+        u = Upload(provider, c1, path, key=f"smoke-cancel-{os.urandom(3).hex()}")
+        u.all_but_finalize()
+        pid = int((S / f"run/{provider}.pid").read_text())
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            finalize = threading.Thread(target=u.finalize)
+            finalize.start()
+            # Edge gives the operation to the importer right before it sends the bytes. The freeze stays short, because Edge takes no archive for an importer that does not answer.
+            delivering = wait_for(lambda: sql(f"select held_by_platform from operations.operations where operation_id = '{u.op}'")[0] == "f", 10, 0.1)
+            A(f"cancel.{provider}_delivery_started", delivering, f"started={delivering}")
+            st, _, b = http_req(f"cancel-{provider}-read", "GET", f"/v1/operations/{u.op}", bearer(c1))
+            A(f"cancel.{provider}_running_import_is_cancellable", st == 200 and js(b).get("cancellable") is True, f"status={js(b).get('status')} cancellable={js(b).get('cancellable')}")
+            st, _, b = http_req(f"cancel-{provider}", "POST", f"/v1/operations/{u.op}/cancel", bearer(c1))
+            A(f"cancel.{provider}_request_202", st == 202, f"status={st} code={js(b).get('code')}")
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        finalize.join(120)
+        op = u.poll(120)
+        A(f"cancel.{provider}_operation_ends_cancelled", op.get("status") == "cancelled", f"status={op.get('status')} codes={warn_codes(op)}")
+        rows, _, err = sql(f"select count(*) from {stored[provider]}")
+        A(f"cancel.{provider}_leaves_no_conversation", rows == "0", f"rows={rows} {err[:160]}")
+        # the same archive again is a new import and ends complete
+        again = Upload(provider, c1, path, key=f"smoke-cancel-again-{os.urandom(3).hex()}")
+        again.all_but_finalize(); again.finalize()
+        done = again.poll(300)
+        rows, _, err = sql(f"select count(*) from {stored[provider]}")
+        A(f"cancel.{provider}_archive_sent_again_is_imported", done.get("status") == "succeeded" and rows == str(count), f"status={done.get('status')} rows={rows} codes={warn_codes(done)}")
+        st, _, b = http_req(f"cancel-{provider}-late", "POST", f"/v1/operations/{again.op}/cancel", bearer(c1))
+        A(f"cancel.{provider}_ended_import_keeps_its_status", js(b).get("status") == done.get("status"), f"status={st} operation={js(b).get('status')} code={js(b).get('code')}")
 
 
 def s13_series():
@@ -711,7 +776,7 @@ def s13_series():
 
 
 SECTIONS = [("s1", s1_surface), ("s2", s2_pair), ("s3", s3_uploads), ("s4", s4_unmapped), ("s5", s5_receiver_down),
-            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
+            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s18", s18_cancel), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

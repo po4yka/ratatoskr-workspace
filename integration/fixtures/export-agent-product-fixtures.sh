@@ -46,6 +46,8 @@ chatgpt = {
         }
     ],
     "user.json": {"id": "xpa020-chatgpt-user", "synthetic": True},
+    # Only an archive of the synthetic schema has this file. Without it the service reads the archive as a real export.
+    "ratatoskr-synthetic-export.json": {},
 }
 
 claude_export = {

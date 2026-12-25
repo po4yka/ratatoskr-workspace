@@ -133,12 +133,18 @@ src_prepare() {
 
 note() { printf '%s\n' "$*"; }
 
-# "pid N command" of the process that listens on a TCP port, or nothing. Never kills.
+# "pid N command" of the process that listens on a TCP port, or nothing. Never kills. lsof shows an unprivileged user only the user's own processes, so a loopback port that accepts a connection is held too (curl exits 7 when nothing accepts it).
 port_holder() {
-  lsof -nP -iTCP:"$1" -sTCP:LISTEN -Fpc 2>/dev/null | awk '
+  local holder rc=0
+  holder=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN -Fpc 2>/dev/null | awk '
     /^p/ { pid = substr($0, 2) }
     /^c/ { command = substr($0, 2); print "pid " pid " " command; exit }
-  '
+  ')
+  if [[ -z "$holder" ]]; then
+    curl -s --noproxy '*' --max-time 2 -o /dev/null "http://127.0.0.1:$1/" || rc=$?
+    ((rc == 7)) || holder="a process that lsof does not show to this user"
+  fi
+  printf '%s' "$holder"
 }
 
 # Prints one BUSY line per port in the arguments that something listens on; returns 1 if there was one.

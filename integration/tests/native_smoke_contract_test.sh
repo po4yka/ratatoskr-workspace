@@ -82,6 +82,12 @@ sleep 1
 busy=$(RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy $port" || true)
 rg --quiet --fixed-strings "BUSY port $port is held by pid $holder " <<<"$busy" || fail "ports_busy did not name the holder (pid $holder): $busy"
 kill -0 "$holder" 2>/dev/null || fail "the port check killed the process that held the port"
+# lsof shows an unprivileged user nothing about a process of another user, so a port that answers is busy also without a holder.
+mkdir -p "$scratch/blind-lsof"
+printf '#!/bin/sh\nexit 1\n' >"$scratch/blind-lsof/lsof"
+chmod +x "$scratch/blind-lsof/lsof"
+blind=$(PATH="$scratch/blind-lsof:$PATH" RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy $port" || true)
+rg --quiet --fixed-strings "BUSY port $port is held by a process that lsof does not show" <<<"$blind" || fail "ports_busy missed a listener that lsof does not show: $blind"
 none=$(RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy 1" || true)
 [[ -z "$none" ]] || fail "a free port was reported busy: $none"
 
@@ -137,6 +143,16 @@ previous_round="XR-021-r$((6 - 1))"
 stale=$(rg --files-with-matches --fixed-strings "$previous_round" "$native" "$workspace_root/integration/tests" || true)
 [[ -z "$stale" ]] || fail "a file still names $previous_round: $stale"
 rg --quiet --fixed-strings 'XR-021-r6' "$native/lib/common.sh" || fail "lib/common.sh does not default to the round 6 state directory"
+
+# A flow that stops before its end must fail. The assertions that it never reached cannot fail themselves.
+stopped=$(EV="$scratch/stopped-ev" bash -c 'mkdir -p "$EV"; source "$1"
+  whole() { assert reached true; }
+  cut_short() { assert reached true; false || return; assert never_reached true; }
+  run_to_end whole; printf "whole %s %s\n" "$PASS_COUNT" "$FAIL_COUNT"
+  run_to_end cut_short; printf "cut_short %s %s\n" "$PASS_COUNT" "$FAIL_COUNT"' _ "$native/lib/assert.sh" 2>&1) || true
+rg --quiet '^whole 1 0$' <<<"$stopped" || fail "run_to_end does not accept a flow that reached its end: $stopped"
+rg --quiet '^cut_short 2 1$' <<<"$stopped" || fail "run_to_end lets a flow pass that stopped before its end: $stopped"
+rg --quiet '^    run_to_end flow_run$' "$run" || fail "run.sh does not check that a flow reached its end"
 
 # assert evaluates the caller's condition in the caller's scope, so its own locals must not shadow a caller variable.
 shadow=$(EV="$scratch/shadow-ev" bash -c 'mkdir -p "$EV"; source "$1"
@@ -350,6 +366,14 @@ three = {c["id"] for c in json.loads(zipfile.ZipFile(f"{fx}/chatgpt-series-3.zip
 assert one < three and len(three) == 3, (one, three)
 assert open(f"{fx}/chatgpt-series-1.zip", "rb").read() != open(f"{fx}/chatgpt-series-3.zip", "rb").read()
 ' "$scratch/fx" || fail "the cumulative series is not cumulative"
+# The ChatGPT service reads an archive without the marker as a real export, and there the synthetic schema has other rules. One archive has the shape of the real export, and it must not have the marker.
+"$PY" -I "$native/fixtures/big_archives.py" "$scratch/fx" >/dev/null
+"$PY" -I -c '
+import pathlib, sys, zipfile
+for path in sorted(pathlib.Path(sys.argv[1]).glob("chatgpt-*.zip")):
+    marked = "ratatoskr-synthetic-export.json" in zipfile.ZipFile(path).namelist()
+    assert marked != (path.name == "chatgpt-conversations-only.zip"), path.name
+' "$scratch/fx" || fail "a ChatGPT archive has the wrong marker"
 [[ "$(head -c 9 "$scratch/fx/corrupt.zip")" != "PK"* ]] || fail "corrupt.zip is a ZIP"
 "$PY" -I "$native/fixtures/make_pki.py" "$scratch/pki"
 if command -v openssl >/dev/null 2>&1; then
@@ -402,6 +426,29 @@ etag=$(curl -s -D- -o /dev/null "http://127.0.0.1:$port/repos/owner/repository" 
 printf 'changed description\n' >"$scratch/run/github-description"
 curl -s "http://127.0.0.1:$port/repos/owner/repository" | jq -e '.description == "changed description"' >/dev/null || fail "the fake GitHub ignored its description control file"
 rm -f "$scratch/run/github-description"
+# The account of the fake GitHub: what the catalog sends for the stars and the star lists, a token that is refused, and no token in the log.
+gh_as() { curl -s -w '%{http_code}' -o "$scratch/body" -H "Authorization: Bearer $1" "${@:3}" "http://127.0.0.1:$port$2"; }
+star_json='Accept: application/vnd.github.star+json'
+[[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/user")" == 401 ]] || fail "the fake GitHub serves the account without a token"
+[[ "$(gh_as old-fixture /user -A '')" == 403 ]] || fail "the fake GitHub answers a request without a User-Agent"
+[[ "$(gh_as old-fixture /user)" == 200 ]] && jq -e '.id == 4242 and .login == "smoke"' "$scratch/body" >/dev/null || fail "the fake GitHub does not serve the account of a token"
+star_pages=''
+for page in 1 2 3; do
+  [[ "$(gh_as old-fixture "/user/starred?page=$page&per_page=100" -H "$star_json")" == 200 ]] || fail "the fake GitHub does not serve page $page of the stars"
+  star_pages+="$(jq length "$scratch/body") "
+  [[ "$page" != 1 ]] || jq -e '(map(.starred_at) | . == (unique | reverse)) and .[0].repo.full_name == "synthetic/star-101"' "$scratch/body" >/dev/null || fail "the stars of the fake GitHub are not ordered newest first"
+done
+[[ "$star_pages" == "100 1 0 " ]] || fail "the fake GitHub does not cross a page boundary and end with an empty page: $star_pages"
+gh_lists() { gh_as old-fixture /graphql -X POST --data "$(jq -nc --argjson after "$1" '{query: "query($after: String) { viewer { lists(first: 100, after: $after) { edges { node { id } } } } }", variables: {after: $after}}')"; }
+[[ "$(gh_lists null)" == 200 ]] && jq -e '.data.viewer.lists | (.edges | length) == 1 and (.edges[0].node.items.edges | length) == 2 and .pageInfo.endCursor != null' "$scratch/body" >/dev/null || fail "the fake GitHub does not serve its star list"
+[[ "$(gh_lists "$(jq .data.viewer.lists.pageInfo.endCursor "$scratch/body")")" == 200 ]] && jq -e '.data.viewer.lists | .edges == [] and .pageInfo.endCursor == null' "$scratch/body" >/dev/null || fail "the fake GitHub does not end the star lists with an empty page"
+printf '1\n' >"$scratch/run/github-new-stars"
+gh_as old-fixture "/user/starred?page=1&per_page=1&sort=created&direction=desc" -H "$star_json" >/dev/null
+jq -e 'map(.repo.full_name) == ["synthetic/star-102"]' "$scratch/body" >/dev/null || fail "the fake GitHub ignored its control file of new stars"
+printf '%s' old-fixture | shasum -a 256 | cut -d' ' -f1 >"$scratch/run/github-refused-tokens"
+[[ "$(gh_as old-fixture /user)" == 401 && "$(gh_as new-fixture /user)" == 200 ]] || fail "the fake GitHub does not refuse exactly the token that its control file names"
+rm -f "$scratch/run/github-new-stars" "$scratch/run/github-refused-tokens"
+! rg --quiet 'old-fixture|new-fixture' "$scratch/gh.jsonl" || fail "the fake GitHub logged a token"
 
 port=$(free_port)
 "$PY" -I "$native/fixtures/fake_bot_api.py" "$port" "$scratch/bot.jsonl" "$scratch/botfiles" &
@@ -446,10 +493,21 @@ rm -f "$scratch/run/fake-status"
 "$PY" -I "$native/fixtures/big_archives.py" "$scratch/big2" >/dev/null
 for archive in chatgpt-large-2mib chatgpt-large-7p9mb claude-large-2mib claude-large-7p9mb; do
   cmp -s "$scratch/big/$archive.zip" "$scratch/big2/$archive.zip" || fail "big_archives.py is not deterministic: $archive"
-  "$PY" -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None and len(z.namelist()) == 1' "$scratch/big/$archive.zip" || fail "$archive.zip is not a valid one-member ZIP"
+  "$PY" -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None and z.namelist()[-1] in ("conversations.json", "export.json")' "$scratch/big/$archive.zip" || fail "$archive.zip is not a valid ZIP of one export"
 done
 [[ "$(wc -c <"$scratch/big/chatgpt-large-7p9mb.zip" | tr -d ' ')" -lt 8000000 ]] || fail "the large ChatGPT conversation does not stay below RATATOSKR__RECEIPT__MAX_EVENT_BYTES (8000000)"
 [[ "$(wc -c <"$scratch/big/claude-large-2mib.zip" | tr -d ' ')" -gt 2097152 ]] || fail "the 2 MiB conversation is smaller than 2 MiB"
+
+"$PY" -I "$native/fixtures/social_exports.py" "$scratch/social" >/dev/null
+"$PY" -I "$native/fixtures/social_exports.py" "$scratch/social2" >/dev/null
+for provider in instagram threads; do
+  cmp -s "$scratch/social/$provider-export.zip" "$scratch/social2/$provider-export.zip" || fail "social_exports.py is not deterministic: $provider"
+  # Flow F5 looks for these codes, and uploads the archive in one chunk of 64 KiB.
+  "$PY" -I -c 'import json,os,sys,zipfile
+z = zipfile.ZipFile(sys.argv[1]); posts = json.loads(z.read(z.namelist()[0])); links = " ".join(p["label_values"][0]["href"] for p in posts)
+assert z.testzip() is None and len(z.namelist()) == 1 and len(posts) == 3 and os.path.getsize(sys.argv[1]) <= 65536
+assert all(code in links for code in ("Csmoketext1", "Cexportnew1", "Cexportbare1"))' "$scratch/social/$provider-export.zip" || fail "$provider-export.zip is not the Data Export that flow F5 expects"
+done
 
 stand_port=$(free_port)
 "$PY" -I "$native/fixtures/stand_in_receipt.py" "$stand_port" &

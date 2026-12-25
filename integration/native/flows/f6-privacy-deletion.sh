@@ -19,7 +19,7 @@ FLOW_HONESTY=(
   "deviation (R5-11): both importers run with RATATOSKR__TOMBSTONE__RESEND_AFTER_SECONDS=150, beyond the stream's 120 s duplicate window, so a resend is a second stream message; the example's 600 would make the leg wait ten minutes"
   "deviation (R5-06): the mapping-change leg restarts both importers with a RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS that no longer lists the first user's account"
   "seeded (R5-11): the foreign-subject probe is a tombstone published with the ChatGPT identity's seed by fixtures/natsprobe.py, so no producer outbox row exists for it"
-  "NOT RUN: two owners for one account (import under the first user, remap, import under the second, tenant-scope deletion); the survivor-content legs of R4-03 and R5-08 (they need the non-cumulative edited series, which archives.py does not build yet); the producer-side refused counter for the foreign probe (no producer row); the stream-erasure refusal of a foreign sequence is shown by the repository tests"
+  "NOT RUN: two owners for one account (import under the first user, remap, import under the second, tenant-scope deletion); the producer-side refused counter for the foreign probe (no producer row); the stream-erasure refusal of a foreign sequence is shown by the repository tests"
 )
 
 kn() { curl -s "127.0.0.1:8091/internal/search?tenant=user:$1&q=$2" | jq '.results | length'; }
@@ -384,7 +384,83 @@ f6_in_flight_all() {
   dev2=$(jq -r .credential "$EV/f-pair.resp.body")
   f6_in_flight chatgpt "$dev2"
   f6_in_flight claude "$dev2"
+  f6_edited_all "$dev2"
   info "NOT FORCED natively (R6-03): the race is not forced; a hit of the pump's 5 s in-flight window needs a paused pump, and the deterministic proof is the repository tests of R6-03 rule 7"
+}
+
+# held WORD: how many texts of Knowledge still hold a word: the received conversations, the analyses, the search entries and the stored objects.
+held() {
+  local rows objects
+  rows=$(q ratatoskr "select count(*) from (select snapshot::text as body from knowledge.source_analysis_inbox union all select result::text || raw_response::text || document::text from knowledge.analysis_outputs union all select title || lead || body from knowledge.search_projection_inputs union all select title || lead || body from knowledge.search_documents) as texts where body ilike '%$1%'")
+  objects=$(grep -rilF -- "$1" "$S/blobs/knowledge" | wc -l | tr -d ' ')
+  printf '%s' "$((rows + objects))"
+}
+# head_of PROVIDER N: 1 when the current version of the edited conversation at Knowledge names export N, else 0.
+head_of() {
+  local archive
+  archive=$(q ratatoskr "select ai_archive_id from $1_archive.exports where $([ "$1" = chatgpt ] && echo sha256_hex || echo "encode(archive_hash,'hex')")='$(recorded_sha "$1-edited-$2")'")
+  q ratatoskr "select count(*) from knowledge.source_analysis_heads h join knowledge.source_analysis_inbox i on i.event_id = h.inbox_event_id where h.tenant_ref='user:$U2' and i.archive_id='$archive' and i.snapshot #>> '{conversation,title}' = 'Atlas notes'"
+}
+# analysis_of WORD TOKEN: the analysis that a search for the word finds through Edge.
+analysis_of() { curl -s -H "Authorization: Bearer $2" "$EDGE/v1/library/search?q=$1" | jq -r '.items[0].analysis_id // empty'; }
+
+# f6_edited PROVIDER DEVICE TOKEN EARLIER DELETED KEPT ADDED: export 2 adds a message to a conversation, and export 3, which lacks it, is announced with it. After the deletion of export 2 the service states the conversation again under export 1, which is older than the current version. The deleted message must leave Knowledge before any new analysis, and the text of export 1 must stay. Then export 4 changes the other conversation: its analysis and the favorite of the user stay until the new analysis is there. The fake model answers 503 while an assertion is about the time before an analysis.
+f6_edited() {
+  local provider=$1 dev=$2 token=$3 earlier=$4 deleted=$5 kept=$6 added=$7 n account export_id archive req rid first status revisions second
+  for n in 1 2 3; do
+    upload_archive "$provider" "$S/fx/$provider-edited-$n.zip" "$dev"
+    assert "edited_${provider}_export_${n}_imported" '[ "$ARCHIVE_STATUS" = succeeded ]' "$ARCHIVE_STATUS"
+    untilt '[ "$(head_of "$provider" "$n")" = 1 ] && [ "$(kn "$U2" "$([ "$n" = 2 ] && echo "$deleted" || echo "$earlier")")" -ge 1 ] && [ "$(kn "$U2" "$kept")" -ge 1 ]' 120
+  done
+  assert "edited_${provider}_export_3_was_announced_with_the_message_that_only_export_2_has" '[ "$(head_of "$provider" 3)" = 1 ] && [ "$(kn "$U2" "$deleted")" -ge 1 ] && [ "$(kn "$U2" "$earlier")" -ge 1 ] && [ "$(kn "$U2" "$kept")" -ge 1 ]' "message of export 2: $(kn "$U2" "$deleted"), of export 1 and 3: $(kn "$U2" "$earlier"), unchanged $(kn "$U2" "$kept")"
+
+  printf '503 900\n' >"$S/run/fake-status"
+  if [[ $provider == chatgpt ]]; then
+    account=$(q ratatoskr "select id from chatgpt_archive.accounts where external_ref='smoke-chatgpt-account-2'")
+    archive=$(q ratatoskr "select ai_archive_id from chatgpt_archive.exports where account_id='$account' and sha256_hex='$(recorded_sha chatgpt-edited-2)'")
+    req=$(uuid4)
+    cg plan --tenant "$account" --request "$req" --archive "$archive" >"$EV/edited-chatgpt-plan.json"
+    cg execute --tenant "$account" --request "$req" --confirm >"$EV/edited-chatgpt-exec.json"
+    assert edited_chatgpt_export_2_deleted '[ -n "$archive" ] && [ "$(jq -r .status "$EV/edited-chatgpt-exec.json")" = completed ]' "$(jq -c .totals "$EV/edited-chatgpt-exec.json" | cut -c1-200)"
+  else
+    account=00000000-0000-7000-8000-0000000000b2
+    export_id=$(q ratatoskr "select export_id from claude_archive.exports where account_ref='$account' and archive_hash=decode('$(recorded_sha claude-edited-2)','hex')")
+    cl plan --tenant "$account" --request-key f6-edited-claude --scope export --target "$export_id" >"$EV/edited-claude-plan.json"
+    rid=$(q ratatoskr "select request_id from claude_archive.privacy_deletion_requests where request_key='f6-edited-claude'")
+    cl execute --tenant "$account" --request-id "$rid" --confirm >"$EV/edited-claude-exec.json"
+    assert edited_claude_export_2_deleted '[ -n "$export_id" ] && [ "$(q ratatoskr "select state from claude_archive.privacy_deletion_requests where request_id='"'"'$rid'"'"'")" = completed ]'
+  fi
+  untilt '[ "$(kn "$U2" "$deleted")" = 0 ] && [ "$(held "$deleted")" = 0 ]' 60
+  assert "edited_${provider}_the_deleted_text_leaves_the_search_before_a_new_analysis" '[ "$(kn "$U2" "$deleted")" = 0 ]' "hits of the deleted text: $(kn "$U2" "$deleted"); of the text that is left: $(kn "$U2" "$earlier")"
+  assert "edited_${provider}_knowledge_holds_the_deleted_text_nowhere" '[ "$(held "$deleted")" = 0 ]' "texts that hold it: $(held "$deleted")"
+  assert "edited_${provider}_the_unchanged_conversation_stays_in_the_search" '[ "$(kn "$U2" "$kept")" -ge 1 ]'
+  rm -f "$S/run/fake-status"
+  untilt '[ "$(kn "$U2" "$earlier")" -ge 1 ]' 240
+  assert "edited_${provider}_the_text_that_is_left_is_in_the_search" '[ "$(kn "$U2" "$earlier")" -ge 1 ] && [ "$(kn "$U2" "$deleted")" = 0 ]'
+
+  first=$(analysis_of "$kept" "$token")
+  status=$(call "edited-$provider-favorite" PUT "$EDGE/v1/library/items/$first/favorite" "$token" '{"favorite":true}')
+  assert "edited_${provider}_the_user_marks_the_unchanged_conversation" '[ -n "$first" ] && [ "$status" = 200 ]' "http=$status analysis=$first"
+  revisions=$(q ratatoskr "select count(*) from knowledge.source_analysis_inbox where tenant_ref='user:$U2'")
+  printf '503 900\n' >"$S/run/fake-status"
+  upload_archive "$provider" "$S/fx/$provider-edited-4.zip" "$dev"
+  assert "edited_${provider}_export_4_imported" '[ "$ARCHIVE_STATUS" = succeeded ]' "$ARCHIVE_STATUS"
+  untilt '[ "$(q ratatoskr "select count(*) from knowledge.source_analysis_inbox where tenant_ref='"'"'user:$U2'"'"'")" -gt "$revisions" ]' 60
+  status=$(call "edited-$provider-waiting" GET "$EDGE/v1/library/items/$first" "$token")
+  assert "edited_${provider}_a_later_export_keeps_the_analysis_until_the_new_one" '[ "$(q ratatoskr "select count(*) from knowledge.source_analysis_inbox where tenant_ref='"'"'user:$U2'"'"'")" -gt "$revisions" ] && [ "$(kn "$U2" "$kept")" -ge 1 ] && [ "$(kn "$U2" "$added")" = 0 ] && [ "$status" = 200 ] && [ "$(jq -r .favorite "$EV/edited-$provider-waiting.resp.body")" = true ]' "http=$status hits $(kn "$U2" "$kept") $(head -c 200 "$EV/edited-$provider-waiting.resp.body")"
+  rm -f "$S/run/fake-status"
+  untilt '[ "$(kn "$U2" "$added")" -ge 1 ]' 240
+  second=$(analysis_of "$added" "$token")
+  status=$(call "edited-$provider-second" GET "$EDGE/v1/library/items/$second" "$token")
+  assert "edited_${provider}_the_new_analysis_takes_the_mark_of_the_user" '[ -n "$second" ] && [ "$second" != "$first" ] && [ "$status" = 200 ] && [ "$(jq -r .favorite "$EV/edited-$provider-second.resp.body")" = true ]' "http=$status first=$first second=$second"
+}
+
+f6_edited_all() {
+  info "an edited conversation: the deletion of an export takes its message out of Knowledge at once, also when a later export was announced with it; a later import keeps what the user has"
+  local dev2=$1 browser2
+  browser2=$(secret browser2)
+  f6_edited chatgpt "$dev2" "$browser2" lynx ibex puffin kestrel
+  f6_edited claude "$dev2" "$browser2" stoat heron linnet plover
 }
 
 flow_run() {
@@ -407,6 +483,8 @@ flow_run() {
   assert importers_and_knowledge_ready '[ "$(code 127.0.0.1:9081/ready)" = 200 ] && [ "$(code 127.0.0.1:9085/health/ready)" = 200 ] && [ "$(code 127.0.0.1:9086/health/ready)" = 200 ]'
   untilt '[ "$(q ratatoskr "select count(*) from knowledge.ai_archive_object_inbox")" -ge 1 ]' 120
   untilt '[ "$(q ratatoskr "select count(*) from knowledge.search_documents")" -ge 1 ]' 120
+  # Knowledge takes the archive facts in order, a tombstone too, and starts at most one analysis in a second. So the facts of flow F1 are finished before the first deletion.
+  untilt '[ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' 420
   assert knowledge_consumed_the_retained_facts '[ "$(q ratatoskr "select count(*) from knowledge.ai_archive_object_inbox")" -ge 1 ] && [ "$(q ratatoskr "select count(*) from knowledge.search_documents")" -ge 1 ]'
   f6_chatgpt
   f6_claude
@@ -417,5 +495,7 @@ flow_run() {
   f6_concurrency
   f6_in_flight_all
   f6_tenant_job
+  # A fact that met the refusing provider comes again after a delay that grows up to half a minute.
+  untilt '[ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' 120
   assert the_durables_drained_at_the_end '[ "$(pending ratatoskr_knowledge_ai_archive)" = 0 ]' "ai_archive pending+ack-pending: $(pending ratatoskr_knowledge_ai_archive)"
 }

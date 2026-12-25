@@ -1,0 +1,23 @@
+id: x-bookmark-sync-2026-12
+state: implementing
+goal: X reads the owner's new bookmarks once a day through the paid API, within the owner's limits, and tells the owner what blocks it.
+repositories:
+  - path: repos/social/x
+    role: the operator commands connect and disconnect, the sync of every connected account, its timer, and one notification for each new block
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/27", "https://github.com/po4yka/ratatoskr-x/pull/29", "https://github.com/po4yka/ratatoskr-x/pull/33"]
+  - path: .
+    role: installs the program, its unit and its timer, and starts none of them
+    pull_requests: []
+dependency_order:
+  - platform, whose broker gives X the right to raise a notification (source-libraries-2026-12)
+  - x
+  - the playbook, in the snapshot that pins x
+compatibility:
+  strategy: The program and the timer are new. Without a connected account and the keys of the X app a run ends before any request.
+  cost: One run without news costs at most 0.22 US dollars with the prices that X documented on 2026-12-24. The daily limits cover the bookmarks and the captured links together.
+  start: The owner enables the timer after the connection, because each run costs money.
+rollback: Disable the timer. The stored bookmarks stay readable.
+evidence: {}
+open_risks:
+  - Nobody has connected a real account or read a real page of bookmarks yet, so the prices, the scopes and the page size are only documented values.
+  - X lists the 800 newest bookmarks at most. An older one is never read.

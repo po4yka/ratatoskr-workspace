@@ -116,6 +116,7 @@ assert_contains "$runner" 'result.json' "runner records no result"
 for check in \
   pages_carry_the_headers_of_the_client \
   the_api_gets_no_header_of_a_page \
+  an_early_refusal_of_an_upload_arrives \
   windows_1251_page_loses_no_block \
   operation_ends_with_the_analysis \
   analysis_holds_the_scripted_summary \

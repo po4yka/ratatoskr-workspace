@@ -22,6 +22,10 @@ repository that ships deploy files takes part.
   and the other way round. Each listed template unit ships at its pin. Its `manager` is a user of
   `ratatoskr_users` in `host.yml`.
 - Each enrolled service unit has `PartOf=ratatoskr.target` and `WantedBy=ratatoskr.target`.
+- A unit that a timer starts is listed in `ratatoskr_timer_units` with its timer, its binary and the enrolled service whose
+  user and configuration it uses. It is a oneshot unit without `PartOf=` and `WantedBy=`, because every boot would start
+  it otherwise. Provisioning installs the binary, the unit and the timer and starts none of them. The operator enables the
+  timer.
 - Every account and every path that an installed unit needs to start is one that the playbook creates: `User=`,
   `Group=`, `SupplementaryGroups=`, and each `ReadWritePaths=` or `ReadOnlyPaths=` without a leading `-`. systemd
   ends a unit that misses one before its program runs. The paths of an instance (`%i`) are made by its manager.
@@ -55,6 +59,22 @@ file. It never edits or retries the file.
 The web client comes after the services: its page reads the API of Edge
 ([web-client-hosting](web-client-hosting.md)).
 
+## Services that wait for the owner
+
+Two things exist only after the owner acted: the owner's user, which Edge makes at the first message to the bot, and
+the Telegram session, which the worker of channel-digests makes in its sign-in command.
+
+- An entry of `ratatoskr_services` names what it waits for in `waits_for`, as a value or as a file of the host.
+- While one of them is missing, the service is installed, and neither started nor enabled. Its configuration is not
+  written when it would need the missing value. All other services start.
+- The run ends with success and names each service that waits and what it waits for. The next run that finds them all
+  starts the service.
+- Every run reads the user of the owner from Platform's database, by the Telegram user id of the vault file. A user that
+  is not active counts as missing.
+- The archive account of the owner at Claude is the UUIDv5 of that user, made by `to_uuid` of Ansible, and at ChatGPT
+  it is `chatgpt-` and the UUID of that user. These rules never change, because the archives that are already imported
+  belong to those accounts.
+
 ## Running it again
 
 A second run against a converged host changes nothing: zero changed tasks, and every service keeps its start time.
@@ -63,12 +83,19 @@ binary, unit or config changed.
 
 ## Secrets
 
-- Database passwords, nkey seeds, the Telegram assertion key and the key of the Obsidian passwords that notes stores
-  are generated on the host and never leave it.
+- Database passwords, nkey seeds, the Telegram assertion key, the secrets that two services share, the signing seed of
+  Vault, and the keys that encrypt the stored tokens of GitHub, X and Threads and the Obsidian passwords of notes are
+  generated on the host and never leave it.
+- Only root reads a secret whose value the playbook copies into a configuration.
 - Operator secrets come from an encrypted file outside the repository.
 - The same file holds the other operator values: the owner's Telegram user id, the web hostname, and the models and
   token prices of Knowledge for analysis and embeddings. None has a default. While one is missing or not valid, a run
   exits non-zero before its first change and names it.
+- Four parts are optional: channel digests (the API id and hash of Telegram), the S3 bucket for the second copy of the
+  snapshots of Vault, the Threads app that reads the owner's own posts, and the X app that reads the owner's bookmarks
+  and the posts of sent links. The file has all values of such a part or none, for X also its prices and daily limits. A
+  run that finds only some of them exits non-zero before its first change.
+- A setting without a value is left out of the configuration, so the service sees no part of an unused feature.
 - No secret value appears in the repository, the inventory, a command line, the process list or the output, also
   not with verbose output.
 - A plain secret or an unencrypted vault file under `deploy/ansible/` fails the pre-commit credential check and
@@ -84,7 +111,7 @@ binary, unit or config changed.
 
 From a clean Debian 12 arm64 install, provisioning recreates every host fact that `docs/DEPLOYMENT_TARGET.md` lists
 as reset by a reflash and that Ratatoskr needs: the service users and groups, the NVMe directories and their modes,
-the groups that read the blobs of another service, the `ufw` rule for the monitoring bridge, the log location, and
+the groups that read the blobs of another service, Git and the CA certificates that Vault uses, the `ufw` rule for the monitoring bridge, the log location, and
 `ratatoskr.target`. The target ends enabled and active, so `systemctl stop ratatoskr.target` stops every enrolled service.
 
 ## Template units

@@ -45,6 +45,9 @@ Tests: `ratatoskr-channel-digests/services/api/tests/api.rs`,
   sources. Unknown fields are refused.
 - It has at most 20 different channels. Every `published_at` lies in `[window.start_at, window.end_at)`. Revision references are unique, and
   so is the triple of channel, message identifier and revision.
+- A post longer than 16384 bytes of UTF-8 is cut at a character boundary and carries `content_truncated: true`. A post that Telegram
+  did not give completely carries it too, and so does a longer post when the canonical text would pass 1048576 bytes. The
+  `content_digest` covers the text that is left. Knowledge tells the model that such a post is only a part.
 - Sources are in ascending order of publication time, channel, message identifier compared as a decimal integer, and
   revision. `validate` names the ordering rule when they are not.
 - The canonical bytes are compact UTF-8 JSON with object keys in lexicographic order and no trailing newline. They do not depend

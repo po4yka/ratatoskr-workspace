@@ -16,18 +16,22 @@ an optional section is not a gap, so ChatGPT never produces `projects_not_observ
 | `missing_file` | both | A declared or referenced file without verified bytes. |
 | `quarantined_file` | Claude | A project knowledge file that failed its verification. |
 | `incomplete_import` | Claude | The import is not proven complete, and no other gap says why. |
+| `unreadable_record`, `unrecognized_file`, `unreadable_file`, `ambiguous_file`, `missing_message_tree`, `unlinked_message`, `unreadable_time`, `replaced_character`, `missing_part` | ChatGPT | One kind of loss each while a real export was read. `docs/specs/chatgpt-consumer-export.md` of `ratatoskr-chatgpt` says when. |
 
 - `AiGapKind` is an open token in the contract, not a closed list.
 - An export with conversations only is `complete`, and its operation is `succeeded`. The operation is `succeeded` only
   when completeness is `complete`.
 - An export with an unrecognized record or a missing file ends `partially_succeeded` with the warning
   `ai_archive.import.incomplete`.
-- The registered ChatGPT parser path checks the declarations of `assets.json` against the extracted artifacts and the
+- ChatGPT reads every archive as the real export, unless its root has the file `ratatoskr-synthetic-export.json`. Only the
+  synthetic archives of the tests have it, and only they can have an `assets.json`.
+- For a synthetic archive ChatGPT checks the declarations of `assets.json` against the extracted artifacts and the
   blob store. It stores a verified asset. A declared asset without verified bytes, such as a file that the archive
   does not contain, is a `missing_file` gap.
 - An `assets.json` that cannot be parsed fails the import permanently with `chatgpt.archive.invalid`.
 
 Tests: `ratatoskr-chatgpt/crates/chatgpt-archive/tests/import_state.rs`,
+`ratatoskr-chatgpt/crates/chatgpt-archive/tests/chatgpt_export_import.rs`,
 `ratatoskr-chatgpt/crates/chatgpt-archive/tests/archive_asset_evidence.rs`,
 `ratatoskr-claude/crates/claude-archive/tests/completeness.rs`.
 

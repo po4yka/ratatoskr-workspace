@@ -1,5 +1,5 @@
 id: vault-connection-owner-2026-12
-state: implementing
+state: complete
 goal: A release build reads only a vault connection that belongs to the owner of the site.
 repositories:
   - path: repos/notes
@@ -16,6 +16,7 @@ compatibility:
   strategy: The parameter is optional until sites sends it. A connection of another owner answers like a missing one, 404 `notes.connection.not_found`, which sites already reports as `sites.connection_not_found`.
   unsafe_order: A notes that requires the owner makes every build of an earlier sites fail.
 rollback: Revert in the reverse order, first the required parameter in notes, then sites, then the optional parameter.
-evidence: {}
-open_risks:
-  - Until the last step is deployed, a publication can still name the connection of another user. The installation has one owner today.
+evidence:
+  site_owner_profile: On 2026-12-25 integration/run-site-owner-editing.sh passed in the CI of po4yka/ratatoskr-workspace#44 with notes f1e301fc, which requires the owner, and sites 453be988, which sends it.
+  not_covered: The profile has no publication that names the connection of another user. The tests of notes and sites cover that.
+open_risks: []

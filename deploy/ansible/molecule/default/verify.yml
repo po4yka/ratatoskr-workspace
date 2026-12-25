@@ -21,6 +21,8 @@
         services: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/services.json') | from_json).ratatoskr_services }}"
         template_units: "{{ (lookup('ansible.builtin.file', project ~ '/group_vars/all/services.json') | from_json).ratatoskr_template_units }}"
         pins: "{{ lookup('ansible.builtin.file', workspace ~ '/workspace.lock') | ratatoskr_lock }}"
+        # The converge met no user of the owner, and nobody signs in to Telegram here.
+        waiting: [chatgpt, claude, channel-digests-worker]
 
     - name: A scratch directory on the controller
       ansible.builtin.file:
@@ -202,6 +204,15 @@
         - ratatoskr-telegram-dispatcher
         - ratatoskr-nats
         - ratatoskr-sites
+        - ratatoskr-vault
+        - ratatoskr-github
+        - ratatoskr-instagram
+        - ratatoskr-threads
+        - ratatoskr-chatgpt
+        - ratatoskr-claude
+        - ratatoskr-x
+        - ratatoskr-channel-digests-api
+        - ratatoskr-channel-digests
 
     - name: "host_facts: each user's first group is its own"
       ansible.builtin.assert:
@@ -222,6 +233,16 @@
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor, owner: ratatoskr-extractor, group: ratatoskr-extractor, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-blobs, mode: "2750"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-sites, owner: ratatoskr-sites, group: ratatoskr-sites, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-platform, owner: ratatoskr-edge, group: ratatoskr-platform-blobs, mode: "2750"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/staging/ratatoskr-chatgpt, owner: ratatoskr-chatgpt, group: ratatoskr-chatgpt, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-claude, owner: ratatoskr-claude, group: ratatoskr-claude, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-instagram, owner: ratatoskr-instagram, group: ratatoskr-instagram, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-threads, owner: ratatoskr-threads, group: ratatoskr-threads, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/vault, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/vault-work, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/vault-snapshots, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/vault-restore-scratch, owner: ratatoskr-vault, group: ratatoskr-vault, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/archive-staging, owner: ratatoskr-edge, group: ratatoskr-edge, mode: "0700"}
         - {path: /var/lib/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-webhook, mode: "0750"}
       loop_control:
@@ -571,10 +592,8 @@
 
     # --- notes_blob_read_group ---------------------------------------------------------------------
     # The blob root of ratatoskr-notes is setgid with the read group, and Knowledge and Sites are its
-    # only members (design D12; SITE-025, design D3). The playbook creates no ratatoskr-x user while
-    # X is not enrolled, so the case refuses a read by EVERY ratatoskr-* user outside the group,
-    # which includes ratatoskr-x whenever it exists. The fixture blob is written as ratatoskr-notes
-    # writes, with umask 0027.
+    # only members (design D12; SITE-025, design D3). The case refuses a read by EVERY ratatoskr-*
+    # user outside the group. The fixture blob is written as ratatoskr-notes writes, with umask 0027.
     - name: "notes_blob_read_group: the group"
       ansible.builtin.command: getent group ratatoskr-notes-blobs
       register: notes_blob_group
@@ -1052,13 +1071,54 @@
         fail_msg: "{{ edge_conf.content | b64decode | regex_findall('(?m)^RATATOSKR__SITES__GATEWAY_PEER=.*$') }}"
 
     # --- services_ready -----------------------------------------------------------------------------
-    - name: "services_ready: every enrolled operator listener answers its readiness path with 200"
+    - name: "services_ready: the operator listener of every started service answers its readiness path with 200"
       ansible.builtin.uri:
         url: "http://127.0.0.1:{{ item.operator_port }}{{ item.ready_path | default('/health/ready') }}"
         status_code: 200
-      loop: "{{ services }}"
+      loop: "{{ services | rejectattr('name', 'in', waiting) | list }}"
       loop_control:
         label: "{{ item.name }}"
+
+    # --- waits_for_operator -------------------------------------------------------------------------
+    # Three services act for the owner, whose user Edge makes at the first message to the bot. Until
+    # then they are installed (units_identical), and neither configured, enabled nor running. The
+    # verbose run of no_secret_in_output meets the user, and the case goes on after it.
+    - name: "waits_for_operator: the three services before the owner wrote to the bot"
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl is-enabled ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          systemctl is-active ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          ls /etc/ratatoskr/chatgpt.conf /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
+      register: waiting_before
+      failed_when: waiting_before.stdout_lines != ['disabled'] * 3 + ['inactive'] * 3
+      changed_when: false
+
+    # --- paid_bookmarks_wait ------------------------------------------------------------------------
+    # Each bookmark run at X is paid, so a run of the playbook starts none: the program, its unit and
+    # its timer are there, and the owner enables the timer. The program takes the configuration of the
+    # service, and it ends with 77 before any request while no account is connected.
+    - name: "paid_bookmarks_wait: the timer and its unit"
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl show -p LoadState -p ActiveState -p UnitFileState ratatoskr-x-bookmarks.timer;
+          systemctl show -p LoadState -p ActiveState -p ExecMainStartTimestampMonotonic ratatoskr-x-bookmarks.service
+      register: bookmarks
+      changed_when: false
+
+    - name: "paid_bookmarks_wait: installed, not enabled, and never started"
+      ansible.builtin.assert:
+        that: >-
+          bookmarks.stdout_lines | sort == ['ActiveState=inactive', 'ActiveState=inactive',
+          'ExecMainStartTimestampMonotonic=0', 'LoadState=loaded', 'LoadState=loaded', 'UnitFileState=disabled']
+        fail_msg: "{{ bookmarks.stdout }}"
+
+    - name: "paid_bookmarks_wait: the configuration is complete, and without an account nothing is read"
+      ansible.builtin.command:
+        argv: [systemd-run, --wait, --collect, --quiet, --uid=ratatoskr-x, -p, EnvironmentFile=/etc/ratatoskr/x.conf,
+               /usr/local/bin/ratatoskr-x-bookmarks, sync]
+      register: bookmarks_run
+      failed_when: bookmarks_run.rc != 77
+      changed_when: false
 
     # --- notes_secrets_key --------------------------------------------------------------------------
     # The one generated secret that its reader wants as bytes and as its own. Notes reads it only when
@@ -1207,13 +1267,14 @@
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
     # --- operator_values ----------------------------------------------------------------------------
-    - name: "operator_values: a vault file without the embeddings and with a price in dollars"
+    - name: "operator_values: a vault file without the embeddings, with a price in dollars, half a Threads app and an X app without prices"
       ansible.builtin.shell:
         cmd: >-
           {{ playbook }}
           -e '{"ratatoskr_knowledge_embeddings": {},
           "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
-          "output_micro_usd_per_mtoken": 220000}}'
+          "output_micro_usd_per_mtoken": 220000},
+          "ratatoskr_threads_app": {"app_id": "1"}, "ratatoskr_x_app": {"client_id": "1", "daily_posts": "many"}}'
           > {{ scratch }}/values.log 2>&1
       register: values
       failed_when: values.rc == 0
@@ -1226,8 +1287,10 @@
         that:
           - >-
             lookup('ansible.builtin.file', scratch ~ '/values.log') is search('no valid value for
-            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken, ratatoskr_knowledge_embeddings\.provider,
-            ratatoskr_knowledge_embeddings\.model, ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken\.')
+            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken; ratatoskr_knowledge_embeddings\.provider;
+            ratatoskr_knowledge_embeddings\.model; ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken;
+            ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
+            [a-z ]+, with [a-z_.]+ and x_bearer_token, all or none\.')
           - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
 
     - name: "operator_values: the models and prices in the configuration of Knowledge"
@@ -1342,6 +1405,26 @@
         - /etc/ratatoskr/secrets/postgres/ratatoskr_github.password
         - "{{ state }}/sql/password-ratatoskr_github.sha256"
 
+    - name: "waits_for_operator: the user that Edge makes when the owner writes to the bot"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - shared-postgres
+          - psql
+          - -U
+          - postgres
+          - -d
+          - ratatoskr
+          - -v
+          - ON_ERROR_STOP=1
+          - -c
+          - >-
+            insert into identity.users values ('01977777-7777-7777-8777-777777777777', 'active', now(), now());
+            insert into identity.identities values ('01977777-7777-7777-8777-777777777778',
+            '01977777-7777-7777-8777-777777777777', 'telegram', '700100200', now(), null)
+      changed_when: true
+
     - name: "no_secret_in_output: a verbose run that generates it"
       ansible.builtin.shell:
         cmd: "{{ playbook }} -vvv > {{ scratch }}/secrets.log 2>&1"
@@ -1353,13 +1436,9 @@
       ansible.builtin.shell:
         cmd: |
           set -o pipefail
-          cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey \
-              /etc/ratatoskr/secrets/telegram-webhook /etc/ratatoskr/secrets/channel-digests-service-secret \
-              /etc/ratatoskr/secrets/telegram-platform-signing-key /etc/ratatoskr/secrets/telegram-bot-token \
-              /etc/ratatoskr/secrets/openrouter-api-key /etc/ratatoskr/secrets/embeddings-api-key \
-              /etc/ratatoskr/secrets/github-readme-service-secret \
-              /etc/ratatoskr/secrets/channel-digests-source-secret \
-              /etc/ratatoskr/secrets/channel-digests-result-reader-secret \
+          cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey /etc/ratatoskr/threads-app.secret \
+              /etc/ratatoskr/x-public-capture.token \
+              $(find /etc/ratatoskr/secrets -maxdepth 1 -type f ! -name channel-digests-api-id) \
             | sed '/^$/d'
         executable: /bin/bash
       register: host_secrets
@@ -1371,9 +1450,37 @@
         that: >-
           host_secrets.stdout_lines
           | select('in', lookup('ansible.builtin.file', scratch ~ '/secrets.log')) | list | length == 0
-        fail_msg: a secret generated on the host appears in the playbook's output
+        fail_msg: a secret of the host appears in the playbook's output
         quiet: true
       no_log: true
+
+    # --- waits_for_operator, after the run that met the user of the owner ---------------------------
+    - name: "waits_for_operator: what that run configured and started"
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl is-active ratatoskr-chatgpt.service ratatoskr-claude.service ratatoskr-channel-digests-worker.service;
+          grep -h -E '^RATATOSKR__(RECEIPT__PLATFORM_ACCOUNTS|SCHEDULE__OWNER_USER_ID|PROVIDER__API_ID)='
+          /etc/ratatoskr/chatgpt.conf /etc/ratatoskr/claude.conf /etc/ratatoskr/channel-digests-worker.conf
+      register: waiting_after
+      changed_when: false
+
+    # The value after the user is the archive account of the owner at each of the two services. It is
+    # derived, and it must never change: the archives that are already imported belong to it.
+    - name: "waits_for_operator: the two archives run for the owner, and the worker waits for the Telegram session"
+      ansible.builtin.assert:
+        that:
+          - waiting_after.stdout_lines[:3] == ['active', 'active', 'inactive']
+          - >-
+            waiting_after.stdout_lines[3:] | sort == [
+            'RATATOSKR__PROVIDER__API_ID=12345',
+            'RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS=01977777-7777-7777-8777-777777777777=5e11f6f9-1c82-5706-9f14-95329a689f61',
+            'RATATOSKR__RECEIPT__PLATFORM_ACCOUNTS=01977777-7777-7777-8777-777777777777=chatgpt-01977777-7777-7777-8777-777777777777',
+            'RATATOSKR__SCHEDULE__OWNER_USER_ID=01977777-7777-7777-8777-777777777777']
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/secrets.log') is search('channel-digests-worker is installed and
+            not started\. It waits for: the Telegram session')
+        fail_msg: "{{ waiting_after.stdout }}"
+        quiet: true
 
     # --- stop_as_one --------------------------------------------------------------------------------
     # The converge must leave the deployment as a boot leaves it. While the target is inactive,
@@ -1424,6 +1531,6 @@
       until: again.status == 200
       retries: 60
       delay: 2
-      loop: "{{ services }}"
+      loop: "{{ services | rejectattr('name', 'equalto', 'channel-digests-worker') | list }}"
       loop_control:
         label: "{{ item.name }}"

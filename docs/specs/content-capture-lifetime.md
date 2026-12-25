@@ -41,8 +41,9 @@ move it: Platform accepts it, the extractor saves the text, and Knowledge ends i
 - A cancel of a capture whose analysis waits ends the wait. Then there is no model call, no notification and no
   second report.
 - A cancel stops the capture that it names. Another capture that waits for the same analysis goes on.
-- `GET /v1/operations/{operation_id}` has the member `cancellable`. It is `true` while a capture that the extractor
-  does is not finished. For every other running operation the cancel route answers `409`
+- `GET /v1/operations/{operation_id}` has the member `cancellable`. It is `true` while the operation is not
+  finished and Platform still holds the work, or the work is a capture that the extractor does or the import of a ChatGPT
+  or Claude archive. For every other running operation the cancel route answers `409`
   `platform.operation.not_cancellable`, because no service would obey the request.
 - The extractor works on several captures at once. The reports and documents of different captures can arrive in
   another order than their commands.

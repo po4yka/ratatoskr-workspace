@@ -4,6 +4,7 @@ Every check is recorded with what it saw, also after an earlier one failed, so t
 of the fleet does not hide the state of the others. The exit code is 0 only when all of them passed.
 Nothing here prints or stores a code, a cookie or a secret.
 """
+import collections
 import contextlib
 import datetime
 import json
@@ -76,7 +77,7 @@ def wait_for(probe, seconds, pause=1.0):
 
 
 def http(method, url, body=None, headers=None):
-    data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+    data = body if body is None or isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
     request = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json", **(headers or {})})
     # No proxy of the machine: every address of the profile is on loopback.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=TLS))
@@ -416,10 +417,22 @@ def hosting():
     seen = {"status": status, "code": (answer or {}).get("code"), "policy": api.get("Content-Security-Policy")}
     check("the_api_gets_no_header_of_a_page", status == 401 and seen["code"] and seen["policy"] is None, seen)
 
+    # Edge refuses this chunk by its headers alone. A server that answers and closes with unread bytes
+    # loses its answer on the way through a proxy, but not every time.
+    chunk = f"{WEB}/v1/ai-archives/claude/{uuid.uuid4()}/uploads/{'t' * 43}/chunks/0"
+    answers = collections.Counter()
+    for _ in range(12):
+        try:
+            status, answer, _ = http("PUT", chunk, bytes(16 * 1024 * 1024), {"Content-Type": "application/octet-stream", "Origin": WEB, "X-Ratatoskr-Web-Request": "1"})
+            answers[f"{status} {(answer or {}).get('code')}"] += 1
+        except OSError as error:
+            answers[f"no answer: {type(error).__name__}"] += 1
+    check("an_early_refusal_of_an_upload_arrives", len(answers) == 1 and bool(re.fullmatch(r"4\d\d platform\..+", next(iter(answers)))), dict(answers))
+
 
 def main():
     owner, other = Person(OWNER), Person(OTHER)
-    with leg("pages_carry_the_headers_of_the_client", "the_api_gets_no_header_of_a_page"):
+    with leg("pages_carry_the_headers_of_the_client", "the_api_gets_no_header_of_a_page", "an_early_refusal_of_an_upload_arrives"):
         hosting()
     with leg("both_people_sign_in_with_a_code_from_the_bot"):
         owner.sign_in()

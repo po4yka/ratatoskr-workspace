@@ -203,14 +203,15 @@ service's Compose entry here says nothing about whether it can run there, which 
 worth naming: a dependency that exists only in a Compose profile is a dependency that is installed
 nowhere.
 
-One narrow profile is implemented now:
+Each profile of today covers one flow, and [`integration/README.md`](integration/README.md) describes them:
 
-- `integration/compose/web-operational.yaml` builds published Platform and Web revisions from
-  explicit checkout paths, seeds bounded synthetic owner/member data, and verifies healthy,
-  degraded, and recovered status through public HTTP;
-- `integration/run-web-operational.sh` validates exact revisions, assigns ephemeral loopback ports,
-  runs the API and Playwright smoke, and removes only its Compose project; and
-- [`integration/README.md`](integration/README.md) gives the exact inputs and command.
+- `run-web-operational.sh`: the status pages of Platform in the web client, healthy, degraded and recovered;
+- `run-reading-path.sh`: one page from its address to the reader and the bot;
+- `run-site-owner-editing.sh`: the edit of a note from a site and its way back into the vault;
+- `run-telegram-notification.sh` and `run-telegram-library.sh`: notifications, and the library in the bot;
+- `run-export-agent-product.sh`: the upload of an archive by the macOS app. It has never passed as a whole
+  ([plan](docs/plans/assemble-export-agent-product.md)); and
+- `integration/native/`: the flows F0 to F7 between real services without Docker.
 
 This is not the planned general integration harness. The broader target remains:
 
@@ -251,8 +252,8 @@ Planned profiles:
 | `ratatoskr-telegram` | Telegram Bot API, Mini App authentication, commands, and message projections |
 | `ratatoskr-channel-digests` | Consented MTProto reads of subscribed public Telegram channels, immutable post revisions, digest manifests, and Knowledge recap linkage |
 | `ratatoskr-x` | X OAuth, bookmarks, folders, posts, and authoritative snapshots |
-| `ratatoskr-instagram` | Instagram account data, explicit captures, oEmbed, and export imports |
-| `ratatoskr-threads` | Threads account data, explicit captures, oEmbed, and export imports |
+| `ratatoskr-instagram` | Instagram captures by link, the text that the browser extension sends, and export imports |
+| `ratatoskr-threads` | Threads captures by link, the text that the browser extension sends, own posts, and export imports |
 | `ratatoskr-chatgpt` | Immutable ChatGPT exports, projects, conversations, and assets |
 | `ratatoskr-claude` | Immutable Claude exports, projects, conversations, and artifacts |
 | `ratatoskr-web` | Browser-based search, collections, backup control, and operational views |
@@ -301,27 +302,27 @@ disagrees.
 
 | Repository | State |
 |---|---|
-| `ratatoskr-contracts` | Rust. Fifteen contract crates, deterministic JSON Schema and TypeScript generation, fixtures, public-API baselines and a compatibility job. No OpenAPI document, and no package is published. |
-| `ratatoskr-platform` | Rust. Every milestone: the public capture and operation APIs, webhook ingest, the outbox and inbox, the scheduler and a single-host deployment profile. It was installed on the target once to prove the vertical slice; that host is now frozen and runs an older revision than `main`. |
-| `ratatoskr-extractor` | Rust. Bounded retrieval, HTML and PDF extraction to Document IR, the Hacker News, Reddit and YouTube adapters, and the isolated browser worker. OCR for scanned PDFs is planned. |
-| `ratatoskr-knowledge` | Rust. Article analysis through a budgeted provider adapter, full-text search, optional embeddings, and optional bus roles that consume documents, social sources, archives, notes, repository requests and channel recaps. There is no public analysis endpoint. |
-| `ratatoskr-github` | Rust. Repository identity, star and list synchronization, repository modes, idempotent mutations and the authenticated domain API. No bus consumer delivers its sync command yet, and the OAuth PKCE flow is planned. |
-| `ratatoskr-vault` | Rust. Mirrors, signed snapshots, Git LFS, wiki targets, restore drills, replication and retention, and the backup-policy lane. Running the mirrors for enrolled targets, provider collectors and the relay of the other outbox facts are planned. |
-| `ratatoskr-telegram` | Rust. Webhook intake, the update pipeline, ordered delivery, operation projections, notifications, and the GitHub and library flows. Mini App authentication is gated. |
-| `ratatoskr-channel-digests` | Rust. An owner-scoped loopback API and a worker that reads subscribed public channels through one MTProto session, preserves post revisions, builds digest manifests, and exchanges recap requests and results with Knowledge. |
-| `ratatoskr-web` | TypeScript. Generated Edge gateway, authenticated shell, public status, search/reader and archive views, owner operational views, the notes editor and conflict view, the site administration views, the consent page of a site sign-in and the `site_owner` sessions in the session list, Vitest/Playwright accessibility coverage, build, and CI. |
+| `ratatoskr-contracts` | Rust. The contract crates, the shared service runtime `ratatoskr-service-runtime`, deterministic JSON Schema and TypeScript generation, fixtures, public-API baselines and a compatibility job. No OpenAPI document, and no package is published: the repositories pin a commit. |
+| `ratatoskr-platform` | Rust. Edge with sign-in by a one-time code of the bot or a passkey, device pairing, captures of links, texts and files, resumable uploads of archives and Data Exports, operations with cancel, the library, the gateway to the source services and the public API description; webhook ingest; the scheduler; the broker rights of the fleet. The host is frozen and runs an older revision than `main`. |
+| `ratatoskr-extractor` | Rust. Bounded retrieval, HTML and PDF extraction to Document IR with lists, code, quotes and tables, the Hacker News, Reddit and YouTube adapters, the isolated browser worker, and cancel. OCR for scanned PDFs is planned. |
+| `ratatoskr-knowledge` | Rust. Analysis of articles, social posts, archives, notes and repositories and channel recaps through a budgeted provider adapter, with an own limit for archives; full-text search in English and Russian, optional embeddings and semantic search. Edge serves its results under `/v1/library`. No run used a real model yet. |
+| `ratatoskr-github` | Rust. Repository identity, star and list synchronization by command and schedule, repository modes, confirmed actions with undo, read routes, a personal access token that an operator command stores, and the backup policy for Vault. |
+| `ratatoskr-vault` | Rust. The worker that mirrors the repositories of the policy: signed snapshots, Git LFS, wikis, release files and metadata, restore drills, replication to S3, retention, read routes and notifications. Tested against local servers, not against GitHub or a real S3 provider. |
+| `ratatoskr-telegram` | Rust. Webhook intake, captures of links, texts and files, ordered delivery, operation progress with cancel, the analysis as a message, the sign-in code for the web, notifications, and the GitHub and library flows. |
+| `ratatoskr-channel-digests` | Rust. An owner-scoped API behind Edge and a worker that reads subscribed public channels through one MTProto session, preserves post revisions, builds digests on a schedule, and exchanges recap requests and results with Knowledge. |
+| `ratatoskr-web` | TypeScript. Sign-in, capture, search and reader with semantic search, tags and collections, operations with cancel, uploads of Data Exports, views for GitHub, Vault, X, Instagram, Threads, Claude and ChatGPT, the notes editor, the site administration and the consent page of a site sign-in. A release is a signed static bundle. |
 | `ratatoskr-notes` | Rust. Vault connections with one channel per vault, disconnect, the Sync supervisor, the index and the read API. The write path: pending writes, conflicts, the write mode, the device queue, and link rewrite tested against recordings of the real Obsidian app. The loopback-only internal index route that `ratatoskr-sites` reads. The upload routes of a site owner session, which are the only routes that serve it besides the conflict read. |
 | `ratatoskr-obsidian-plugin` | TypeScript. The `plugin` channel: pairing as a registered device through Edge, a device credential kept outside the vault folder, the vault manifest at each start, and each file change in order. It applies the writes of the device queue, also a rename with the link rewrites of its group, and keeps an unsent result across a restart. Not in the Obsidian community plugin list. |
 | `ratatoskr-site-sdk` | TypeScript. The starter template: a home page that lists the pages of a release and a page view that renders the `ast` of a page, never its `html`, against a stub of the Content Delivery API. The client of the four delivery routes is generated from the API description that `ratatoskr-sites` publishes, vendored byte-exact (ADR-0012), and the template reads its release through it. Owner mode (SITE-027): sign-in with PKCE, the site event stream with resume, and edits through a blob, from the vendored Platform description. The reusable bundle workflow and the commands `ratatoskr-site login` and `ratatoskr-site deploy` (SITE-026). |
 | `ratatoskr-sites` | Rust. The service of SITE-025: the selection of the published notes, slugs, the privacy filter, the closed HTML allowlist, the canonical release with its id and its switch, the build triggers, the manifest and its approval projection, the effective set, the publication routes, and the four routes of the Content Delivery API with search. It reads the notes index over HTTP on loopback, and a removal build rebuilds from the files of the current release, so it releases no new content. It serves a single owner. The sites gateway (SITE-026) serves approved static bundles and routes reserved requests to Edge; its host enrollment is tested on a disposable host. The workspace privacy scenario reads all release pages and assets and searches the canaries through real services. |
-| `ratatoskr-export-agent` | Swift. A macOS menu-bar agent that finds and keeps the ChatGPT and Claude export archives of an inbox (the live upload is pending), and the `cli` channel of an Obsidian vault, which applies the writes of the device queue through the Obsidian CLI. No notarized build yet. |
-| `ratatoskr-x` | Rust. Durable application behaviour of plan items 1 to 9. The service runs the outbox relay and the explicit capture lane. No service path synchronizes bookmarks or calls the write-back library yet, and the cutover is planned. |
-| `ratatoskr-instagram` | Rust. Explicit capture, public resolution, the official account connection, own-media synchronization and Data Export intake. It is not validated against a live provider or a real export. |
-| `ratatoskr-threads` | Rust. The service runs explicit capture, public resolution and the outbox relay. OAuth, own-post synchronization, Data Export import, media retention and privacy deletion are tested libraries that it does not start yet. Provider writes are planned. |
-| `ratatoskr-chatgpt` | Rust. Receipt, inspection, import, completeness reports, privacy deletion, reparse and portable export for the documented synthetic schema. No parser for a real export yet. |
-| `ratatoskr-claude` | Rust. The same archive lifecycle, verified against a synthetic export schema only. |
-| `ratatoskr-mobile` | Kotlin Multiplatform and Swift. Android and iOS shells, device pairing, the capture queue, the iOS Share Extension, operation status and library search. No file reaches a server: Platform has no public receipt binding. |
-| `ratatoskr-browser-extension` | TypeScript. A Manifest V3 extension with device pairing, URL capture, a bounded local queue and operation polling, packaged for Chromium and Firefox. |
+| `ratatoskr-export-agent` | Swift. A macOS menu-bar agent that finds and keeps the ChatGPT and Claude export archives of an inbox and uploads them in parts, and the `cli` channel of an Obsidian vault, which applies the writes of the device queue through the Obsidian CLI. No notarized build yet. |
+| `ratatoskr-x` | Rust. Captures of posts, linked articles through the Extractor, removal with its acknowledgement, and bookmarks through the paid X API within a daily spending limit. It takes the text of a post from the browser extension, and the paid API reads a link that comes without one. A user reads the saved posts under `/v1/x`. Operator commands connect and disconnect the account, and a timer that the operator starts reads the bookmarks. No test calls the real API. |
+| `ratatoskr-instagram` | Rust. Capture of a link, with the text of the post when the browser extension sends it, the import of saved posts from a Data Export, removal, and read routes. It never asks Meta about a post. Not validated against a real page or a real export. |
+| `ratatoskr-threads` | Rust. The same captures, import, removal and read routes, and the own posts of an account that an operator command connects. No test calls the real API. Provider writes are planned. |
+| `ratatoskr-chatgpt` | Rust. Receipt, a streaming parser of the export format that public sources describe, with its files, completeness reports, cancel, privacy deletion, reparse, portable export and read routes. The text of messages and of attached text files goes to analysis. Not verified against a real export. |
+| `ratatoskr-claude` | Rust. Receipt, a streaming parser of the export format that Claude users describe publicly, text of attachments, Artifacts with versions, cancel, re-import, privacy deletion and read routes. Not verified against a real export. |
+| `ratatoskr-mobile` | Kotlin Multiplatform and Swift. Android and iOS apps with device pairing, the capture queue, share intake, PDF upload, operation status, the reader with tags and collections, and views for GitHub, X, Threads, Instagram, Claude and ChatGPT. The release workflows need the keys of the owner and have never run. |
+| `ratatoskr-browser-extension` | TypeScript. A Manifest V3 extension with device pairing, URL capture, the text of an open X, Instagram or Threads post on a click, a bounded local queue and operation status, packaged for Chromium and Firefox. Not in a store yet. |
 
 With `ratatoskr-notes`, `ratatoskr-obsidian-plugin` and `ratatoskr-site-sdk`, `ratatoskr-sites`
 connects Obsidian vaults and serves independent sites. `docs/NOTES_AND_SITES.md` separates implemented behavior from the remaining acceptance gates, and ADR-0010 and

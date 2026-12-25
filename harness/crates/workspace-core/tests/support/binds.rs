@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Bind keys end in one of these.
-pub(crate) const BIND_SUFFIXES: [&str; 3] = ["__BIND", "__LISTEN_ADDRESS", "__LISTENER"];
+pub(crate) const BIND_SUFFIXES: [&str; 4] =
+    ["__BIND", "__LISTEN_ADDR", "__LISTEN_ADDRESS", "__LISTENER"];
 
 /// The example files of a repository: `.env.example` and every `*.example` under `deploy/`.
 pub(crate) fn example_files(root: &Path) -> Vec<PathBuf> {

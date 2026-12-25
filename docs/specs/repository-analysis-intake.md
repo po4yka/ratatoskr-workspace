@@ -18,9 +18,11 @@ result. The contracts are in `ratatoskr-contracts`, crate `github-contracts`.
 
 ## One request per input
 
-- The idempotency key comes from the owner, both repository ids, the source revision and the requested contract.
-  Catalog stores it. A repeated delivery or a repeated watch trigger with the same key means one outstanding
-  request, and Knowledge creates or resumes at most one run for it.
+- A request is new when the repository changed since the last request, also when it changed back. Each request has its own id,
+  a UUIDv7 of the moment when Catalog saw the change, and its own idempotency key. Catalog stores both.
+- A repeated delivery with the same key means one request, and Knowledge creates or resumes at most one run for it. It answers a
+  revision that it has analysed before with the stored analysis.
+- The request with the latest id is the current state of the repository.
 - Another metadata digest, README state, README digest or contract is another request. It never overwrites the
   terminal evidence of an earlier one.
 - When a newer revision is requested while an older request is pending, both stay auditable and Catalog shows the

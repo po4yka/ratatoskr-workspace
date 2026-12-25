@@ -51,6 +51,37 @@
         valid: "{{ ratatoskr_knowledge_embeddings.model | default('') | length > 0 }}"
       - name: ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken
         valid: "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
+      # The optional parts: none of the values, or all of them.
+      - name: ratatoskr_operator_secrets.telegram_api_id and telegram_api_hash, both or none
+        valid: >-
+          {{ [ratatoskr_operator_secrets.telegram_api_id, ratatoskr_operator_secrets.telegram_api_hash]
+             | map('default', '', true) | select | length in [0, 2] }}
+      - name: >-
+          ratatoskr_vault_replica.endpoint, bucket and region with ratatoskr_operator_secrets.vault_s3_access_key
+          and vault_s3_secret_access_key, all or none
+        valid: >-
+          {{ [ratatoskr_vault_replica.endpoint, ratatoskr_vault_replica.bucket, ratatoskr_vault_replica.region,
+              ratatoskr_operator_secrets.vault_s3_access_key, ratatoskr_operator_secrets.vault_s3_secret_access_key]
+             | map('default', '', true) | select | length in [0, 5] }}
+      - name: >-
+          ratatoskr_threads_app.app_id and redirect_uri with ratatoskr_operator_secrets.threads_app_secret, all or none
+        valid: >-
+          {{ [ratatoskr_threads_app.app_id, ratatoskr_threads_app.redirect_uri,
+              ratatoskr_operator_secrets.threads_app_secret]
+             | map('default', '', true) | select | length in [0, 3] }}
+      # Every read at X costs money, and the limits of a day count with these prices.
+      - name: >-
+          ratatoskr_x_app.client_id, the two daily limits and the four prices as whole numbers, with
+          ratatoskr_operator_secrets.x_client_secret and x_bearer_token, all or none
+        valid: >-
+          {{ [ratatoskr_x_app.client_id, ratatoskr_operator_secrets.x_client_secret,
+              ratatoskr_operator_secrets.x_bearer_token] | map('default', '', true) | select | length
+             + [ratatoskr_x_app.daily_posts, ratatoskr_x_app.daily_cost_micro_usd,
+                ratatoskr_x_app.link_post_micro_usd, ratatoskr_x_app.link_user_micro_usd,
+                ratatoskr_x_app.bookmark_post_micro_usd, ratatoskr_x_app.bookmark_user_micro_usd]
+               | map('default', '', true) | map('string') | select('match', '^[1-9][0-9]*$') | length
+             in ([9] if ratatoskr_x_app or ratatoskr_operator_secrets.x_client_secret | default('')
+                 or ratatoskr_operator_secrets.x_bearer_token | default('') else [0]) }}
   no_log: true
   run_once: true
   delegate_to: localhost
@@ -59,7 +90,7 @@
   ansible.builtin.assert:
     that: ratatoskr_missing_values | length == 0
     fail_msg: >-
-      {{ ratatoskr_secrets_file }} has no valid value for {{ ratatoskr_missing_values | join(', ') }}.
+      {{ ratatoskr_secrets_file }} has no valid value for {{ ratatoskr_missing_values | join('; ') }}.
       deploy/ansible/README.md (section Secrets) says what each one is.
     quiet: true
   run_once: true

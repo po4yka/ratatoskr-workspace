@@ -50,6 +50,11 @@
         name: postgres
         tasks_from: database
 
+    - name: The owner's user, which exists after the owner's first message to the bot
+      ansible.builtin.include_role:
+        name: postgres
+        tasks_from: owner
+
     - name: Every enrolled service's configuration
       ansible.builtin.include_role:
         name: ratatoskr_service
@@ -96,3 +101,10 @@
     - name: The scrape target, the alert rules and the extra_hosts line
       ansible.builtin.include_role:
         name: monitoring
+
+    - name: What the operator still has to supply
+      ansible.builtin.debug:
+        msg: "{{ item.key }} is installed and not started. It waits for: {{ item.value | join('; ') }}."
+      loop: "{{ ratatoskr_waiting.services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"

@@ -1,0 +1,33 @@
+id: browser-archive-upload-2026-12
+state: implementing
+goal: The user uploads an export of ChatGPT or Claude in the web client, without the macOS export agent.
+repositories:
+  - path: repos/contracts
+    role: the device claim of the archive receipt is optional
+    pull_requests: []
+  - path: repos/ai-archive/chatgpt
+    role: accepts a receipt without a device claim
+    pull_requests: []
+  - path: repos/ai-archive/claude
+    role: accepts a receipt without a device claim
+    pull_requests: []
+  - path: repos/platform
+    role: accepts a browser session on the archive routes, leaves the device claim out for it, and reports the capabilities ai_archives.chatgpt and ai_archives.claude
+    pull_requests: []
+  - path: repos/clients/web
+    role: digests a file of up to 10 GiB in pieces and offers the upload on the imports page of both archives
+    pull_requests: []
+dependency_order:
+  - contracts
+  - the two receivers, in any order
+  - platform
+  - web
+compatibility:
+  strategy: Only a value that was required becomes optional. The export agent sends and gets what it did before, and its archives stay bound to its device.
+  order: A receiver that still needs the claim answers the receipt of a browser session with 401, and the import does not start. So both receivers come before Platform.
+  schema: The check of Platform that ties the device to the provider changes in place. Its database is created anew.
+rollback: Web first, then Platform, then the receivers. The capabilities go away with Platform, and the form with them.
+evidence: {}
+open_risks:
+  - A stolen browser session can start an import. The ceiling of 10 GiB, the room check and the separate cost limit of Knowledge for archives bound it.
+  - No real export was uploaded yet.

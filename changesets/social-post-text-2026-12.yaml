@@ -7,19 +7,22 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/39", "https://github.com/po4yka/ratatoskr-contracts/pull/41"]
   - path: repos/social/instagram
     role: keeps the text of a capture, asks Meta nothing for any capture, and hands the operation over to Knowledge
-    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/32"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/32", "https://github.com/po4yka/ratatoskr-instagram/pull/37", "https://github.com/po4yka/ratatoskr-instagram/pull/38"]
   - path: repos/social/threads
     role: the same for Threads
-    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/27"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/27", "https://github.com/po4yka/ratatoskr-threads/pull/31"]
   - path: repos/social/x
-    role: takes the text of the extension before it asks the paid API of X
-    pull_requests: []
+    role: takes the text of the extension without a request, and reads a link without a text through the paid API within one daily limit
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/30"]
+  - path: repos/knowledge
+    role: orders the facts of one post by the event id, and not by the clock of the browser
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/45"]
   - path: repos/platform
-    role: takes the text next to the provenance of a capture for Instagram and Threads, and passes it on
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/51"]
+    role: takes the text next to the provenance of a capture, and passes it on; sends the links to posts of X to its service
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/51", "https://github.com/po4yka/ratatoskr-platform/pull/61"]
   - path: repos/clients/browser-extension
     role: reads the text of the open post when the user opens the popup, shows it, and sends it with the save
-    pull_requests: ["https://github.com/po4yka/ratatoskr-browser-extension/pull/25", "https://github.com/po4yka/ratatoskr-browser-extension/pull/26"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-browser-extension/pull/25", "https://github.com/po4yka/ratatoskr-browser-extension/pull/26", "https://github.com/po4yka/ratatoskr-browser-extension/pull/27"]
   - path: repos/integrations/telegram
     role: says that a post was saved without its text, and how to add the text
     pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/32"]

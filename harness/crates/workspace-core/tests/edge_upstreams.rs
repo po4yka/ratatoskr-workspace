@@ -1,6 +1,5 @@
 //! Edge upstream contract: every address in Platform's `RATATOSKR__GATEWAY__ROUTES__<NAME>__LISTENER`
-//! list must be bound by the repository that owns the service, unless no service implements that
-//! route on purpose.
+//! list must be bound by the repository that owns the service.
 //!
 //! Why the check exists: before XR-021 round 2 the `ChatGPT` receipt and Knowledge's library routes
 //! were served only on their operator listeners, and the workspace profiles hid it by overloading
@@ -9,14 +8,13 @@
 //! harness reads both sides and fails when they disagree.
 //!
 //! Regex sanity check. A bind is a line that, after dropping leading `#` and whitespace, is
-//! `RATATOSKR__<...>__BIND`, `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port` (the matcher in
+//! `RATATOSKR__<...>__BIND`, `__LISTEN_ADDR`, `__LISTEN_ADDRESS` or `__LISTENER` `=` `host:port` (the matcher in
 //! `support/binds.rs`, shared with `port_allocation.rs`). Matches at the round 2 pins (Platform
 //! `8f8a8d8`):
 //!
-//! - platform `deploy/systemd/edge.conf.example`: nine `GATEWAY__ROUTES__<NAME>__LISTENER` lines,
-//!   KNOWLEDGE 8091, GITHUB 8092, VAULT 8093, SOCIAL 8094, AI 8095, CHATGPT 8096, CLAUDE 8097 and
-//!   the channel-digests listener 8098, which is not a route and is ignored here (the key does not
-//!   start with `RATATOSKR__GATEWAY__ROUTES__`).
+//! - platform `deploy/systemd/edge.conf.example`: one `GATEWAY__ROUTES__<NAME>__LISTENER` line for
+//!   each route, beginning with KNOWLEDGE 8091, and the channel-digests listener 8098, which is not a
+//!   route and is ignored here (the key does not start with `RATATOSKR__GATEWAY__ROUTES__`).
 //! - knowledge `knowledge.conf.example`: `API__LISTEN_ADDRESS` 8091 beside `ADMIN__LISTEN_ADDRESS` 9081.
 //! - github `github.conf.example`: `API__LISTEN_ADDRESS` 8092 beside `ADMIN__LISTEN_ADDRESS` 9095.
 //! - chatgpt `chatgpt.conf.example`: `RECEIPT__LISTEN_ADDRESS` 8096 beside `ADMIN__LISTEN_ADDRESS` 9085.
@@ -41,22 +39,19 @@ use std::fs;
 const ROUTE_PREFIX: &str = "RATATOSKR__GATEWAY__ROUTES__";
 const ROUTE_SUFFIX: &str = "__LISTENER";
 
-/// Routes with an implementing service: `(route name, owning repository)`.
-const IMPLEMENTED: [(&str, &str); 6] = [
+/// Each route of Edge: `(route name, owning repository)`.
+const OWNERS: [(&str, &str); 10] = [
     ("KNOWLEDGE", "knowledge"),
     ("GITHUB", "github"),
+    ("VAULT", "vault"),
+    ("INSTAGRAM", "instagram"),
+    ("THREADS", "threads"),
+    ("X", "x"),
     ("CHATGPT", "chatgpt"),
     ("CLAUDE", "claude"),
     ("NOTES", "notes"),
     ("SITES", "sites"),
 ];
-
-/// Routes that have no implementing service, with the port Edge keeps for them.
-const UNIMPLEMENTED: [(&str, u16); 3] = [("VAULT", 8093), ("SOCIAL", 8094), ("AI", 8095)];
-
-const UNIMPLEMENTED_REASON: &str = "no service implements the vault (8093), social (8094) or \
-ai-archive (8095) domain API yet; Edge reports their capability stale on purpose (XR-021 R2-01 \
-rule 3). When one is implemented, move its name to IMPLEMENTED so the owner has to bind it.";
 
 /// `route name -> port` for every gateway route of an Edge example.
 fn routes_of(edge_example: &str) -> BTreeMap<String, u16> {
@@ -73,32 +68,18 @@ fn routes_of(edge_example: &str) -> BTreeMap<String, u16> {
         .collect()
 }
 
-/// Problems with a route table: a name in neither group, or an unimplemented route whose port moved.
+/// Problems with a route table: a name without an owner here, or an owner without a route.
 fn classification_problems(routes: &BTreeMap<String, u16>) -> Vec<String> {
     let mut problems = Vec::new();
     for (name, port) in routes {
-        if IMPLEMENTED
-            .iter()
-            .any(|(implemented, _)| implemented == name)
-        {
-            continue;
-        }
-        match UNIMPLEMENTED.iter().find(|(known, _)| known == name) {
-            None => problems.push(format!(
-                "Edge route `{name}` ({port}) is in neither group of edge_upstreams.rs: add it to \
-                 IMPLEMENTED with its owner repository, or to UNIMPLEMENTED with a reason"
-            )),
-            Some((_, expected)) if expected != port => problems.push(format!(
-                "Edge route `{name}` moved to port {port}, the test records {expected}"
-            )),
-            Some(_) => {}
+        if !OWNERS.iter().any(|(owned, _)| owned == name) {
+            problems.push(format!(
+                "Edge route `{name}` ({port}) has no owner in edge_upstreams.rs: add it to OWNERS \
+                 with the repository of its service"
+            ));
         }
     }
-    let expected = IMPLEMENTED
-        .iter()
-        .map(|(name, _)| *name)
-        .chain(UNIMPLEMENTED.iter().map(|(name, _)| *name));
-    for name in expected {
+    for (name, _) in OWNERS {
         if !routes.contains_key(name) {
             problems.push(format!(
                 "Edge example has no `{ROUTE_PREFIX}{name}{ROUTE_SUFFIX}` line, but the test expects the route"
@@ -118,7 +99,7 @@ fn owner_binds_port(owner_examples: &[(String, String)], port: u16) -> bool {
 }
 
 #[test]
-fn every_implemented_edge_upstream_is_bound_by_its_owner() {
+fn every_edge_upstream_is_bound_by_its_owner() {
     let manifest = committed_manifest();
     let platform = require_checkout(&manifest, "platform");
     let edge_path = platform.join("deploy/systemd/edge.conf.example");
@@ -132,7 +113,7 @@ fn every_implemented_edge_upstream_is_bound_by_its_owner() {
     );
 
     let mut problems = Vec::new();
-    for (name, owner) in IMPLEMENTED {
+    for (name, owner) in OWNERS {
         let Some(port) = routes.get(name) else {
             problems.push(format!("Edge example has no route `{name}`"));
             continue;
@@ -158,49 +139,35 @@ fn every_implemented_edge_upstream_is_bound_by_its_owner() {
 }
 
 #[test]
-fn routes_without_a_service_are_exactly_vault_social_and_ai() {
+fn every_route_of_edge_has_an_owner() {
     let manifest = committed_manifest();
     let platform = require_checkout(&manifest, "platform");
     let edge = fs::read_to_string(platform.join("deploy/systemd/edge.conf.example"))
         .expect("platform ships deploy/systemd/edge.conf.example");
     let problems = classification_problems(&routes_of(&edge));
-    assert!(
-        problems.is_empty(),
-        "{UNIMPLEMENTED_REASON}\n{}",
-        problems.join("\n")
-    );
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
 #[test]
-fn a_route_in_neither_group_is_reported() {
-    let mut routes = BTreeMap::new();
-    for (name, _) in IMPLEMENTED {
-        routes.insert(name.to_owned(), 8091);
-    }
-    for (name, port) in UNIMPLEMENTED {
-        routes.insert(name.to_owned(), port);
-    }
-    assert_eq!(
-        classification_problems(&routes),
-        [] as [std::string::String; 0]
-    );
+fn a_route_without_an_owner_and_an_owner_without_a_route_are_reported() {
+    let mut routes: BTreeMap<_, _> = OWNERS
+        .iter()
+        .map(|(name, _)| ((*name).to_owned(), 8091))
+        .collect();
+    assert_eq!(classification_problems(&routes), Vec::<String>::new());
 
     routes.insert("BILLING".to_owned(), 8099);
     let problems = classification_problems(&routes);
-    assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
-        problems
-            .first()
-            .is_some_and(|line| line.contains("BILLING")),
+        matches!(problems.as_slice(), [only] if only.contains("BILLING")),
         "{problems:?}"
     );
 
     routes.remove("BILLING");
-    routes.insert("VAULT".to_owned(), 8199);
+    routes.remove("X");
     let problems = classification_problems(&routes);
-    assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
-        problems.first().is_some_and(|line| line.contains("VAULT")),
+        matches!(problems.as_slice(), [only] if only.contains("__X__")),
         "{problems:?}"
     );
 }

@@ -8,9 +8,11 @@ How a client reads one accepted analysis and the text that it was made from. Kno
 | Public route of Edge | Listener route of Knowledge |
 |---|---|
 | `GET /v1/library/items/{analysis_id}` | `GET /internal/analyses/{analysis_id}?tenant=<tenant>` |
+| `GET /v1/library/sources/{family}/{source_id}/analysis` | the lookup by the identity of the source |
 | `GET /v1/library/items/{analysis_id}/document?offset=<n>` | `GET /internal/analyses/{analysis_id}/document?tenant=<tenant>&offset=<n>` |
 
 - `analysis_id` is the identity in a search result. It is not the identity of a run.
+- The lookup leads from a record of a source service to its analysis. [source-library-read.md](source-library-read.md) describes it.
 - Edge sets `tenant` from the session and refuses a request that names one. Knowledge answers only on its
   loopback API listener.
 - An unknown analysis and an analysis of another user give the same 404.
@@ -35,7 +37,7 @@ How a client reads one accepted analysis and the text that it was made from. Kno
   recap of a channel digest has none, and its id gives 404 here.
 - A page has at most 262144 bytes. A client reads pages until `next_offset` is null.
 - A long block comes as several entries with one `block_id`. A client joins them while `continues` is true.
-- `in_context` is false for a block that did not fit into the context of the model.
+- `in_context` is false for a block that the model did not receive in full.
 - All text comes from the source, the `language` of a code block included. A client escapes it.
 
 Tests: `ratatoskr-knowledge/services/knowledge/tests/analysis_read.rs`,

@@ -34,6 +34,13 @@ assert() {
   printf '%s\n' "$_assert_line" >>"$EV/asserts.txt"
 }
 
+# run_to_end FLOW_FUNCTION: runs a flow. One that stops before its end records a failure, because the assertions that it never reached cannot fail themselves.
+run_to_end() {
+  local _run_status=0
+  "$1" || _run_status=$?
+  ((_run_status == 0)) || assert flow_reached_its_end 'false' "$1 stopped with status $_run_status; the lines above say where"
+}
+
 # The deviation of a flow that is not a failure, for example a hop that was not exercised.
 info() {
   printf 'INFO %s\n' "$*"
