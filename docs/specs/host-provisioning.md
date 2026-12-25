@@ -12,7 +12,9 @@ repository that ships deploy files takes part.
 - The files are installed unchanged. Only a config file gets host-specific values. Every installed
   `/etc/systemd/system/ratatoskr-*.service` is byte-identical to its pinned source.
 - The workspace holds no copy of any of these files. A `.service`, `.target` or `role.sql` file under
-  `deploy/ansible/`, or a file with the content of a pinned child deploy file, fails the check.
+  `deploy/ansible/`, or a file with the content of a pinned child deploy file, fails the check. The one exception is
+  `ratatoskr-readiness.service` of the role `monitoring`, which starts a program of this workspace. No pinned repository
+  ships a deploy file with that name.
 
 ## The inventory matches the pinned units
 
