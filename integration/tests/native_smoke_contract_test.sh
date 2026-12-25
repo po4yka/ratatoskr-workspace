@@ -144,6 +144,16 @@ stale=$(rg --files-with-matches --fixed-strings "$previous_round" "$native" "$wo
 [[ -z "$stale" ]] || fail "a file still names $previous_round: $stale"
 rg --quiet --fixed-strings 'XR-021-r6' "$native/lib/common.sh" || fail "lib/common.sh does not default to the round 6 state directory"
 
+# A flow that stops before its end must fail. The assertions that it never reached cannot fail themselves.
+stopped=$(EV="$scratch/stopped-ev" bash -c 'mkdir -p "$EV"; source "$1"
+  whole() { assert reached true; }
+  cut_short() { assert reached true; false || return; assert never_reached true; }
+  run_to_end whole; printf "whole %s %s\n" "$PASS_COUNT" "$FAIL_COUNT"
+  run_to_end cut_short; printf "cut_short %s %s\n" "$PASS_COUNT" "$FAIL_COUNT"' _ "$native/lib/assert.sh" 2>&1) || true
+rg --quiet '^whole 1 0$' <<<"$stopped" || fail "run_to_end does not accept a flow that reached its end: $stopped"
+rg --quiet '^cut_short 2 1$' <<<"$stopped" || fail "run_to_end lets a flow pass that stopped before its end: $stopped"
+rg --quiet '^    run_to_end flow_run$' "$run" || fail "run.sh does not check that a flow reached its end"
+
 # assert evaluates the caller's condition in the caller's scope, so its own locals must not shadow a caller variable.
 shadow=$(EV="$scratch/shadow-ev" bash -c 'mkdir -p "$EV"; source "$1"
   name=caller-name cond=caller-cond detail=caller-detail line=caller-line

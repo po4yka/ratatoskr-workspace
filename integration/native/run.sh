@@ -156,7 +156,7 @@ run_flow() {
   printf '== %s  %s\n' "$FLOW_ID" "$FLOW_TITLE"
   build_flow_binaries "${FLOW_BINARIES[@]}" || { info "build failed: the flow did not run"; FLOW_HONESTY+=("NOT RUN: a build failed"); FAIL_COUNT=1; }
   if ((FAIL_COUNT == 0)); then
-    flow_run
+    run_to_end flow_run
     # After EVERY flow: no ACL violation in the NATS log. The deliberate probes of F0 are the only whitelisted hits (lib/assert.sh::nats_violation_count excludes their window).
     assert nats_log_has_no_acl_violations '[ "$(nats_violation_count)" = 0 ]' "violations: $(nats_violation_count); $(rg 'Publish Violation|Subscription Violation|Authorization Violation' "$S/logs/nats.log" 2>/dev/null | head -3 | cut -c1-200 | tr '\n' '|')"
   fi
