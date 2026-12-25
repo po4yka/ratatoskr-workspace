@@ -94,7 +94,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "telegram",
         "repos/integrations/telegram",
-        "eb059d23a59e0525067fe771b5bcae5155bc939c",
+        "963ef9b24b77fe7f750656673e2d7df55180b4fb",
     ),
     (
         "threads",

@@ -180,24 +180,33 @@ fn edge_and_telegram_name_the_same_origin_as_the_tunnel() {
     let services =
         fs::read_to_string(workspace_root().join("deploy/ansible/group_vars/all/services.json"))
             .expect("services.json exists");
-    for (key, value) in [
+    for (key, value, services_with_it) in [
         (
             "RATATOSKR__IDENTITY__WEB_ORIGIN",
             "https://{{ ratatoskr_web_hostname }}",
+            1,
         ),
         (
             "RATATOSKR__IDENTITY__PASSKEY_RP_ID",
             "{{ ratatoskr_web_hostname }}",
+            1,
         ),
+        // The webhook and the dispatcher of the bot both put the button under an analysis.
         (
             "RATATOSKR__PLATFORM__WEB_BASE_URL",
             "https://{{ ratatoskr_web_hostname }}",
+            2,
         ),
     ] {
         assert_eq!(
             services.matches(&format!("\"{key}\": \"{value}\"")).count(),
-            1,
-            "services.json sets {key} once, from the hostname of the tunnel"
+            services_with_it,
+            "services.json sets {key} from the hostname of the tunnel"
+        );
+        assert_eq!(
+            services.matches(&format!("\"{key}\"")).count(),
+            services_with_it,
+            "no service gets another value of {key}"
         );
     }
 }

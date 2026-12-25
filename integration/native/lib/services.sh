@@ -272,6 +272,7 @@ telegram_common() {
     "--set RATATOSKR__PLATFORM__ASSERTION_SIGNING_KEY_FILE=$S/keys/telegram-signing-key"
     "--add RATATOSKR__BOT_API__BASE_URL=http://127.0.0.1:$FAKE_BOT_PORT"
     "--set RATATOSKR__PLATFORM__BASE_URL=http://127.0.0.1:$FAKE_TAP_PORT"
+    "--uncomment RATATOSKR__PLATFORM__WEB_BASE_URL=https://read.example.test"
   )
   [[ -f "$S/keys/bot-token" ]] || (umask 077 && printf 'smoke-%s' "$(secret bottoken)" >"$S/keys/bot-token")
   [[ -f "$S/keys/webhook-secret" ]] || (umask 077 && secret webhooksecret >"$S/keys/webhook-secret")
