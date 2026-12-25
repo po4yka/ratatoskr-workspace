@@ -334,10 +334,10 @@ def s6_direct_receipt():
 
 def s7_ceilings():
     c1 = state["cred1"]
-    big = 2 * 1024 ** 3 + 1
+    big = 10 * 1024 ** 3 + 1
     u = Upload("chatgpt", c1, FX / "chatgpt-conversations-only.zip", key=f"smoke-big-{os.urandom(3).hex()}")
     st, j = u.prepare(size=big, sha="1" * 64)
-    A("ceiling.declared_size_above_2GiB_413", st == 413, f"status={st} code={j.get('code')}")
+    A("ceiling.declared_size_above_10GiB_413", st == 413, f"status={st} code={j.get('code')}")
     # chunk boundary: declare 20 MiB with the 16 MiB chunk ceiling; a 16 MiB chunk is accepted, one byte more is refused
     sha = "2" * 64
     u2 = Upload("chatgpt", c1, FX / "chatgpt-conversations-only.zip", chunk=16 * 1024 * 1024, key=f"smoke-chunk-{os.urandom(3).hex()}")
@@ -697,6 +697,70 @@ def s15_scale():
     path.unlink()
 
 
+def cancel_archive(provider):
+    """An invented export of 60 conversations with 40 messages each, so an import takes longer than the message with its cancel. Flow F6 reads the facts, so there are not more conversations."""
+    import zipfile
+    count, length = 60, 40
+    path = FX / f"{provider}-cancel.zip"
+    if provider == "chatgpt":
+        def one(n):
+            tag = f"cancel-{n:04d}"
+            nodes = {f"{tag}-0": {"id": f"{tag}-0", "parent": None, "children": [f"{tag}-1"], "message": None}}
+            for m in range(1, length + 1):
+                nodes[f"{tag}-{m}"] = {"id": f"{tag}-{m}", "parent": f"{tag}-{m - 1}", "children": [f"{tag}-{m + 1}"] if m < length else [], "message": {
+                    "id": f"message-{tag}-{m}", "author": {"role": "user" if m % 2 else "assistant", "name": None, "metadata": {}}, "create_time": 1787990400.5 + m,
+                    "content": {"content_type": "text", "parts": [f"Invented line {m} of the notes {n}."]}, "metadata": {}, "recipient": "all"}}
+            return {"id": tag, "conversation_id": tag, "title": f"Cancelled notes {n}", "create_time": 1787990400.25, "update_time": 1787994000.0, "current_node": f"{tag}-{length}", "mapping": nodes}
+        members = {"conversations-000.json": [one(n) for n in range(count)], "user.json": {"id": "user-invented"}, "chat.html": "<html></html>"}
+    else:
+        def one(n):
+            tag = f"cancel-{n:04d}"
+            return {"id": tag, "title": f"Cancelled notes {n}", "created_at": "2026-08-01T08:00:00Z",
+                    "messages": [{"id": f"message-{tag}-{m}", "role": "user" if m % 2 else "assistant", "content": [{"type": "text", "text": f"Invented line {m} of the notes {n}."}]} for m in range(1, length + 1)]}
+        members = {"export.json": {"schema": "claude-export-2026-08-synthetic", "projects": [], "conversations": [one(n) for n in range(count)]}}
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for name, value in members.items():
+            z.writestr(name, value if isinstance(value, str) else json.dumps(value))
+    return path, count
+
+
+def s18_cancel():
+    """A cancel between the running services. The importer is frozen with SIGSTOP while Edge delivers the archive, so the cancel surely comes before the import ends."""
+    import signal, threading
+    c1 = state["cred1"]
+    stored = {"chatgpt": "chatgpt_archive.conversations where external_id like 'cancel-%'", "claude": "claude_archive.conversations where external_conversation_id like 'cancel-%'"}
+    for provider in ("chatgpt", "claude"):
+        path, count = cancel_archive(provider)
+        u = Upload(provider, c1, path, key=f"smoke-cancel-{os.urandom(3).hex()}")
+        u.all_but_finalize()
+        pid = int((S / f"run/{provider}.pid").read_text())
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            finalize = threading.Thread(target=u.finalize)
+            finalize.start()
+            delivering = wait_for(lambda: sql(f"select session_state from operations.ai_archive_transfers where operation_id = '{u.op}'")[0] != "open", 20)
+            A(f"cancel.{provider}_delivery_started", delivering, f"started={delivering}")
+            st, _, b = http_req(f"cancel-{provider}-read", "GET", f"/v1/operations/{u.op}", bearer(c1))
+            A(f"cancel.{provider}_running_import_is_cancellable", st == 200 and js(b).get("cancellable") is True, f"status={js(b).get('status')} cancellable={js(b).get('cancellable')}")
+            st, _, b = http_req(f"cancel-{provider}", "POST", f"/v1/operations/{u.op}/cancel", bearer(c1))
+            A(f"cancel.{provider}_request_202", st == 202, f"status={st} code={js(b).get('code')}")
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        finalize.join(120)
+        op = u.poll(120)
+        A(f"cancel.{provider}_operation_ends_cancelled", op.get("status") == "cancelled", f"status={op.get('status')} codes={warn_codes(op)}")
+        rows, _, err = sql(f"select count(*) from {stored[provider]}")
+        A(f"cancel.{provider}_leaves_no_conversation", rows == "0", f"rows={rows} {err[:160]}")
+        # the same archive again is a new import and ends complete
+        again = Upload(provider, c1, path, key=f"smoke-cancel-again-{os.urandom(3).hex()}")
+        again.all_but_finalize(); again.finalize()
+        done = again.poll(300)
+        rows, _, err = sql(f"select count(*) from {stored[provider]}")
+        A(f"cancel.{provider}_archive_sent_again_is_imported", done.get("status") == "succeeded" and rows == str(count), f"status={done.get('status')} rows={rows} codes={warn_codes(done)}")
+        st, _, b = http_req(f"cancel-{provider}-late", "POST", f"/v1/operations/{again.op}/cancel", bearer(c1))
+        A(f"cancel.{provider}_ended_import_keeps_its_status", js(b).get("status") == done.get("status"), f"status={st} operation={js(b).get('status')} code={js(b).get('code')}")
+
+
 def s13_series():
     """The cumulative series of flow F6 (R3-06): three exports per provider for tenant 1, one for tenant 2. Tenant 2 is mapped first, because the receivers answered 403 for it in s4."""
     r = sh("map_second_user")
@@ -711,7 +775,7 @@ def s13_series():
 
 
 SECTIONS = [("s1", s1_surface), ("s2", s2_pair), ("s3", s3_uploads), ("s4", s4_unmapped), ("s5", s5_receiver_down),
-            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
+            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s18", s18_cancel), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])
