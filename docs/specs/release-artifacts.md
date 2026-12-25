@@ -10,6 +10,9 @@ and a consumer can find it by commit and verify it before it installs it. The de
   artifact for every commit that reaches `main`: `ghcr.io/po4yka/<repository>:sha-<full commit SHA>`.
 - The artifact holds every binary that an `ExecStart=` of those units names, a `SHA256SUMS` file for the binaries, and
   an SPDX SBOM.
+- The SBOM names every crate of the `Cargo.lock` of the commit with its version. It does not say which of them are in a
+  binary: the lock file also names what only a test, a build script or another platform uses. An SBOM that lacks a
+  crate of the lock file, or a lock file without a crate, fails the workflow before it publishes.
 - A binary that a unit starts and the build did not produce, or a built file that no unit starts, fails the workflow
   before it publishes.
 - A template unit needs no artifact, because it starts only host programs.
@@ -38,7 +41,7 @@ and a consumer can find it by commit and verify it before it installs it. The de
 
 ## One workflow
 
-The build, the ABI check, the SBOM, the push and the attestation are one reusable workflow in this repository,
+The build, the ABI check, the SBOM with its check, the push and the attestation are one reusable workflow in this repository,
 `reusable-release-artifact.yml`. Each deployable repository has exactly one job that calls it, pinned to a full commit
 SHA, and copies none of its steps. A missing call, a second call or a moving reference fails the check, which names
 the repository.
