@@ -52,6 +52,9 @@ binary, unit or config changed.
 
 - Database passwords, nkey seeds and the Telegram assertion key are generated on the host and never leave it.
 - Operator secrets come from an encrypted file outside the repository.
+- The same file holds the other operator values: the owner's Telegram user id, the web hostname, and the models and
+  token prices of Knowledge for analysis and embeddings. None has a default. While one is missing or not valid, a run
+  exits non-zero before its first change and names it.
 - No secret value appears in the repository, the inventory, a command line, the process list or the output, also
   not with verbose output.
 - A plain secret or an unencrypted vault file under `deploy/ansible/` fails the pre-commit credential check and

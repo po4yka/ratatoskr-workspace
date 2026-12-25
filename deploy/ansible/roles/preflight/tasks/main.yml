@@ -20,21 +20,48 @@
   run_once: true
   delegate_to: localhost
 
+# Only the names leave this task, so the refusal below can say what is missing.
+- name: The operator values that are missing or not valid, by name
+  ansible.builtin.set_fact:
+    ratatoskr_missing_values: "{{ ratatoskr_operator_values | rejectattr('valid') | map(attribute='name') | list }}"
+  vars:
+    ratatoskr_operator_values:
+      - name: ratatoskr_operator_secrets.telegram_bot_token
+        valid: "{{ ratatoskr_operator_secrets.telegram_bot_token | default('') | length > 0 }}"
+      - name: ratatoskr_operator_secrets.openrouter_api_key
+        valid: "{{ ratatoskr_operator_secrets.openrouter_api_key | default('') | length > 0 }}"
+      - name: ratatoskr_operator_secrets.embeddings_api_key
+        valid: "{{ ratatoskr_operator_secrets.embeddings_api_key | default('') | length > 0 }}"
+      - name: ratatoskr_telegram_owner_user_id
+        valid: "{{ ratatoskr_telegram_owner_user_id | default('') | string is match('^[0-9]+$') }}"
+      # A DNS name in lower case, with no scheme, port, path or wildcard.
+      - name: ratatoskr_web_hostname
+        valid: >-
+          {{ ratatoskr_web_hostname | default('') is match('^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') }}
+      # The prices have no default: the cost ceilings of Knowledge are only as true as they are.
+      - name: ratatoskr_knowledge_analysis.model
+        valid: "{{ ratatoskr_knowledge_analysis.model | default('') | length > 0 }}"
+      - name: ratatoskr_knowledge_analysis.input_micro_usd_per_mtoken
+        valid: "{{ ratatoskr_knowledge_analysis.input_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
+      - name: ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken
+        valid: "{{ ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
+      - name: ratatoskr_knowledge_embeddings.provider
+        valid: "{{ ratatoskr_knowledge_embeddings.provider | default('') in ['openai', 'openrouter', 'gemini'] }}"
+      - name: ratatoskr_knowledge_embeddings.model
+        valid: "{{ ratatoskr_knowledge_embeddings.model | default('') | length > 0 }}"
+      - name: ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken
+        valid: "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken | default('') | string is match('^[0-9]+$') }}"
+  no_log: true
+  run_once: true
+  delegate_to: localhost
+
 - name: The operator supplied every value the enrolled services need
   ansible.builtin.assert:
-    that:
-      - ratatoskr_operator_secrets.telegram_bot_token | default('') | length > 0
-      - ratatoskr_operator_secrets.openrouter_api_key | default('') | length > 0
-      - ratatoskr_telegram_owner_user_id | default('') | string is match('^[0-9]+$')
-      # A DNS name in lower case, with no scheme, port, path or wildcard.
-      - >-
-        ratatoskr_web_hostname | default('') is match('^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
+    that: ratatoskr_missing_values | length == 0
     fail_msg: >-
-      {{ ratatoskr_secrets_file }} must set ratatoskr_operator_secrets.telegram_bot_token,
-      ratatoskr_operator_secrets.openrouter_api_key, ratatoskr_telegram_owner_user_id and
-      ratatoskr_web_hostname.
+      {{ ratatoskr_secrets_file }} has no valid value for {{ ratatoskr_missing_values | join(', ') }}.
+      deploy/ansible/README.md (section Secrets) says what each one is.
     quiet: true
-  no_log: true
   run_once: true
   delegate_to: localhost
 

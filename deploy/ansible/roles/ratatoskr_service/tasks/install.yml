@@ -159,3 +159,12 @@
     group: ratatoskr-knowledge
     mode: "0640"
   no_log: true
+
+- name: The API key of Knowledge's embeddings provider, from the operator's vault file
+  ansible.builtin.copy:
+    dest: /etc/ratatoskr/secrets/embeddings-api-key
+    content: "{{ ratatoskr_operator_secrets.embeddings_api_key }}\n"
+    owner: root
+    group: ratatoskr-knowledge
+    mode: "0640"
+  no_log: true

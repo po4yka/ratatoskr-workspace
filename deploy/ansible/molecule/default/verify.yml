@@ -1186,6 +1186,47 @@
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is search('The host is frozen')
           - lookup('ansible.builtin.file', scratch ~ '/frozen.log') is not search('changed=[1-9]')
 
+    # --- operator_values ----------------------------------------------------------------------------
+    - name: "operator_values: a vault file without the embeddings and with a price in dollars"
+      ansible.builtin.shell:
+        cmd: >-
+          {{ playbook }}
+          -e '{"ratatoskr_knowledge_embeddings": {},
+          "ratatoskr_knowledge_analysis": {"model": "example/analysis", "input_micro_usd_per_mtoken": 0.11,
+          "output_micro_usd_per_mtoken": 220000}}'
+          > {{ scratch }}/values.log 2>&1
+      register: values
+      failed_when: values.rc == 0
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "operator_values: refused before any change, naming each value and no other"
+      ansible.builtin.assert:
+        that:
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/values.log') is search('no valid value for
+            ratatoskr_knowledge_analysis\.input_micro_usd_per_mtoken, ratatoskr_knowledge_embeddings\.provider,
+            ratatoskr_knowledge_embeddings\.model, ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken\.')
+          - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
+
+    - name: "operator_values: the models and prices in the configuration of Knowledge"
+      ansible.builtin.command: grep -E '^RATATOSKR__PROVIDER__.*(PROVIDER|MODEL|MTOKEN)=' /etc/ratatoskr/knowledge.conf
+      register: models
+      changed_when: false
+
+    - name: "operator_values: they are the operator's, not the sample of the example"
+      ansible.builtin.assert:
+        that: >-
+          models.stdout_lines | sort == [
+          'RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN=33000',
+          'RATATOSKR__PROVIDER__EMBEDDINGS__MODEL=example/embeddings',
+          'RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER=openrouter',
+          'RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN=110000',
+          'RATATOSKR__PROVIDER__OPENROUTER__MODEL=example/analysis',
+          'RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN=220000']
+        fail_msg: "{{ models.stdout }}"
+
     # --- pins_match_lock ----------------------------------------------------------------------------
     - name: "pins_match_lock: a lock whose extractor commit is not the submodule's"
       ansible.builtin.shell:
@@ -1263,7 +1304,8 @@
           cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey \
               /etc/ratatoskr/secrets/telegram-webhook /etc/ratatoskr/secrets/channel-digests-service-secret \
               /etc/ratatoskr/secrets/telegram-platform-signing-key /etc/ratatoskr/secrets/telegram-bot-token \
-              /etc/ratatoskr/secrets/openrouter-api-key /etc/ratatoskr/secrets/github-readme-service-secret \
+              /etc/ratatoskr/secrets/openrouter-api-key /etc/ratatoskr/secrets/embeddings-api-key \
+              /etc/ratatoskr/secrets/github-readme-service-secret \
               /etc/ratatoskr/secrets/channel-digests-source-secret \
               /etc/ratatoskr/secrets/channel-digests-result-reader-secret \
             | sed '/^$/d'

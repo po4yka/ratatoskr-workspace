@@ -103,6 +103,13 @@
       "settings": {
         "RATATOSKR__STORAGE__DATABASE_URL": "postgres://ratatoskr_knowledge:{file:/etc/ratatoskr/secrets/postgres/ratatoskr_knowledge.password}@127.0.0.1:5432/ratatoskr",
         "RATATOSKR__PROVIDER__OPENROUTER__API_KEY": "{file:/etc/ratatoskr/secrets/openrouter-api-key}",
+        "RATATOSKR__PROVIDER__OPENROUTER__MODEL": "{{ ratatoskr_knowledge_analysis.model }}",
+        "RATATOSKR__PROVIDER__OPENROUTER__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_analysis.input_micro_usd_per_mtoken }}",
+        "RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_analysis.output_micro_usd_per_mtoken }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__PROVIDER": "{{ ratatoskr_knowledge_embeddings.provider }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__API_KEY": "{file:/etc/ratatoskr/secrets/embeddings-api-key}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__MODEL": "{{ ratatoskr_knowledge_embeddings.model }}",
+        "RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken }}",
         "RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/github-readme-service-secret}",
         "RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-source-secret}",
         "RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-result-reader-secret}"

@@ -42,7 +42,7 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | Telegram webhook secret, channel-digests service secret | generated on the host | no |
 | Knowledge's secrets shared with GitHub (README endpoint) and channel-digests (manifest source, recap result reader) | generated on the host, readable by `ratatoskr-knowledge` | no |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
-| OpenRouter API key of Knowledge | the operator's vault file | copied once, with `no_log` |
+| OpenRouter API key and embeddings API key of Knowledge | the operator's vault file | copied once, with `no_log` |
 
 The vault file is outside the repository, at `~/.config/ratatoskr/secrets.vault.yml` by default
 (`ratatoskr_secrets_file`):
@@ -52,9 +52,31 @@ The vault file is outside the repository, at `~/.config/ratatoskr/secrets.vault.
 ratatoskr_operator_secrets:
   telegram_bot_token: "<token from @BotFather>"
   openrouter_api_key: "<OpenRouter API key for Knowledge>"
+  embeddings_api_key: "<API key of the embeddings provider; with openrouter it can be the same key>"
 ratatoskr_telegram_owner_user_id: "<numeric Telegram user id>"
 ratatoskr_web_hostname: "<hostname of the web client, for example read.example.org>"
+ratatoskr_knowledge_analysis:
+  model: "<model id at OpenRouter>"
+  input_micro_usd_per_mtoken: <whole number>
+  output_micro_usd_per_mtoken: <whole number>
+ratatoskr_knowledge_embeddings:
+  provider: "<openai, openrouter or gemini>"
+  model: "<model id that supports 1536 dimensions>"
+  input_micro_usd_per_mtoken: <whole number>
 ```
+
+A price is in micro-US dollars for one million tokens: 0.10 USD is `100000`. Knowledge turns it into
+the cost of each call, so its daily and monthly cost ceilings are only as true as these prices.
+OpenRouter spreads the calls of one model over providers with different prices, so give the highest
+price of the list:
+
+```bash
+curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
+  | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
+```
+
+After a change of the embeddings provider or model, run
+`ratatoskr-knowledge-service reindex-embeddings` once on the host.
 
 Choose `ratatoskr_web_hostname` once: a passkey belongs to it, so another hostname later makes every
 registered passkey useless. The playbook adds the rule of the hostname to
