@@ -13,7 +13,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/37", "https://github.com/po4yka/ratatoskr-platform/pull/38", "https://github.com/po4yka/ratatoskr-platform/pull/56"]
   - path: repos/social/x
     role: accepts sent_link and hands the operation over; starts without a key of X
-    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/30"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/30", "https://github.com/po4yka/ratatoskr-x/pull/32"]
   - path: repos/social/instagram
     role: accepts sent_link; a link without a text ends in this service; the command on the bus is the only way in
     pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/26", "https://github.com/po4yka/ratatoskr-instagram/pull/27", "https://github.com/po4yka/ratatoskr-instagram/pull/28", "https://github.com/po4yka/ratatoskr-instagram/pull/29", "https://github.com/po4yka/ratatoskr-instagram/pull/30", "https://github.com/po4yka/ratatoskr-instagram/pull/31"]

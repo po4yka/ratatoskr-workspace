@@ -63,19 +63,23 @@ Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts
 |---|---|---|---|
 | `social.source.deleted` | no | "The post was deleted by the provider." | deleted or not found |
 | `social.source.unavailable` | no | "The post cannot be retrieved publicly." | private, protected, unsupported, unparseable permalink, invalid payload |
-| `social.source.unavailable` | yes | "The post could not be retrieved. Try again later." | throttle, server error, timeout or transport failure, refused credential |
+| `social.source.unavailable` | yes | "The post could not be retrieved. Try again later." | none: the contract has this report, and no service sends it |
 
 Instagram and Threads use only `social.source.unavailable` with `retryable` false: for a permalink that they cannot map,
 and for a command that Platform issued before the user removed the post.
 
 X uses the second row also for a command that Platform issued at or before the time when X said that the post is deleted.
+Only an answer of X about the post, or an invalid command, ends as `failed`. When X gives no text for another reason, the
+user keeps the link.
 
 ## Retries of X
 
-- X tries a link without a known text at most five times (configurable). After the n-th transient failure it waits
+- X tries a link without a known text at most five times (configurable). A throttle, a server error, a timeout, a
+  transport failure and a refused token are transient. After the n-th transient failure it waits
   `min(30 s * 4^(n-1), 30 min)`: 30 seconds, 2 minutes, 8 minutes, 30 minutes.
-- The fifth transient failure is the terminal retryable report. So a capture ends within one hour, far below the 24
-  hour reaper of stale operations in Platform.
+- The fifth transient failure ends the attempts. The link is preserved without a text, and the operation ends as
+  `succeeded` with the stage `capture_preserved`. So a capture ends within one hour, far below the 24 hour reaper of
+  stale operations in Platform.
 - A permanent class ends the capture on the first attempt.
 - The resolver is its own task, not part of the consumer loop.
 - A capture that ended has `next_attempt_at` at or before `reported_at`, so it never reads as a pending retry.
@@ -105,6 +109,9 @@ Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/publi
 - X never pays twice for a text that this user has through a capture. So it does not notice an edit of that post.
 - Instagram keeps one capture for each user and canonical URL, and one operation row for each command. Threads keeps one
   capture for each user and idempotency key, so the same permalink under another key is another capture of the same post.
+- The place of a captured post in the list of a service is the time when Platform issued the first command for it
+  (`collected_at` of the read routes), unless an export or a sync of the account brought the post before. A later capture
+  or a later text does not move it.
 - When a text is known, each new capture of the post publishes `social.source.updated.v1` with its operation, also when
   nothing changed. Knowledge ends that operation with the analysis that exists, without a new provider call. Without a
   known text a repeated capture publishes nothing.
