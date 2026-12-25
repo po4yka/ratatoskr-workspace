@@ -7,7 +7,8 @@ cleanup of what is abandoned. The delivery to the importer is in
 ## Authority
 
 - Every prepare, open, status, chunk and finalize request needs an active `export_agent` device session or a browser session
-  of the user. Every other kind of session gets `404`.
+  of the user. The sessions of the other devices, the Mini App and an API token get the `404` of an unknown provider. A
+  deploy command gets `403` and a site owner `401` from the common authentication.
 - An archive from an agent belongs to its device. One from a browser belongs to the user, so another browser session of the
   same user can go on with it. Neither of the two sees the transfers of the other.
 - Another user, another device, another provider or an unknown operation gets the same `404`. A revoked device gets `401`
@@ -21,8 +22,11 @@ cleanup of what is abandoned. The delivery to the importer is in
 - `POST /v1/ai-archives/{provider}` takes `sha256` and `byte_size` and an `Idempotency-Key` of 1 to 255 characters, before
   any archive byte. It answers `202` with `operation_id`, `status` `accepted` and `upload_path`. The operation kind is
   `ai_archive.import`.
-- One transaction binds the operation, the owner, the device, the provider and the declared identity. The same key and
-  body return the same operation. The same key with another body is refused with `409`, and the first binding stays.
+- One transaction binds the operation, the owner, the device of an agent, the provider and the declared identity. The same
+  key and body return the same operation. The same key with another body is refused with `409`, and the first binding stays.
+- A key belongs to the kind of caller that used it first. An agent gets `409` for the key of a browser, and the other way
+  round. The agent makes its key as `ratatoskr-export-agent/sha256/<sha256>`, and the web client as `<provider>:<sha256>`, so
+  a page that was closed goes on when the user chooses the same file again.
 - The key is known for 24 hours. A later repeat is a new operation with its own upload.
 - A provider that is not ready answers `404`.
 - `RATATOSKR__ARCHIVE_STAGING__MAX_ARCHIVE_BYTES` is the ceiling of one archive (default 10737418240, valid 1048576 to

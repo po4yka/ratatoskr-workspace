@@ -71,6 +71,8 @@ Platform exposes these routes to a signed-in user:
   normalize it.
 - The three reads call the channel-digests API through a typed loopback client with the shared secret and the user's identifier. They do
   not use the generic reverse proxy, which strips `Authorization`.
+- Both lists take `page_size` and `cursor` and pass them on. A `cursor` that is not 1 to 512 characters of `A-Za-z0-9_-`, and an
+  upstream `400`, are `400` with `platform.request.invalid`. The client then starts the list again.
 - An upstream `404` stays `404`. A transport failure or a timeout is an upstream-unavailable or an upstream-timeout error, and any
   other non-success or an unparsable body is an upstream-invalid-response error. Answers have `cache-control: no-store`.
 - Without a configured channel-digests API the reads answer upstream-unavailable, and the writes still work.

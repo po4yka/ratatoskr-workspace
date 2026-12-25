@@ -12,10 +12,12 @@ repositories:
       - https://github.com/po4yka/ratatoskr-chatgpt/pull/35
   - path: repos/ai-archive/claude
     role: accepts a receipt without a device claim
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-claude/pull/37
   - path: repos/platform
     role: accepts a browser session on the archive routes, leaves the device claim out for it, and reports the capabilities ai_archives.chatgpt and ai_archives.claude
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-platform/pull/65
   - path: repos/clients/web
     role: digests a file of up to 10 GiB in pieces and offers the upload on the imports page of both archives
     pull_requests: []
