@@ -92,9 +92,14 @@ values that a model takes:
 curl -s https://openrouter.ai/api/v1/models | jq '.data[] | select(.id == "<model>") | .reasoning'
 ```
 
-The playbook raises the token ceilings of the archive analysis to 20 million a day and 200 million a
-month, so that its cost ceilings, 2 USD a day and 20 USD a month, decide first at an input price of
-0.10 USD or more.
+The playbook raises the token ceilings of Knowledge, and keeps its cost ceilings:
+
+| Analysis | Tokens a day | Tokens a month | Cost a day | Cost a month |
+|---|---|---|---|---|
+| Archives | 20 million | 200 million | 2 USD | 20 USD |
+| Everything else | 10 million | 100 million | 5 USD | 50 USD |
+
+For archives the cost ceiling decides first at an input price of 0.10 USD or more.
 
 Four more parts are off until the vault file has all their values. Preflight refuses only some of
 them.
