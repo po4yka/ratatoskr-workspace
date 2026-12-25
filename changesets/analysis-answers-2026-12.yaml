@@ -22,6 +22,11 @@ evidence:
     With the test key and invented texts only. 20 runs of `live_model_check` on 2026-12-25 with the model of the host, 15 of
     them with its effort `low`, had no refused quote, no cut off answer and no answer outside its schema. Before the rules, 4
     of 10 quotes of a repository were refused. With the effort `low`, 2 of 165 answers came in another language.
+  gate: >-
+    The gate of DEVELOPMENT.md passed on this snapshot, with 177 tests of the harness.
+  flows: >-
+    The native flows ran with the pinned commit and a stand-in for the model, and no check failed: F1 168, F2 95, F3 75, F4 92,
+    F5 176, F6 122 and F7 89.
   not_covered: The repair text was not tried with a real model, because no quote was refused.
 open_risks:
   - The service accepts an answer in another language than its source.
