@@ -310,6 +310,7 @@
     {"repository": "notes", "unit": "ratatoskr-notes-sync-bidi@.service", "manager": "ratatoskr-notes"},
     {"repository": "notes", "unit": "ratatoskr-notes-sync-pull@.service", "manager": "ratatoskr-notes"}
   ],
+  "ratatoskr_timer_units": [],
   "ratatoskr_database_roles": [
     {"repository": "extractor", "role": "ratatoskr_extractor"},
     {"repository": "telegram", "role": "ratatoskr_telegram"},

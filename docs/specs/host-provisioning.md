@@ -22,6 +22,10 @@ repository that ships deploy files takes part.
   and the other way round. Each listed template unit ships at its pin. Its `manager` is a user of
   `ratatoskr_users` in `host.yml`.
 - Each enrolled service unit has `PartOf=ratatoskr.target` and `WantedBy=ratatoskr.target`.
+- A unit that a timer starts is listed in `ratatoskr_timer_units` with its timer, its binary and the enrolled service whose
+  user and configuration it uses. It is a oneshot unit without `PartOf=` and `WantedBy=`, because every boot would start
+  it otherwise. Provisioning installs the binary, the unit and the timer and starts none of them. The operator enables the
+  timer.
 - Every account and every path that an installed unit needs to start is one that the playbook creates: `User=`,
   `Group=`, `SupplementaryGroups=`, and each `ReadWritePaths=` or `ReadOnlyPaths=` without a leading `-`. systemd
   ends a unit that misses one before its program runs. The paths of an instance (`%i`) are made by its manager.

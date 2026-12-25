@@ -8,6 +8,8 @@
 //! - a template unit (`ratatoskr-*@.service`) is enrolled in `ratatoskr_template_units` and never as
 //!   a service, a plain unit never as a template, and every listed template unit ships at its pin
 //!   and names a manager that `ratatoskr_users` of `host.yml` creates;
+//! - a unit that a timer starts is enrolled in `ratatoskr_timer_units` with its timer. It runs one time
+//!   as the user of its service and with its configuration, and no target starts it;
 //! - every enrolled unit joins `ratatoskr.target` (`PartOf=` and `WantedBy=`);
 //! - every user, group and path that an installed unit needs to start is one the playbook creates, or
 //!   one that `waits_for` of the service names;
@@ -39,6 +41,8 @@ struct Inventory {
     services: Vec<Service>,
     #[serde(rename = "ratatoskr_template_units")]
     template_units: Vec<TemplateUnit>,
+    #[serde(rename = "ratatoskr_timer_units")]
+    timer_units: Vec<TimerUnit>,
     #[serde(rename = "ratatoskr_database_roles")]
     database_roles: Vec<DatabaseRole>,
     #[serde(rename = "ratatoskr_nats_identities")]
@@ -51,6 +55,8 @@ struct Service {
     repository: String,
     unit: String,
     binary: String,
+    user: String,
+    config: String,
     config_example: String,
     /// What only the operator can supply. The playbook does not start the service before that.
     #[serde(default)]
@@ -72,6 +78,16 @@ struct TemplateUnit {
     manager: String,
 }
 
+/// A unit that runs one time when its timer starts it. The playbook installs both and starts neither.
+#[derive(Debug, Deserialize)]
+struct TimerUnit {
+    /// The enrolled service that gives the repository, the user and the configuration.
+    service: String,
+    unit: String,
+    timer: String,
+    binary: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct DatabaseRole {
     repository: String,
@@ -83,6 +99,15 @@ struct NatsIdentity {
     identity: String,
     /// The group that reads the seed. `root` until a service with the identity is enrolled.
     group: String,
+}
+
+impl Inventory {
+    fn service_of(&self, timer: &TimerUnit) -> &Service {
+        self.services
+            .iter()
+            .find(|service| service.name == timer.service)
+            .unwrap_or_else(|| panic!("{}: service {} is not enrolled", timer.unit, timer.service))
+    }
 }
 
 fn inventory() -> Inventory {
@@ -129,22 +154,24 @@ fn is_template(unit: &str) -> bool {
     unit.ends_with("@.service")
 }
 
-/// Why the shipped units and the two inventory lists disagree. Each argument holds
+/// Why the shipped units and the three inventory lists disagree. Each argument holds
 /// `(repository id, unit file name)`. A shipped template unit is enrolled in
-/// `ratatoskr_template_units` only, and any other shipped unit in `ratatoskr_services` only.
+/// `ratatoskr_template_units` only, and any other shipped unit in `ratatoskr_services` or, when a
+/// timer starts it, in `ratatoskr_timer_units`.
 fn enrolment_findings(
     services: &[(&str, &str)],
     templates: &[(&str, &str)],
+    timers: &[(&str, &str)],
     shipped: &[(&str, &str)],
 ) -> Vec<String> {
     let mut findings = Vec::new();
     for unit @ (id, name) in shipped {
-        let list = if is_template(name) {
-            templates
+        let enrolled = if is_template(name) {
+            templates.contains(unit)
         } else {
-            services
+            services.contains(unit) || timers.contains(unit)
         };
-        if !list.contains(unit) {
+        if !enrolled {
             findings.push(format!(
                 "{id}: deploy/systemd/{name} ships and is not enrolled in {SERVICES}"
             ));
@@ -155,6 +182,19 @@ fn enrolment_findings(
             "{id}: {name} is a template unit and is listed in ratatoskr_services; list it in \
              ratatoskr_template_units"
         ));
+    }
+    for unit @ (id, name) in timers {
+        if services.contains(unit) {
+            findings.push(format!(
+                "{id}: {name} is listed in ratatoskr_timer_units and in ratatoskr_services"
+            ));
+        }
+        if is_template(name) || !shipped.contains(unit) {
+            findings.push(format!(
+                "{id}: {name} is listed in ratatoskr_timer_units and the pinned repository ships \
+                 no such plain unit"
+            ));
+        }
     }
     for unit @ (id, name) in templates {
         if !is_template(name) {
@@ -178,6 +218,39 @@ fn target_gaps(unit: &str) -> Vec<&'static str> {
         .into_iter()
         .filter(|wanted| !unit.lines().any(|line| line.trim() == *wanted))
         .collect()
+}
+
+/// Why a unit is not one that only its timer starts, with the user and the configuration of its
+/// service.
+fn timer_gaps(entry: &TimerUnit, service: &Service, unit: &str, timer: &str) -> Vec<String> {
+    let has = |text: &str, wanted: &str| text.lines().any(|line| line.trim() == wanted);
+    let mut gaps = Vec::new();
+    for wanted in [
+        "Type=oneshot".to_owned(),
+        format!("User={}", service.user),
+        format!("EnvironmentFile={}", service.config),
+    ] {
+        if !has(unit, &wanted) {
+            gaps.push(format!("{} lacks `{wanted}`", entry.unit));
+        }
+    }
+    if exec_start_binary(unit).as_deref() != Some(entry.binary.as_str()) {
+        gaps.push(format!("{} does not start {}", entry.unit, entry.binary));
+    }
+    for key in ["WantedBy=", "RequiredBy=", "PartOf="] {
+        if unit.lines().any(|line| line.trim().starts_with(key)) {
+            gaps.push(format!("{} has `{key}`, so a target starts it", entry.unit));
+        }
+    }
+    if entry.timer.strip_suffix(".timer") != entry.unit.strip_suffix(".service")
+        || timer.lines().any(|line| line.trim().starts_with("Unit="))
+    {
+        gaps.push(format!("{} does not start {}", entry.timer, entry.unit));
+    }
+    if !has(timer, "WantedBy=timers.target") {
+        gaps.push(format!("{} lacks `WantedBy=timers.target`", entry.timer));
+    }
+    gaps
 }
 
 /// The role a `role.sql` creates: the name after `create role`.
@@ -387,18 +460,43 @@ fn every_pinned_unit_is_enrolled() {
         .iter()
         .map(|template| (template.repository.as_str(), template.unit.as_str()))
         .collect::<Vec<_>>();
-    let mut shipped = Vec::new();
-    for (id, root) in pinned() {
-        for (path, _) in tracked_files(&root, "deploy/systemd/ratatoskr-*.service") {
-            let unit = path.rsplit('/').next().unwrap_or(&path).to_owned();
-            shipped.push((id.clone(), unit));
+    let enrolled_as = |name: fn(&TimerUnit) -> &str| {
+        inventory
+            .timer_units
+            .iter()
+            .map(|entry| (inventory.service_of(entry).repository.as_str(), name(entry)))
+            .collect::<Vec<_>>()
+    };
+    let pinned = pinned();
+    let shipped = |pattern: &str| {
+        let mut files = Vec::new();
+        for (id, root) in &pinned {
+            for (path, _) in tracked_files(root, pattern) {
+                let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+                files.push((id.as_str(), name));
+            }
+        }
+        files
+    };
+    let units = shipped("deploy/systemd/ratatoskr-*.service");
+    let units = units
+        .iter()
+        .map(|(id, unit)| (*id, unit.as_str()))
+        .collect::<Vec<_>>();
+    let mut findings = enrolment_findings(
+        &services,
+        &templates,
+        &enrolled_as(|entry| &entry.unit),
+        &units,
+    );
+    let timers = enrolled_as(|entry| &entry.timer);
+    for (id, timer) in shipped("deploy/systemd/ratatoskr-*.timer") {
+        if !timers.contains(&(id, timer.as_str())) {
+            findings.push(format!(
+                "{id}: deploy/systemd/{timer} ships and is not in ratatoskr_timer_units"
+            ));
         }
     }
-    let shipped = shipped
-        .iter()
-        .map(|(id, unit)| (id.as_str(), unit.as_str()))
-        .collect::<Vec<_>>();
-    let findings = enrolment_findings(&services, &templates, &shipped);
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }
 
@@ -461,6 +559,28 @@ fn every_enrolled_unit_joins_ratatoskr_target() {
 }
 
 #[test]
+fn only_its_timer_starts_an_enrolled_timer_unit() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let inventory = inventory();
+    let mut gaps = Vec::new();
+    for entry in &inventory.timer_units {
+        let service = inventory.service_of(entry);
+        let systemd = pinned
+            .get(&service.repository)
+            .expect("checked by every_enrolled_service_has_a_pinned_unit")
+            .join("deploy/systemd");
+        let read = |name: &str| fs::read_to_string(systemd.join(name)).unwrap_or_default();
+        gaps.extend(timer_gaps(
+            entry,
+            service,
+            &read(&entry.unit),
+            &read(&entry.timer),
+        ));
+    }
+    assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
 fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
     let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
     let inventory = inventory();
@@ -482,7 +602,11 @@ fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
                 .template_units
                 .iter()
                 .map(|template| (&template.repository, &template.unit, paths.clone())),
-        );
+        )
+        .chain(inventory.timer_units.iter().map(|entry| {
+            let repository = &inventory.service_of(entry).repository;
+            (repository, &entry.unit, paths.clone())
+        }));
     let mut gaps = Vec::new();
     for (repository, unit, paths) in units {
         let path = pinned
@@ -634,11 +758,11 @@ fn a_template_unit_enrols_only_as_a_template_and_a_plain_unit_only_as_a_service(
     };
 
     assert_eq!(
-        enrolment_findings(&[edge], &[cleanup], &shipped),
+        enrolment_findings(&[edge], &[cleanup], &[], &shipped),
         Vec::<String>::new()
     );
     assert_eq!(
-        enrolment_findings(&[edge, cleanup], &[], &shipped),
+        enrolment_findings(&[edge, cleanup], &[], &[], &shipped),
         vec![
             not_enrolled(cleanup.0, cleanup.1),
             "notes: ratatoskr-notes-cleanup@.service is a template unit and is listed in \
@@ -647,7 +771,7 @@ fn a_template_unit_enrols_only_as_a_template_and_a_plain_unit_only_as_a_service(
         ]
     );
     assert_eq!(
-        enrolment_findings(&[], &[edge, cleanup], &shipped),
+        enrolment_findings(&[], &[edge, cleanup], &[], &shipped),
         vec![
             not_enrolled(edge.0, edge.1),
             "platform: ratatoskr-edge.service is not a template unit and is listed in \
@@ -659,12 +783,87 @@ fn a_template_unit_enrols_only_as_a_template_and_a_plain_unit_only_as_a_service(
         enrolment_findings(
             &[edge],
             &[cleanup, ("notes", "ratatoskr-notes-sync@.service")],
+            &[],
             &shipped
         ),
         vec![
             "notes: ratatoskr-notes-sync@.service is listed in ratatoskr_template_units and the \
              pinned repository does not ship it"
                 .to_owned()
+        ]
+    );
+}
+
+#[test]
+fn a_unit_of_a_timer_enrols_with_its_timer_and_not_as_a_service() {
+    let main = ("x", "ratatoskr-x.service");
+    let sync = ("x", "ratatoskr-x-bookmarks.service");
+    let shipped = [main, sync];
+    let findings = |services: &[(&str, &str)], timers: &[(&str, &str)]| {
+        enrolment_findings(services, &[], timers, &shipped)
+    };
+    assert_eq!(findings(&[main], &[sync]), Vec::<String>::new());
+    assert_eq!(
+        findings(&[main, sync], &[sync]),
+        [
+            "x: ratatoskr-x-bookmarks.service is listed in ratatoskr_timer_units and in \
+          ratatoskr_services"
+        ]
+    );
+    assert_eq!(
+        findings(&[main], &[sync, ("x", "ratatoskr-x-gone.service")]),
+        [
+            "x: ratatoskr-x-gone.service is listed in ratatoskr_timer_units and the pinned \
+          repository ships no such plain unit"
+        ]
+    );
+}
+
+#[test]
+fn a_unit_that_something_else_than_its_timer_starts_is_reported() {
+    let entry = TimerUnit {
+        service: "x".to_owned(),
+        unit: "ratatoskr-x-bookmarks.service".to_owned(),
+        timer: "ratatoskr-x-bookmarks.timer".to_owned(),
+        binary: "ratatoskr-x-bookmarks".to_owned(),
+    };
+    let service = Service {
+        name: "x".to_owned(),
+        repository: "x".to_owned(),
+        unit: "ratatoskr-x.service".to_owned(),
+        binary: "ratatoskr-x".to_owned(),
+        user: "ratatoskr-x".to_owned(),
+        config: "/etc/ratatoskr/x.conf".to_owned(),
+        config_example: "deploy/systemd/x.conf.example".to_owned(),
+        waits_for: Vec::new(),
+    };
+    let unit = "[Service]\nType=oneshot\nUser=ratatoskr-x\nEnvironmentFile=/etc/ratatoskr/x.conf\n\
+                ExecStart=/usr/local/bin/ratatoskr-x-bookmarks sync\n";
+    let timer = "[Timer]\nOnCalendar=daily\n[Install]\nWantedBy=timers.target\n";
+    assert_eq!(
+        timer_gaps(&entry, &service, unit, timer),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        timer_gaps(
+            &entry,
+            &service,
+            &format!("{unit}[Install]\nWantedBy=ratatoskr.target\n"),
+            "[Timer]\nOnCalendar=daily\nUnit=other.service\n"
+        ),
+        [
+            "ratatoskr-x-bookmarks.service has `WantedBy=`, so a target starts it",
+            "ratatoskr-x-bookmarks.timer does not start ratatoskr-x-bookmarks.service",
+            "ratatoskr-x-bookmarks.timer lacks `WantedBy=timers.target`"
+        ]
+    );
+    assert_eq!(
+        timer_gaps(&entry, &service, "", timer),
+        [
+            "ratatoskr-x-bookmarks.service lacks `Type=oneshot`",
+            "ratatoskr-x-bookmarks.service lacks `User=ratatoskr-x`",
+            "ratatoskr-x-bookmarks.service lacks `EnvironmentFile=/etc/ratatoskr/x.conf`",
+            "ratatoskr-x-bookmarks.service does not start ratatoskr-x-bookmarks"
         ]
     );
 }
