@@ -62,13 +62,21 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/deferred.rs`,
 
 ## Which delivery is current
 
-- For a post, the delivery with the greatest event identifier is current, and one with a text comes before one without. For an
-  archived conversation, the later `imported_at` decides, and the greater event identifier when both are equal. Event identifiers
-  are UUIDv7, so they are ordered by time. `captured_at` orders nothing, because it can come from the clock of a browser.
+- For a post, an archived conversation and an archived project, the delivery with the greatest event identifier is current. The
+  producer mints the identifier, a UUIDv7, when it writes the fact, so the fact that was written last decides. `captured_at` and
+  `imported_at` order nothing: the first can come from the clock of a browser. A post without a text never replaces one with a text.
 - An older delivery stays historical. A redelivery of a claimed event is a duplicate.
 - An analysis revision is keyed by the content digest. A changed digest is analysed again, and an unchanged one keeps its analysis.
-- A survivor that is announced again after a privacy deletion with the original `imported_at` thus replaces the stale head, and
-  text that only the deleted export held is not found any more.
+- After the privacy deletion of an archive, the producer states each conversation and project again that held something of it, after
+  the tombstone. This repair names an archive that is left, with its original `imported_at`, or the `observed_at` of the tombstone
+  when that archive has no announced time. Knowledge knows it by this: a tombstone was written between the current delivery and the
+  fact, and its `observed_at` is not before the `imported_at` of the fact.
+- A repair removes at once what Knowledge derived from the earlier revisions, because they can hold deleted text, also under an
+  archive that stays. Until the new analysis is accepted, the source has no search entry. An earlier analysis of exactly the text
+  that is left stays and answers again.
+- Any other fact after a deletion is an ordinary revision: the earlier analysis answers until the new one is accepted. The producer
+  therefore guarantees that the last fact it wrote for a deletion holds nothing that was deleted.
 
 Tests: `ratatoskr-knowledge/crates/knowledge/tests/source_inbox_head.rs`,
-`ratatoskr-knowledge/services/knowledge/tests/ingest_bus/lifecycle.rs`.
+`ratatoskr-knowledge/crates/knowledge/tests/archive_repair.rs`,
+`ratatoskr-knowledge/services/knowledge/tests/ingest_bus/lifecycle.rs`, and flow F6 of `integration/native/run.sh`.

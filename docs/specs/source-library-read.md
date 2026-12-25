@@ -32,7 +32,8 @@ Instagram, Threads, X, ChatGPT, Claude and Vault. The records of each service ar
 - `GET /v1/library/sources/{family}/{source_id}/analysis` leads from it to the analysis that search shows now. The families are `repository`,
   `social`, `ai_archive_conversation`, `ai_archive_project` and `note`.
 - `404` means that there is no finished analysis: the record waits, it failed, or it has no text. While a newer version of the source is
-  analysed, the answer is the older analysis.
+  analysed, the answer is the older analysis. After the privacy deletion of an archive the older analysis can hold deleted text, so
+  the answer is `404` until the new one is there.
 
 Tests: `ratatoskr-github/services/catalog/tests/repository_reads.rs`,
 `ratatoskr-chatgpt/crates/chatgpt-archive/tests/read_routes.rs`,

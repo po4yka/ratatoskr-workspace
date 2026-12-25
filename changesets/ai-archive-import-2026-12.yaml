@@ -14,11 +14,15 @@ repositories:
   - path: repos/ai-archive/chatgpt
     role: the same for ChatGPT, with nested archives and numbered parts
     pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/25", "https://github.com/po4yka/ratatoskr-chatgpt/pull/28", "https://github.com/po4yka/ratatoskr-chatgpt/pull/29", "https://github.com/po4yka/ratatoskr-chatgpt/pull/30"]
+  - path: repos/knowledge
+    role: takes the fact that a producer wrote last, and removes at once what can hold the text of a deleted archive, also when another archive was announced with it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/46"]
 dependency_order:
   - platform, which creates the cancel durables and raises the limit
   - the importers, in any order
   - platform, which offers the cancel for an importer after it obeys one
   - export-agent, in any order
+  - knowledge before claude, whose repair after a deletion can name an archive with an earlier import time
 compatibility:
   strategy: The receipt, the report and the source facts keep their shape. An importer that is not deployed yet is refused by the capability check of Edge.
   shape: docs/plans/ai-archive-export-shapes.md describes the exports from public sources. No real export was read yet.
