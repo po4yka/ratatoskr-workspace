@@ -103,8 +103,7 @@ shared wrapper would still differ from the workspace copy after the re-pin (brin
 
 Formatting, linting, tests, generated artifacts, manifest/lock consistency, contract compatibility, integration profiles, and secret scanning must pass before a release snapshot advances `main`.
 
-This is the full gate, run from the repository root with initialized submodules. The Rust tests also
-need a `python3` that can import `jinja2`, which `sites_ingress.rs` uses. `.github/workflows/ci.yml`
+This is the full gate, run from the repository root with initialized submodules. `.github/workflows/ci.yml`
 adds the container and end-to-end jobs that a workstation does not need for most changes.
 
 ```bash

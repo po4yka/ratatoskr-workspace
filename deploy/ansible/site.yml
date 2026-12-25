@@ -1,4 +1,4 @@
-# The single Ratatoskr host, from a clean Debian 12 arm64 install to a running deployment
+# The single Ratatoskr host, from a clean Debian 13 arm64 install to a running deployment
 # (docs/specs/host-provisioning.md, ADR-0009). One command, and a second run changes nothing:
 #
 #   RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass
@@ -19,17 +19,12 @@
   become: true
   any_errors_fatal: true
   tasks:
-    - name: The disk of the data, before the first change
+    - name: The disk and what is on the host already, before the first change
       ansible.builtin.include_role:
         name: host
         tasks_from: before
 
-    - name: The cluster, before the first change
-      ansible.builtin.include_role:
-        name: postgres
-        tasks_from: before
-
-    - name: Users, groups, directories, the target and the firewall rule
+    - name: Users, groups, directories and the target
       ansible.builtin.include_role:
         name: host
 
@@ -49,6 +44,11 @@
     - name: The bus, with one nkey per identity
       ansible.builtin.include_role:
         name: nats
+
+    - name: The PostgreSQL cluster
+      ansible.builtin.include_role:
+        name: postgres
+        tasks_from: cluster
 
     - name: The database and Platform's roles (01-database-and-roles.sql)
       ansible.builtin.include_role:
@@ -103,7 +103,11 @@
       ansible.builtin.include_role:
         name: web_client
 
-    - name: The scrape target, the alert rules and the extra_hosts line
+    - name: The nightly dump of the database, and its copy off the host
+      ansible.builtin.include_role:
+        name: backup
+
+    - name: The monitoring lines, when a monitoring stack is on the host
       ansible.builtin.include_role:
         name: monitoring
 
@@ -113,3 +117,9 @@
       loop: "{{ ratatoskr_waiting.services | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
+
+    - name: The routes of the tunnel, which the owner adds in the Cloudflare dashboard
+      ansible.builtin.debug:
+        msg:
+          - "{{ ratatoskr_web_hostname }} -> http://127.0.0.1:8184"
+          - "the hostname of the bot -> http://127.0.0.1:8182"

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# Runs one checked-in SQL file, as written, through the shared-postgres container, and only when
+# Runs one checked-in SQL file, as written, through the PostgreSQL container, and only when
 # the file differs from the one last run (a marker keeps its SHA-256). That is what makes a second
 # run of the playbook change nothing while still re-running a file whose owner changed it.
 #

@@ -23,7 +23,8 @@ say what the code does.
 | Step | Who | Where it is described |
 |---|---|---|
 | The first deployment, with the smoke test and a second run that changes nothing | the owner | [First deployment](../FIRST_DEPLOYMENT.md) |
-| The keys and accounts: domain and bot, model with its real prices, embeddings, GitHub token, S3 bucket, X app, Threads app, Telegram API | the owner | sections 1 and 8 of the same page |
+| The keys and accounts: domain and bot, model with its real prices, embeddings, GitHub token, two S3 buckets, the age key, X app, Threads app, Telegram API | the owner | sections 1 and 8 of the same page |
+| The monitoring stack with alerts to Telegram, right after the main path works on the host | a session, and the owner runs it | [ADR-0015](../adr/0015-the-host-as-it-is.md) |
 | The first real exports of ChatGPT, Claude, Instagram and Threads. The report shows the share of unknown records | the owner | the same page; the shapes are in [AI archives](ai-archive-export-shapes.md) and [social posts](social-export-shapes.md) |
 | The text of a real post of Instagram, Threads and X with the extension, in Chrome and Firefox | the owner | nowhere yet: click the extension on a post, and look for the text in the web client |
 | The release of the extension: the GitHub environment `extension-stores`, its secrets and the store accounts | the owner | `docs/RELEASE.md` of `ratatoskr-browser-extension` |

@@ -8,8 +8,8 @@ to the other services. `docs/DEPLOYMENT_TARGET.md` lists the allocations.
 | Port | Owner | Reachable from |
 |---|---|---|
 | `8182` | webhook, public listener on `127.0.0.1` | the trusted `cloudflared` route only |
-| `9467` | webhook, operator listener | the host, the monitoring bridge and the operator network |
-| `9468` | dispatcher, operator listener | the host, the monitoring bridge and the operator network |
+| `9467` | webhook, operator listener | the host only |
+| `9468` | dispatcher, operator listener | the host only |
 
 - Each port has one owner, and no Telegram deploy file claims another allocated or occupied port.
 - The operator listeners are never public.

@@ -79,7 +79,7 @@ channel from the site back to the system.
 - The fleet grows by two repositories, `ratatoskr-sites` and `ratatoskr-site-sdk`.
 - Platform gets a `public` route class, a `site:<id>` session audience, a capability check for site
   routes and a site SSE stream. Each of these needs a Platform ADR in the Platform repository.
-- `cloudflared` gets one ingress rule per site hostname.
+- `cloudflared` gets one route per site hostname, which the owner adds in the Cloudflare dashboard.
 - Cloudflare caching of public content is a requirement, not an option, because the Pi cannot serve
   much uncached public traffic.
 

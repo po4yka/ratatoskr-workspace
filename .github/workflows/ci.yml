@@ -51,7 +51,7 @@ jobs:
       units: harness/fixtures/release-artifact/deploy/systemd
       publish: false
 
-  # The single-host playbook, converged on a disposable Debian 12 arm64 stand-in with systemd and
+  # The single-host playbook, converged on a disposable Debian 13 arm64 stand-in with systemd and
   # its own Docker daemon, run a second time with zero changes, then verified
   # (docs/specs/host-provisioning.md). It installs the published, attested artifacts of the pinned commits, so it
   # needs `oras` and `gh` and reads ghcr.io with the job's own token; it touches no real host.
@@ -203,12 +203,6 @@ jobs:
       - name: Rust lints
         working-directory: harness
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-
-      - name: Jinja renderer for the ingress contract tests
-        run: |
-          python3 -m venv "$RUNNER_TEMP/ingress-tests"
-          "$RUNNER_TEMP/ingress-tests/bin/pip" install --quiet Jinja2==3.1.6 # zizmor: ignore[adhoc-packages]
-          echo "$RUNNER_TEMP/ingress-tests/bin" >> "$GITHUB_PATH"
 
       - name: Rust tests
         working-directory: harness

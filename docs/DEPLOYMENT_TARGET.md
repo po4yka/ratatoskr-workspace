@@ -2,7 +2,7 @@
 
 > Status: Accepted  
 > Owner: `ratatoskr-workspace`  
-> Last reviewed: 2026-10-13 (PostgreSQL data path in the storage table, operator-port reachability, `ratatoskr.target` and the Clients section; no host fact re-verified)
+> Last reviewed: 2026-12-25 (the owner read the host: system, disks, ports, tunnel, containers and units)
 
 > **The host is frozen as of 2026-08-21.** Nothing is deployed to it, nothing on it is changed, and
 > the drift between it and `main` is not tracked. The machine remains in scope for exactly one
@@ -27,35 +27,38 @@ gap this file closes.
 |---|---|
 | Board | Raspberry Pi 5 Model B Rev 1.1 |
 | CPU | 4 × Cortex-A76, 2.4 GHz |
-| Memory | 15 GiB usable. Swap is 4 GiB of zram; **there is no disk swap** |
+| Memory | 15 GiB usable. Swap is 2 GiB of zram; **there is no disk swap** |
 | Architecture | `aarch64` |
 | Kernel page size | **16 KiB** (`kernel_2712.img`). `kernel8.img` in `/boot/firmware` is the 4 KiB fallback, selectable with one `kernel=` line |
-| Userland | Debian 12 (bookworm) class, **glibc 2.36**, arm64 |
+| Userland | Debian 13 (trixie), glibc 2.41, systemd 257, arm64. The binaries are built against **glibc 2.36**, the older floor |
 | Release target triple | `aarch64-unknown-linux-gnu` |
 | Boot | `BOOT_ORDER=0xf416`, `PCIE_PROBE=1` — the bootloader already prefers NVMe over the SD card |
 
-Verified on the running machine, not inferred. A binary built in a `debian:12` arm64 container starts
-and completes a full lifecycle here — bind, `/health/ready` 200, `/metrics`, SIGTERM, exit 0 — with
-no page-size, glibc or `ring`/rustls problem. Re-run that check after the reflash; it is cheap and it
-is the only thing that proves the ABI.
+A binary built in a `debian:12` arm64 container starts and completes a full lifecycle on this board and
+kernel: bind, `/health/ready` 200, `/metrics`, SIGTERM, exit 0, with no page-size, glibc or `ring`/rustls
+problem. That was checked in August 2026 on the Debian 12 that the host had then. The first run of the
+playbook is the check on Debian 13.
 
 ## Storage
 
-The root filesystem is currently an SD card. **PostgreSQL and JetStream must never write to the boot
-device**: their pattern is small synchronous fsyncs, which is the worst case for flash wear, and an
-SD card that wears out takes the root filesystem with it.
+The root filesystem is an SD card. **PostgreSQL and JetStream must never write to it**: their pattern is
+small synchronous fsyncs, which is the worst case for flash wear, and an SD card that wears out takes the
+root filesystem with it.
 
-The bootloader is already configured to prefer NVMe, so the reflash should put the root filesystem
-there and retire the SD card from the write path entirely. Until it does, the layout below is what
-keeps durable state off it either way.
+The NVMe disk belongs to the whole host: it is mounted at `/srv`, and Docker and the owner's other services
+are on it. Ratatoskr has one directory there, `/srv/ratatoskr-data`, which a bind mount shows at
+`/mnt/nvme`. Every unit and script uses only `/mnt/nvme`, so a host with another disk changes one line of
+`/etc/fstab`. The line has no `nofail`: without the disk the boot stops, and nothing writes to the SD card in
+its place. The owner makes the mount before the first run ([FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md)), and
+the playbook refuses a host where `/mnt/nvme` is on an SD card.
 
 | Purpose | Path | Device |
 |---|---|---|
-| PostgreSQL data | `/mnt/nvme/shared-postgres/data` (the `shared-postgres` container, see [PostgreSQL](#postgresql)) | NVMe, 466 GB |
+| PostgreSQL data | `/mnt/nvme/shared-postgres/data` (the `shared-postgres` container, see [PostgreSQL](#postgresql)) | NVMe, 466 GB with the rest of the host |
 | `JetStream` store | `/mnt/nvme/ratatoskr/nats` | NVMe |
 | Service logs | `/mnt/nvme/ratatoskr/logs` | NVMe |
 | Database dumps | `/mnt/nvme/backups/ratatoskr` | NVMe |
-| Off-host copies | `/mnt/backup/borg` | SATA SSD, 954 GB |
+| Off-host copies in preparation | `/mnt/nvme/backups/ratatoskr/offhost-stage`, mode 0700, empty between two runs | NVMe |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
 | Files to capture | `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, owner `ratatoskr-edge:ratatoskr-platform-blobs`, mode 2750 (setgid); Edge writes, the extractor reads through the group | NVMe |
 | Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
@@ -68,7 +71,7 @@ keeps durable state off it either way.
 | Telegram session of channel digests | `/var/lib/ratatoskr-channel-digests/session.enc` and `session.key`, owner `ratatoskr-channel-digests`, mode 0600, made by the `login` command of the worker. Never copied and never in a backup: the two files together are the Telegram account of the owner | root filesystem |
 | Notes working trees | `/mnt/nvme/ratatoskr/notes/trees`, owner `ratatoskr-notes-sync:ratatoskr-notes-trees`, mode 2770 (setgid); one `<id>` for each `sync` connection, folders 2770, files 0660 | NVMe |
 | Notes `ob` client state | `/mnt/nvme/ratatoskr/notes/clients`, owner `ratatoskr-notes-sync:ratatoskr-notes-sync`, mode 0700; one `<id>` for each `sync` connection, mode 0700 | NVMe |
-| Notes sync journal | `/var/log/journal/<machine id>.ratatoskr-notes-sync` (`LogNamespace=ratatoskr-notes-sync` of the sync unit), owner `root:systemd-journal`, mode 2755, with an ACL and a default ACL that name the group `ratatoskr-notes` (`r-x`) and no other group; at most 8 MiB (`journald@ratatoskr-notes-sync.conf`) | `/var/log` (log2ram tmpfs) |
+| Notes sync journal | `/var/log/journal/<machine id>.ratatoskr-notes-sync` (`LogNamespace=ratatoskr-notes-sync` of the sync unit), owner `root:systemd-journal`, mode 2755, with an ACL and a default ACL that name the group `ratatoskr-notes` (`r-x`) and no other group; at most 8 MiB (`journald@ratatoskr-notes-sync.conf`) | root filesystem |
 | Notes login credentials | `/run/ratatoskr-notes` (`RuntimeDirectory=` of the notes service unit, owner `ratatoskr-notes`), with `credentials/<id>/` (directory 0700, files 0600) only while a login runs | tmpfs (`/run`); never written to a disk |
 | Key of the Obsidian passwords that notes stores | `/etc/ratatoskr/notes-secrets.key`, owner `ratatoskr-notes`, mode 0400, 32 bytes; the playbook makes it once. With another key the stored passwords cannot be read, and each `sync` connection has to be made again | root filesystem |
 | Obsidian Headless client | `/opt/ratatoskr-ob` (owner root; no file writable by group or other), and `/usr/bin/ob`, a link to its `cli.js` | root filesystem |
@@ -94,9 +97,9 @@ Two rules follow, and both are contracts rather than advice:
   checks them. The files that a client uploads for a capture follow it too: `ratatoskr-edge` writes
   `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, and `ratatoskr-extractor` reads it through the group
   `ratatoskr-platform-blobs`.
-- **`/mnt/backup` is a second volume on the same machine.** It survives a disk failure and does not
-  survive losing the Pi. Nothing may treat it as an off-host replica — `vault`'s policy of blocking
-  `healthy` until a verified remote copy exists is not satisfied by it.
+- **The host has one data disk.** A dump on it survives a mistake, and not the loss of the disk or of the
+  Pi. Only the copy in the bucket of the owner does ([Backup](#backup)). `vault`'s policy of blocking
+  `healthy` until a verified remote copy exists is satisfied by its own bucket alone.
 
 The notes units run `ob` as `ratatoskr-notes-sync`, which creates the working tree `trees/<id>` and
 the client state `clients/<id>` of each `sync` connection (owner decision B of 2026-10-14). The
@@ -127,13 +130,13 @@ its ACL and default ACL, and those of its journal files, with entries for the gr
 ACL of `/var/log/journal`. When the service cannot read the namespace, it logs
 `notes.sync.journal_unreadable` at its start.
 
-The namespace directory is on the log2ram tmpfs of `/var/log` (see below), which has about 27 MiB
-free. The deploy role installs `/etc/systemd/journald@ratatoskr-notes-sync.conf`: at most 8 MiB
-(`SystemMaxUse=8M`) in files of 2 MiB (`SystemMaxFileSize=2M`), no write when less than 8 MiB of
-`/var/log` is free (`SystemKeepFree=8M`), and 4 MiB in `/run` while `/var/log` is not writable.
+The namespace directory is below `/var/log`, on the SD card. The deploy role installs
+`/etc/systemd/journald@ratatoskr-notes-sync.conf`: at most 8 MiB (`SystemMaxUse=8M`) in files of 2 MiB
+(`SystemMaxFileSize=2M`), no write when less than 8 MiB of `/var/log` is free (`SystemKeepFree=8M`), and
+4 MiB in `/run` while `/var/log` is not writable.
 The Molecule verify case `notes_journal_namespace` logs a line through the namespace and checks the
 ACLs, the limit that journald reports, and that only `ratatoskr-notes` reads the line. Neither is
-checked on the real host (systemd 252) yet.
+checked on the real host yet.
 
 ## Supervision
 
@@ -149,10 +152,9 @@ rather than a precaution:
 - **`TimeoutStopSec=` must exceed the process's own shutdown ceiling.** Platform validates
   `drain + grace <= 120s`; systemd's default `TimeoutStopSec` is 90s, so a configuration the process
   accepts would be `SIGKILL`ed 30 seconds early. Set `130s`.
-- **Journald is not a safe default here.** `/var/log` is a 128 MiB log2ram tmpfs, already ~79% full,
-  and the two journald drop-ins disagree (`SystemMaxUse=500M` on a 128 MiB filesystem). A service
-  writing JSON to stdout at volume either fills it or forces a flush onto the boot device. Write logs
-  to `/mnt/nvme/ratatoskr/logs` and rotate them, or bound the unit's journald use explicitly.
+- **Journald is not a safe default here.** `/var/log` is on the SD card, so a service that writes JSON to
+  stdout at volume wears it out. Write logs to `/mnt/nvme/ratatoskr/logs` and rotate them, or bound the
+  unit's journald use explicitly.
 - **Start ordering is load-bearing.** Only one process applies the schema; the others check it and
   refuse to start without it. An `After=`/`Requires=` chain is required, and
   `StartLimitIntervalSec=`/`StartLimitBurst=` must be loose enough that the first boot on a fresh
@@ -207,48 +209,34 @@ class, and the sync unit then sets `MemoryMax=` to that value plus 50 %. Replace
 with the measured budget when the spike is recorded. At most
 `RATATOSKR__CONNECTIONS__MAX_LOGINS` (default 2) login units run at the same time.
 
-A service that must be scraped by the container-resident metrics stack is reached from a container
-through `host.docker.internal` with `extra_hosts: host-gateway` — the bridge gateway address itself
-is not stable across a network recreation. **`extra_hosts` is not a Docker default**, and the metrics
-stack did not set it when the host was last read. The `monitoring` role of the playbook adds the line
-to the `victoriametrics` service.
-
 ## PostgreSQL
 
-**It is a container**, `shared-postgres`, image `imresamu/postgis`, published on `127.0.0.1:5432`
-with its data directory at `/mnt/nvme/shared-postgres/data`. This document said "the existing 17.7
-cluster" without saying how it runs, and the difference is not cosmetic: there is no `postgres` user
-on the host, `systemctl status postgresql` reports nothing, and there is no host `psql` of a matching
-major version. Every administrative command enters the container, and a unit that orders itself
-`After=postgresql.service` orders itself after a unit that does not exist. Found by installing.
+**It is a container**, `shared-postgres`, published on `127.0.0.1:5432` with its data at
+`/mnt/nvme/shared-postgres/data`. The playbook makes it from a pinned image, the same one that CI and the integration
+profiles use. There is no `postgres` user on the host and no host `psql`: every administrative command enters the
+container (`docker exec shared-postgres psql -U postgres`), and a unit that orders itself `After=postgresql.service`
+orders itself after a unit that does not exist.
 
-Ratatoskr uses the **existing 17.7 cluster** on this host rather than its own instance. The check
-that permits it: that cluster has exactly one superuser and one login role and holds no other
-tenant's databases, so a database owned by a Ratatoskr role is as isolated as a separate instance
-would be, and a second `shared_buffers`, WAL writer and checkpointer on four cores is avoided.
-
-Three properties of that cluster are now contracts:
+The cluster is only for Ratatoskr. The name is from the time when the host had a cluster for several tenants. It stays,
+because the dump script of Platform and the runbooks of the services use it. These properties are contracts:
 
 - **Major version 17.** Development and CI must pin the same major, or the only verification the SQL
   gets is against a version the deployment does not run.
-- **The image has pgvector.** Knowledge needs the extension `vector`. Of the tags of
-  `imresamu/postgis`, only those with `bundle0` in the name have it. Nobody has looked yet which tag the
-  host runs. The playbook asks before its first change, and [the first deployment](FIRST_DEPLOYMENT.md#4-the-cluster)
-  says how to add the package.
-- **Collation is stated, never inherited.** The cluster's existing databases use the libc provider
-  (`datlocprovider=c`, glibc 2.36). Ratatoskr's database is **not** created that way: it is created
-  explicitly with `template template0 locale_provider icu icu_locale 'und-x-icu'`, which the same
-  cluster supports per database, and development and CI create theirs identically.
+- **The image has pgvector.** Knowledge needs the extension `vector`.
+- **Room for 200 connections.** The pools of the services add up to about 150, and the default of PostgreSQL is 100. A
+  service that raises its pool has to fit below 200.
+- **Pages have checksums,** so a page that the disk damaged gives an error and not a wrong answer.
+- **Collation is stated, never inherited.** The database is created explicitly with
+  `template template0 locale_provider icu icu_locale 'und-x-icu'`, and development and CI create theirs identically.
 
-  The direction matters and is deliberate. A glibc collation changes silently across a distribution
-  upgrade — and `apt-daily-upgrade.timer` is enabled on this host — while PostgreSQL tracks the ICU
-  version and warns on a mismatch. A text btree index that no longer holds is not a performance
+  The direction matters and is deliberate. A glibc collation changes silently with the libc of the image, while
+  PostgreSQL tracks the ICU version and warns on a mismatch. A text btree index that no longer holds is not a performance
   problem: if `identities_provider_external_id_key` stops holding, one external account maps to two
   internal users, which is an authentication defect. Inheriting from `template1` is what produced
   three different collations across the three environments that are supposed to be checking each
   other, so no `create database` anywhere may omit the locale.
 
-Roles are provisioned once, by hand, from a checked-in SQL file, fed to `docker exec -i
+Roles are provisioned once, from a checked-in SQL file, fed to `docker exec -i
 shared-postgres psql -U postgres`. A container's `docker-entrypoint-initdb.d` never runs again
 against a non-empty data directory, so it is not a provisioning mechanism for a cluster that already
 exists.
@@ -271,9 +259,6 @@ by an administrator and not by the service. The harness test `postgres_roles.rs`
 when a deploy example names a role no checked-in file creates, or a host, port or database other than
 `127.0.0.1:5432/ratatoskr`.
 
-Re-verified at milestone 10: one login role (`postgres`, superuser), and no tenant database other
-than the templates and `template_postgis`. The safety gate that permits sharing still holds.
-
 ## Notes and site bus consumers
 
 The source pins define these consumers in Platform's stream table. Edge provisions the durables;
@@ -287,111 +272,50 @@ does not show that a durable exists on the host.
 | `platform_notes_conflict_projection` | Edge (`EDGE`) | `evt.notes.conflict.>` (raised and resolved) |
 | `platform_site_events` | Edge (`EDGE`) | `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1` |
 
+## Backup
+
+| When | What | Where to |
+|---|---|---|
+| 02:30 | `ratatoskr-backup.timer`: a dump of the database `ratatoskr`, read back once; the last 14 stay | `/mnt/nvme/backups/ratatoskr` |
+| 04:00 | `ratatoskr-offhost-backup.timer`: that dump and the configuration of Platform and NATS, encrypted with the public age key of the owner | a private S3 bucket |
+
+- The times are local times of the host. The units and scripts are Platform's (`deploy/backup/`), and the
+  playbook installs them.
+- The second timer runs when the vault file has a bucket. Without one, no copy leaves the host.
+- The private age key stays with the owner and never comes to the host. Without it nobody can read a copy.
+- The bucket removes an object after 90 days. The owner sets that rule at the provider, because the keys
+  of the host cannot change it. At a provider whose keys cannot be limited to writing, a lock of 80 days below
+  the same prefix keeps a copy from a stolen key. A second copy of the same dump then fails, and the first stays.
+- The dump has every schema of the one database. It does not have what services keep as files: blobs,
+  notes, archives, sites and the mirrors of Vault. The bus is not in it either, because it is a delivery
+  cache that is filled again.
+
 ## Metrics and alerting
 
-The host already runs VictoriaMetrics, vmalert, Grafana, Alertmanager and a node-exporter. Ratatoskr
-serves Prometheus text on its operator listener, so it fits without adding anything — but only in one
-arrangement, and the obvious one does not work.
+**This host has no monitoring stack and no firewall yet.** The stack comes in a change of its own after the
+first run. Until then nothing sends an alert, and `ratatoskr-readiness` is not installed.
 
-The collector is a container on the `monitoring_default` bridge. A Ratatoskr process on the host
-loopback is not reachable from there, and the bridge gateway address that would reach it is not
-stable across a network recreation. **The arrangement is: bind the operator listener to `0.0.0.0`, and reach it from the collector across
-the bridge.** `0.0.0.0` there is not an exposure by itself; what bounds it is `IPAddressAllow=` in
-each unit and the host firewall below.
+Platform's three operator listeners bind `0.0.0.0`, because a collector in a container cannot reach the
+loopback of the host. Their units bound who can connect: `IPAddressDeny=any`, with `localhost`, the
+container networks `172.16.0.0/12` and the Tailscale range `100.64.0.0/10` allowed. So the network of the
+house cannot reach them, also without a firewall. The playbook puts every other operator listener on
+loopback, the two of Telegram included, whatever the example of the service says. The harness test
+`deploy_inventory.rs` fails for a listener that is open to the network.
 
-**There is a host firewall, and it drops this path by default.** `ufw` is active with
-`INPUT policy DROP`. A container reaching a host port crosses `INPUT`, so without an explicit rule
-the scrape TIMES OUT rather than being refused — which reads like a service that is down rather than
-like a firewall. The rule Ratatoskr needs is narrow, and the host already carries two of the same
-shape (`27124/tcp ALLOW 172.16.0.0/12`, `6333/tcp ALLOW 172.0.0.0/8`):
+When a stack is there, the `monitoring` role adds:
 
-```bash
-sudo ufw allow proto tcp from 172.19.0.0/16 to any port 9464:9468 \
-  comment 'ratatoskr operator listeners, from the monitoring bridge'
-sudo ufw allow proto tcp from 172.19.0.0/16 to any port 9474 \
-  comment 'ratatoskr operator listeners, from the monitoring bridge'
-```
+- the scrape job and the alert rules of Platform;
+- `ratatoskr-readiness` on `9474`, a small program of this repository with a unit of its own outside
+  `ratatoskr.target`. For each scrape it asks the readiness check of every enrolled service on loopback,
+  and it reads the free space of `/`, `/mnt/nvme` and `/var/log`. A service that waits for a value of the
+  operator is not in its list;
+- three alerts over these series (`ratatoskr-host-alerts.rules.yml`): a service that was not ready for ten
+  minutes, a volume with less than a tenth of its space left, and no answer from the program itself;
+- `extra_hosts: host-gateway` on the collector, which is not a Docker default, and the rules of `ufw` for
+  9464 to 9466 and 9474. `host-gateway` resolves to the address of the default bridge and not to the
+  gateway of the collector's network, so a firewall rule has to name the subnet of the collector.
 
-An earlier version of this section said the arrangement was verified end to end, and it was — with a
-Ratatoskr **container** joined to `monitoring_default`, where the traffic never crosses the host
-firewall at all. The deployment profile then chose systemd units (ADR-0013), which puts the services
-on the host side of that boundary, and nobody re-checked. At milestone 10 the collector could not
-reach any of the three until the rule above existed. A verification is only evidence for the
-arrangement it was performed on.
-
-`9464:9468` and `9474` are the only operator ports opened to the monitoring bridge. Every other
-operator port in the table is host only until someone deliberately opens it, and opening one means
-widening the rules above and this sentence together.
-
-**`ratatoskr-readiness` on `9474` reports for the services that the bridge cannot reach.** It is a
-small program that the playbook installs (`deploy/ansible/roles/monitoring/files/`), a unit of its own
-outside `ratatoskr.target`. For each scrape it asks the readiness check of every enrolled service on
-loopback, and it reads the free space of `/`, `/mnt/nvme` and `/var/log`. A service that waits for a
-value of the operator is not in its list. The playbook also installs three alerts over these series
-(`ratatoskr-host-alerts.rules.yml`): a service that was not ready for ten minutes, a volume with less
-than a tenth of its space left, and no answer from the program itself. The monitoring stack runs on
-the same host, so nothing here reports that the host is down.
-
-One detail the rule depends on: `host-gateway` resolves to the address of the DEFAULT bridge,
-172.17.0.1, not to the gateway of the network the collector is on. ufw matches on SOURCE, so the
-rule names the subnet the collector lives on and not the address it dials — a rule written the other
-way round looks right and matches nothing.
-
-With both in place, verified end to end: all three targets report `up` in VictoriaMetrics, and
-`platform_readiness` for each role, `platform_capability_available` for each capability, and the
-outbox and operation gauges are in the time series database.
-
-```yaml
-# /home/po4yka/monitoring/promscrape.yml
-  - job_name: ratatoskr
-    scrape_interval: 15s
-    scrape_timeout: 5s
-    static_configs:
-      - targets: ["ratatoskr-edge:9464", "ratatoskr-ingest:9465", "ratatoskr-scheduler:9466"]
-        labels:
-          site: terrace
-          system: ratatoskr
-```
-
-VictoriaMetrics is started without `-promscrape.configCheckInterval`, so a change to that file takes
-effect on `docker kill -s HUP victoriametrics` and not before.
-
-`borgmatic` runs at 03:00 from **root's crontab**, not from a systemd timer, so
-`systemctl list-timers` does not show it. Anything that must be copied off the NVMe the same night
-has to finish before then; Ratatoskr's dump is scheduled at 02:30 for that reason.
-
-**Alerts go to Telegram.** Alertmanager's only receiver, `local-only`, was empty — no webhook, no
-email, nothing — so every alert on this box resolved into its own UI and notified nobody. That was
-true before Ratatoskr and independent of it, and alert rules are worth writing only behind a receiver
-that reaches a person.
-
-The bot token is read from a file, never inlined: Alertmanager 0.32 supports `bot_token_file`, the
-configuration is world-readable in the repository sense, and a token in it would be a credential in
-a mounted config.
-
-```yaml
-# /home/po4yka/monitoring/alertmanager.yml
-receivers:
-  - name: local-only
-    telegram_configs:
-      - bot_token_file: /etc/alertmanager/telegram_token
-        chat_id: <numeric chat id>
-        parse_mode: ""            # alert text is not markup and must not be parsed as any
-        send_resolved: true
-```
-
-The token file needs a second read-only mount on the Alertmanager service, at mode `0600`:
-
-```yaml
-      - /home/po4yka/monitoring/telegram_token:/etc/alertmanager/telegram_token:ro
-```
-
-`parse_mode` is emptied deliberately. Alertmanager's default is HTML, and an alert body carries
-labels and annotations that come from the metric — an underscore or an angle bracket in one of them
-makes Telegram reject the whole message, which loses the alert at exactly the moment it matters.
-
-The node-exporter runs with `--collector.disable-defaults`, so it gives no filesystem or disk series.
-The free space comes from `ratatoskr-readiness`, and the wear of the storage has no expressible query.
+The stack has to run on another machine to report that this host is down.
 
 ## Ports
 
@@ -425,14 +349,14 @@ bind to `0.0.0.0`.
 | 9087 | `ratatoskr-x` operator listener (moved from 8080) | host only |
 | 9088 | `ratatoskr-extractor` operator listener (moved from 9467) | host only |
 | 9095 | `ratatoskr-github` operator listener | host only |
-| 9464 / 9465 / 9466 | edge / ingest / scheduler operator listener | host and monitoring bridge only |
-| 9467 | `ratatoskr-telegram-webhook` operator listener | host and monitoring bridge only |
-| 9468 | `ratatoskr-telegram-dispatcher` operator listener | host and monitoring bridge only |
+| 9464 / 9465 / 9466 | edge / ingest / scheduler operator listener | host, container networks and Tailscale |
+| 9467 | `ratatoskr-telegram-webhook` operator listener | host only |
+| 9468 | `ratatoskr-telegram-dispatcher` operator listener | host only |
 | 9469 | `ratatoskr-channel-digests` API operator listener | host only |
 | 9470 | `ratatoskr-channel-digests` worker operator listener | host only |
 | 9471 | `ratatoskr-notes` operator listener | host only |
 | 9472 | `ratatoskr-sites` operator listener | host only |
-| 9474 | `ratatoskr-readiness`: the readiness of every service and the free space, for the collector | host and monitoring bridge only |
+| 9474 | `ratatoskr-readiness`: the readiness of every service and the free space, for the collector | host and container networks |
 | 9570 | `ratatoskr-vault` operator listener | host only |
 | 4222 | NATS client, a container, `ratatoskr-nats`, config in `platform/deploy/nats/`; the server binds `0.0.0.0` inside the container and the port is published on `127.0.0.1` only, and it requires an nkey; the largest message it accepts is 8 MiB (`max_payload: 8MB`, up from the 1 MiB default); every identity except Edge subscribes only to its own reply prefix, `_INBOX_telegram`, `_INBOX_chatgpt`, `_INBOX_claude`, `_INBOX_x`, `_INBOX_instagram`, `_INBOX_threads`, `_INBOX_extractor`, `_INBOX_extractor_browser_worker`, `_INBOX_knowledge`, `_INBOX_github`, `_INBOX_vault`, `_INBOX_channel_digests`, `_INBOX_notes` or `_INBOX_sites` (R3-01), so one service cannot read another's JetStream deliveries, and a service built before Round 3 times out under this ACL | host only |
 | 8222 | NATS monitoring, the same container; bound inside the container as above and published on `127.0.0.1` only | host only |
@@ -462,14 +386,17 @@ because Edge's validation of the allocated route ports is a deliberate contract 
 cluster on `127.0.0.1:54329`, because a database URL is configuration. The GitHub example binds its
 database to 5432, not to the development compose port 5435.
 
-Already held by other software at the time of writing, and not available: 22, 3001, 3003, 4318,
-6060, 6333, 6334, **8081**, 8090, 8428, 9093, 20241. `8081` is why `ratatoskr-ingest` does not use it:
-it is **crowdsec**, identified at milestone 10 with `ss -ltnp` as root — the earlier survey ran
-without privilege, which is why the listener showed with no owner. It is a local API that stays.
+Held by other software on 2026-12-25, and not available: 22 (`sshd`, on every address) and 20241
+(`cloudflared`, loopback). Containers of the owner publish no port. `ratatoskr-ingest` uses 8181 and not
+8081, because an earlier installation of the host had other software there.
 
 ## Exposure
 
-`cloudflared` is the only public path and it reaches the public listeners only. Operator surfaces —
+`cloudflared` is the only public path and it reaches the public listeners only. Its routes are in the
+Cloudflare dashboard and not on the host: the service has only the token of the tunnel, so there is no file
+that the playbook could change. The playbook prints the routes at its end, and the owner adds them once
+([FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md)). The tunnel also has a route of the owner to SSH, which has to
+stay. Operator surfaces —
 `/health/*`, `/metrics`, `/version`, PostgreSQL, NATS — are never reachable from outside the host;
 operators reach them over Tailscale.
 
@@ -538,7 +465,7 @@ make the owner click "Sign in" without seeing it.
 
 ## Provisioning
 
-`deploy/ansible/` in this repository provisions this host from a clean Debian 12 install (ADR-0009,
+`deploy/ansible/` in this repository provisions this host from a clean Debian 13 install (ADR-0009,
 `docs/specs/host-provisioning.md`). It installs each enrolled service from the files its own repository
 ships at the commit `workspace.lock` pins, and from the attested `linux/arm64` artifact that
 repository publishes for that commit. It runs the PostgreSQL files in the order above, generates
@@ -562,16 +489,15 @@ before its first change. Lifting the freeze is an edit to this document, and not
 ## What the reflash resets
 
 Every host-side fact outside this document is a property of the current installation and returns to
-its default on a clean install: `DockerRootDir`, the `noatime,discard,commit=60` mount options,
-log2ram, the Docker log caps, the crowdsec and cloudflared configuration, and the metrics stack's
-network name. That is precisely why the storage layout and the port table are written down here
+its default on a clean install: `DockerRootDir`, the two mounts of the NVMe disk, the Docker log caps and
+the token of `cloudflared`. That is precisely why the storage layout and the port table are written down here
 rather than left as host state — and it also means any observation elsewhere that begins "already
 correct on this host" expires on reflash and must be re-verified.
 
 ## What milestone 10 established
 
-Platform was installed here on 2026-08-19 and the first end-to-end slice ran on the machine. What
-that changed in this document is marked above; what it proved is:
+Platform was installed here on 2026-08-19 and the first end-to-end slice ran on the machine. The host was
+installed again after that, so nothing of it is there now. What it proved is:
 
 - the `aarch64` artifact built in a `debian:12` container runs on the 16 KiB-page kernel — three
   binaries, `check-config` clean, migrations applied, no page-size or `ring`/rustls problem;

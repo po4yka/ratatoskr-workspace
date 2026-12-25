@@ -13,6 +13,8 @@
 //! - every enrolled unit joins `ratatoskr.target` (`PartOf=` and `WantedBy=`);
 //! - every user, group and path that an installed unit needs to start is one the playbook creates, or
 //!   one that `waits_for` of the service names;
+//! - a service listens on loopback, or its unit refuses every address that it does not name: the host
+//!   has no firewall;
 //! - every pinned `deploy/postgres/role.sql` is provisioned, under the role name the file creates;
 //! - `deploy/ansible/` holds no copy of a child deploy file and no secret in plain text. The
 //!   playbook reads child files from the submodule at the pinned commit; a copy here would drift
@@ -62,6 +64,9 @@ struct Service {
     user: String,
     config: String,
     config_example: String,
+    /// The values of the example that this host decides.
+    #[serde(default)]
+    settings: BTreeMap<String, String>,
     /// What only the operator can supply. The playbook does not start the service before that.
     #[serde(default)]
     waits_for: Vec<OperatorInput>,
@@ -355,6 +360,20 @@ fn start_gaps(unit: &str, accounts: &BTreeSet<String>, paths: &BTreeSet<String>)
     gaps
 }
 
+/// Each listener of a service that every computer in the network of the host can reach.
+fn open_listeners(example: &str, settings: &BTreeMap<String, String>, unit: &str) -> Vec<String> {
+    if unit.lines().any(|line| line == "IPAddressDeny=any") {
+        return Vec::new();
+    }
+    example
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, value)| (key, settings.get(key).map_or(value, String::as_str)))
+        .filter(|(_, value)| value.starts_with("0.0.0.0:") || value.starts_with("[::]:"))
+        .map(|(key, value)| format!("{key}={value}"))
+        .collect()
+}
+
 /// Each bus seed that a config example names and the accounts of the unit cannot read. The playbook
 /// gives a seed to root and to the group of its identity.
 fn unreadable_seeds(example: &str, unit: &str, identities: &[NatsIdentity]) -> Vec<String> {
@@ -628,6 +647,44 @@ fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
 }
 
 #[test]
+fn no_listener_is_open_to_the_network_of_the_host() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let mut open = Vec::new();
+    for service in inventory().services {
+        let root = pinned
+            .get(&service.repository)
+            .expect("checked by every_enrolled_service_has_a_pinned_unit");
+        let read = |path: PathBuf| fs::read_to_string(path).unwrap_or_default();
+        for listener in open_listeners(
+            &read(root.join(&service.config_example)),
+            &service.settings,
+            &read(root.join("deploy/systemd").join(&service.unit)),
+        ) {
+            open.push(format!("{}: {listener}", service.name));
+        }
+    }
+    assert!(open.is_empty(), "{}", open.join("\n"));
+}
+
+#[test]
+fn a_listener_is_open_until_its_value_or_its_unit_closes_it() {
+    let example = "RATATOSKR__ADMIN__BIND=0.0.0.0:1\nRATATOSKR__API__BIND=127.0.0.1:2\n";
+    let none = BTreeMap::new();
+    let loopback = BTreeMap::from([(
+        "RATATOSKR__ADMIN__BIND".to_owned(),
+        "127.0.0.1:1".to_owned(),
+    )]);
+    let filtered = "[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\n";
+    assert_eq!(
+        open_listeners(example, &none, "[Service]\n"),
+        ["RATATOSKR__ADMIN__BIND=0.0.0.0:1"]
+    );
+    let closed: [&str; 0] = [];
+    assert_eq!(open_listeners(example, &loopback, "[Service]\n"), closed);
+    assert_eq!(open_listeners(example, &none, filtered), closed);
+}
+
+#[test]
 fn every_enrolled_service_reads_its_bus_seed() {
     let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
     let inventory = inventory();
@@ -843,6 +900,7 @@ fn a_unit_that_something_else_than_its_timer_starts_is_reported() {
         user: "ratatoskr-x".to_owned(),
         config: "/etc/ratatoskr/x.conf".to_owned(),
         config_example: "deploy/systemd/x.conf.example".to_owned(),
+        settings: BTreeMap::new(),
         waits_for: Vec::new(),
     };
     let unit = "[Service]\nType=oneshot\nUser=ratatoskr-x\nEnvironmentFile=/etc/ratatoskr/x.conf\n\

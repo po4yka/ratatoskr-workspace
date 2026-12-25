@@ -14,9 +14,6 @@ use checkout::{committed_manifest, repository_root, workspace_root};
 use std::fs;
 use std::path::PathBuf;
 
-const BEGIN: &str = "# BEGIN ratatoskr-web";
-const END: &str = "# END ratatoskr-web";
-
 fn site() -> String {
     let path = workspace_root().join("deploy/ansible/roles/web_client/files/ratatoskr-web.conf");
     fs::read_to_string(path).expect("the site file of the web client exists")
@@ -135,44 +132,6 @@ fn every_page_gets_the_headers_that_the_pinned_client_ships() {
             "a location that sends a file includes the security headers"
         );
     }
-}
-
-fn tunnel_block(hostname: &str) -> String {
-    // Render the committed Jinja template with the same engine that Ansible uses.
-    let templates = workspace_root().join("deploy/ansible/roles/web_client/templates");
-    let output = std::process::Command::new("python3")
-        .args([
-            "-c",
-            "import sys; from jinja2 import Environment, FileSystemLoader; \
-             e = Environment(loader=FileSystemLoader(sys.argv[1])); \
-             print(e.get_template('web-ingress.j2').render(ratatoskr_web_hostname=sys.argv[2]))",
-            templates.to_str().expect("UTF-8 path"),
-            hostname,
-        ])
-        .output()
-        .expect("python3 starts");
-    assert!(
-        output.status.success(),
-        "the tunnel template must render: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).expect("the template is UTF-8")
-}
-
-#[test]
-fn the_tunnel_has_one_rule_for_the_client_and_it_reaches_the_listener_of_the_site() {
-    let block = tunnel_block("read.example.test");
-    let rules = block
-        .split_once(BEGIN)
-        .and_then(|(_, rest)| rest.split_once(END))
-        .expect("the block has its two markers")
-        .0;
-    let listener = directives(&site(), "listen").concat();
-    assert_eq!(
-        rules.trim_matches('\n'),
-        format!("  - hostname: read.example.test\n    service: http://{listener}"),
-        "one rule, in the indentation of the list `ingress`"
-    );
 }
 
 #[test]

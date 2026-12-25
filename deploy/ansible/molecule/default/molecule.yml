@@ -1,4 +1,4 @@
-# A disposable stand-in for the host: Debian 12 arm64 with systemd as PID 1 and its own Docker
+# A disposable stand-in for the host: Debian 13 arm64 with systemd as PID 1 and its own Docker
 # daemon, so PostgreSQL and NATS run as containers beside the services exactly as on the Pi, and the
 # bind mounts resolve inside it. Nothing here touches the real host.
 #
@@ -44,7 +44,6 @@ provisioner:
       ratatoskr-host:
         # The only thing that lets the playbook run while DEPLOYMENT_TARGET.md says "frozen".
         ratatoskr_test_target: true
-        ratatoskr_sites_hostnames: [garden.example.test]
         ratatoskr_web_hostname: read.example.test
         # Test values, not secrets: nothing they open exists outside this container.
         ratatoskr_operator_secrets:
@@ -54,12 +53,20 @@ provisioner:
           telegram_api_id: "12345"
           telegram_api_hash: "0123456789abcdef-MOLECULE-api-hash"
           vault_github_token: "github_pat_MOLECULE-test-token"
+          backup_s3_access_key: "MOLECULE-backup-access-key"
+          backup_s3_secret_access_key: "MOLECULE-backup-secret-access-key"
           vault_s3_access_key: "MOLECULE-access-key"
           vault_s3_secret_access_key: "MOLECULE-secret-access-key"
           threads_app_secret: "MOLECULE-threads-app-secret"
           x_client_secret: "MOLECULE-x-client-secret"
           x_bearer_token: "MOLECULE-x-bearer-token"
-        # No service calls the two addresses, or X: no account is connected, no link is sent and
+        # The public half of a key pair that was made for this file and thrown away.
+        ratatoskr_backup_copy:
+          endpoint: http://127.0.0.1:9
+          bucket: recovery
+          region: test-1
+          age_recipient: age1dj9rlh3p3qr77rflet7rg2wfvjrvavt9hwe02fq6j5aj0985qunqrathfa
+        # No service calls the three addresses, or X: no account is connected, no link is sent and
         # nothing is mirrored here.
         ratatoskr_vault_replica: {endpoint: "http://127.0.0.1:9", bucket: vault, region: test-1, key_prefix: ratatoskr}
         ratatoskr_threads_app: {app_id: "1", redirect_uri: https://read.example.test/threads}

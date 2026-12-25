@@ -1,8 +1,8 @@
 # What the monitoring stack needs for Ratatoskr (DEPLOYMENT_TARGET.md, Metrics and alerting), and
-# nothing else in a stack the playbook does not own: two scrape jobs, two alert rule files, and
-# `extra_hosts` on the collector so that host.docker.internal resolves inside it. One job and one
-# rule file come from Platform. The others belong to a small program that this role installs, because
-# the collector cannot reach the services on loopback.
+# nothing else in a stack the playbook does not own: two scrape jobs, two alert rule files, the
+# firewall rule, and `extra_hosts` on the collector so that host.docker.internal resolves inside it.
+# One job and one rule file come from Platform. The others belong to a small program that this role
+# installs, because the collector cannot reach the services on loopback.
 
 - name: Is the monitoring stack on this host
   ansible.builtin.stat:
@@ -16,6 +16,25 @@
       ansible.builtin.command:
         argv: [grep, -Eq, '^  victoriametrics:[[:space:]]*$', "{{ ratatoskr_monitoring_compose }}"]
       changed_when: false
+
+    - name: The monitoring bridge reaches the operator listeners through the host firewall
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - allow
+          - proto
+          - tcp
+          - from
+          - "{{ ratatoskr_monitoring_subnet }}"
+          - to
+          - any
+          - port
+          - "{{ item }}"
+          - comment
+          - ratatoskr operator listeners, from the monitoring bridge
+      loop: "{{ ratatoskr_monitoring_ports }}"
+      register: ratatoskr_ufw
+      changed_when: "'Skipping' not in ratatoskr_ufw.stdout"
 
     - name: Does the collector already resolve host.docker.internal
       ansible.builtin.command:

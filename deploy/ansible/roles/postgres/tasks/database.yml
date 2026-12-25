@@ -1,5 +1,4 @@
-# PostgreSQL is the shared-postgres container that already runs on the host (DEPLOYMENT_TARGET.md).
-# before.yml checked it; the playbook runs Platform's SQL through it and does not create it.
+# The one database of the cluster that cluster.yml started, and Platform's roles in it.
 
 - name: Platform's SQL files, unchanged from the pinned commit
   ansible.builtin.copy:
