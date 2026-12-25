@@ -31,12 +31,15 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/34", "https://github.com/po4yka/ratatoskr-platform/pull/35", "https://github.com/po4yka/ratatoskr-platform/pull/40", "https://github.com/po4yka/ratatoskr-platform/pull/41", "https://github.com/po4yka/ratatoskr-platform/pull/42", "https://github.com/po4yka/ratatoskr-platform/pull/44", "https://github.com/po4yka/ratatoskr-platform/pull/45"]
   - path: repos/clients/web
     role: a live view for each source
-    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/31", "https://github.com/po4yka/ratatoskr-web/pull/32", "https://github.com/po4yka/ratatoskr-web/pull/33"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/31", "https://github.com/po4yka/ratatoskr-web/pull/32", "https://github.com/po4yka/ratatoskr-web/pull/33", "https://github.com/po4yka/ratatoskr-web/pull/36"]
+  - path: repos/clients/mobile
+    role: reading views for GitHub, Threads, Instagram and Claude
+    pull_requests: ["https://github.com/po4yka/ratatoskr-mobile/pull/23", "https://github.com/po4yka/ratatoskr-mobile/pull/24", "https://github.com/po4yka/ratatoskr-mobile/pull/25"]
 dependency_order:
   - platform, which creates the broker rights before a service raises a notification
   - the source services and knowledge, in any order
   - platform, which describes the routes from the examples in the repositories
-  - web
+  - web and mobile
 compatibility:
   strategy: The routes are new. The prefixes /v1/social and /v1/ai had no working route behind them, so /v1/x, /v1/instagram, /v1/threads, /v1/chatgpt and /v1/claude replace them without a period with both.
   unsafe_order: A service that raises a notification without the broker right keeps it in its outbox and is not ready.
