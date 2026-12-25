@@ -1,5 +1,5 @@
 id: backup-source-2026-12
-state: implementing
+state: complete
 goal: A backup policy says what Vault must clone, and for whom, so that a starred repository gets a real mirror.
 repositories:
   - path: repos/contracts
@@ -20,6 +20,11 @@ compatibility:
   not_included: A preservation level, a wiki, an offsite wish and a flag for a private repository. Nothing in the catalog can set the first three today, and Vault finds out the last one itself.
   security: The message carries no URL. Vault builds the address on github.com from the two validated names, so a message cannot point Git at another host.
 rollback: In the opposite order. Without the members Vault keeps the mirrors that it has and does not update them.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  not_covered: >-
+    No profile runs GitHub and Vault together. The tests of each repository cover its side.
 open_risks:
   - Every starred repository is part of the policy and nothing can leave one out through the running service. The first run of Vault is bounded only by its quotas.

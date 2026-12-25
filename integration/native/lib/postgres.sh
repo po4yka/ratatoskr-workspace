@@ -60,11 +60,11 @@ db_url() { printf 'postgres://%s:%s@127.0.0.1:%s/ratatoskr' "$1" "$(pg_password 
 
 # Applies the seed of the principals: two users, a browser session each, a Mini App session and a device with its device session for U1. Everything it inserts is SEEDED and labelled so in result.txt. The credentials are random per run; only their sha256 reaches the database.
 seed_principals() {
-  local tok1 tok2 tokm tokd dsecret
-  tok1=$(secret browser1); tok2=$(secret browser2); tokm=$(secret miniapp); tokd=$(secret device)
+  local tok1 tok2 tokm tokd tokc dsecret
+  tok1=$(secret browser1); tok2=$(secret browser2); tokm=$(secret miniapp); tokd=$(secret device); tokc=$(secret webcookie1)
   dsecret=$(sha256_text "device-secret-$U1")
   psql -X -v ON_ERROR_STOP=1 -q -d ratatoskr \
     -v h1="$(sha256_text "$tok1")" -v h2="$(sha256_text "$tok2")" -v hm="$(sha256_text "$tokm")" \
-    -v hd="$(sha256_text "$tokd")" -v ds="$dsecret" -f "$NATIVE_ROOT/fixtures/platform-seed.sql" >"$EV/seed.txt" 2>&1
+    -v hd="$(sha256_text "$tokd")" -v hc="$(sha256_text "$tokc")" -v ds="$dsecret" -f "$NATIVE_ROOT/fixtures/platform-seed.sql" >"$EV/seed.txt" 2>&1
   note "postgres: seeded principals rc=$?"
 }

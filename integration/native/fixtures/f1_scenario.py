@@ -15,6 +15,8 @@ FX = S / "fx"
 EDGE = ("127.0.0.1", 8080)
 U1 = "01980000-0000-7000-8000-000000000001"
 U2 = "01980000-0000-7000-8000-000000000002"
+# The page of the web client. Edge gets the same value from the flow (EDGE_WEB_ORIGIN).
+WEB_ORIGIN = os.environ.get("WEB_ORIGIN", "")
 TERMINAL = {"succeeded", "failed", "partially_succeeded", "cancelled"}
 results = []
 state = {}
@@ -59,7 +61,7 @@ def http_req(name, method, url_path, headers=None, body=None, host=EDGE, timeout
     if save:
         counter[0] += 1
         d = EV / "http"; d.mkdir(parents=True, exist_ok=True)
-        shown = {k: ("Bearer [redacted]" if k.lower() == "authorization" else v) for k, v in headers.items()}
+        shown = {k: ("[redacted]" if k.lower() in ("authorization", "cookie") else v) for k, v in headers.items()}
         bsample = body if isinstance(body, bytes) and len(body) < 4096 else f"<{len(body) if body else 0} bytes>"
         (d / f"{counter[0]:03d}-{name}.txt").write_text(
             f"{method} {host[0]}:{host[1]}{url_path}\n{json.dumps(shown)}\n{redact(bsample.decode(errors='replace') if isinstance(bsample, bytes) else bsample)}\n"
@@ -75,7 +77,8 @@ def js(data):
 
 
 def bearer(tok):
-    return {"Authorization": f"Bearer {tok}"}
+    """The headers of a caller: a bearer credential, or the ready headers of a page."""
+    return dict(tok) if isinstance(tok, dict) else {"Authorization": f"Bearer {tok}"}
 
 
 def pair(user_tag):
@@ -762,6 +765,55 @@ def s18_cancel():
         A(f"cancel.{provider}_ended_import_keeps_its_status", js(b).get("status") == done.get("status"), f"status={st} operation={js(b).get('status')} code={js(b).get('code')}")
 
 
+def s19_browser():
+    """A page of the web client sends an archive: with the session cookie, the origin and the header of a page, the key and the chunk size of the web client, and a page that was closed in between."""
+    page = {"Cookie": "__Host-ratatoskr-session=" + (S / "conf/secret.webcookie1").read_text(), "Origin": WEB_ORIGIN, "X-Ratatoskr-Web-Request": "1"}
+    phone = (S / "conf/secret.miniapp").read_text()
+    imported = {"chatgpt": "chatgpt_archive.conversations where external_id = 'conversation-webcg'", "claude": "claude_archive.conversations where external_conversation_id = 'conversation-webcl'"}
+    for provider in ("chatgpt", "claude"):
+        name = f"browser.{provider}"
+        chunk = 16 * 1024 * 1024
+        st, _, b = http_req(f"browser-{provider}-capabilities", "GET", "/v1/capabilities", page)
+        A(f"{name}_upload_is_offered", st == 200 and f"ai_archives.{provider}" in js(b).get("capabilities", []), f"status={st}")
+        st, _, b = http_req(f"browser-{provider}-capabilities-mini-app", "GET", "/v1/capabilities", bearer(phone))
+        A(f"{name}_upload_is_not_offered_to_the_mini_app", st == 200 and f"ai_archives.{provider}" not in js(b).get("capabilities", []), f"status={st}")
+        path = FX / f"{provider}-browser.zip"
+        key = f"{provider}:{sha_of(path)}"
+        st, j = Upload(provider, phone, path, chunk, key).prepare()
+        A(f"{name}_mini_app_gets_404", st == 404, f"status={st} code={j.get('code')}")
+        forged = Upload(provider, {k: v for k, v in page.items() if k != "X-Ratatoskr-Web-Request"}, path, chunk, key)
+        st, j = forged.prepare()
+        A(f"{name}_request_without_the_header_of_a_page_403", st == 403, f"status={st} code={j.get('code')}")
+        first = Upload(provider, page, path, chunk, key)
+        st, j = first.prepare()
+        if not A(f"{name}_prepare_202", st == 202, f"status={st} code={j.get('code')}"):
+            continue
+        first.open()
+        st, _ = first.put(0)
+        A(f"{name}_chunk_200", st == 200, f"status={st}")
+        # The Export Agent of the same user: neither the key nor the transfer is its own.
+        agent = Upload(provider, state["cred1"], path, chunk, key)
+        st, j = agent.prepare()
+        A(f"{name}_key_is_taken_for_the_export_agent", st == 409 and j.get("code") == "platform.request.idempotency_conflict", f"status={st} code={j.get('code')}")
+        agent.op, agent.token, agent.upload_path = first.op, first.token, first.upload_path
+        st, _ = agent.status()
+        A(f"{name}_transfer_is_unknown_to_the_export_agent", st == 404, f"status={st}")
+        # The page was closed. The same file gives the same operation and session, and nothing is sent again.
+        again = Upload(provider, page, path, chunk, key)
+        again.prepare(); again.open()
+        st, j = again.status()
+        A(f"{name}_same_file_goes_on_where_it_stopped", (again.op, again.token) == (first.op, first.token) and j.get("received_chunks") == [0], f"same_operation={again.op == first.op} same_session={again.token == first.token} status={st} received={j.get('received_chunks')}")
+        st, j, _ = again.finalize()
+        A(f"{name}_finalize_stores_it", st == 200 and j.get("outcome") == "stored", f"status={st} outcome={j.get('outcome')} code={j.get('code')}")
+        op = again.poll(120)
+        A(f"{name}_operation_succeeded", op.get("status") == "succeeded" and op.get("kind") == "ai_archive.import", f"status={op.get('status')} kind={op.get('kind')} codes={warn_codes(op)}")
+        rows, _, err = sql(f"select count(*) from {imported[provider]}")
+        A(f"{name}_conversation_is_in_the_archive", rows == "1", f"rows={rows} {err[:160]}")
+        st, _, b = http_req(f"browser-{provider}-imports", "GET", f"/v1/{provider}/imports?limit=5", page)
+        newest = (js(b).get("items") or [{}])[0]
+        A(f"{name}_import_is_listed_first", st == 200 and newest.get("size_bytes") == len(again.data), f"status={st} size={newest.get('size_bytes')} expected={len(again.data)}")
+
+
 def s13_series():
     """The cumulative series of flow F6 (R3-06): three exports per provider for tenant 1, one for tenant 2. Tenant 2 is mapped first, because the receivers answered 403 for it in s4."""
     r = sh("map_second_user")
@@ -776,7 +828,7 @@ def s13_series():
 
 
 SECTIONS = [("s1", s1_surface), ("s2", s2_pair), ("s3", s3_uploads), ("s4", s4_unmapped), ("s5", s5_receiver_down),
-            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s18", s18_cancel), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
+            ("s6", s6_direct_receipt), ("s7", s7_ceilings), ("s8", s8_edge_restart), ("s9", s9_connz), ("s10", s10_facts), ("s12", s12_sigkill_edge), ("s13", s13_series), ("s16", s16_claude_knowledge_and_repeats), ("s17", s17_receiver_401_stand_in), ("s18", s18_cancel), ("s19", s19_browser), ("s14", s14_staging_reaper), ("s15", s15_scale), ("s11", s11_nats_log)]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

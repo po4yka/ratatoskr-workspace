@@ -12,7 +12,7 @@ FLOW_REPOS="platform knowledge channel-digests"
 FLOW_EVIDENCE="by-hand run in Round 3 (cdr3): ran, passed, with the MTProto hop faulted and OpenRouter faked; the logging assertions are new"
 FLOW_HONESTY=(
   "faked: OpenRouter is a loopback fake, so the recap text is not a live provider result"
-  "FAULTED HOP: the MTProto acquisition. fixtures/legb (the 'legb' helper) commits a manifest of two synthetic posts through the service's own ManifestBuilder and DigestCoordinator::commit_manifest for a run the real worker accepted; everything after the commit is the real path"
+  "FAULTED HOP: the MTProto acquisition. fixtures/legb (the 'legb' helper) stores two synthetic posts through the service's own RevisionRepository and commits a manifest of them through its ManifestBuilder and DigestCoordinator::commit_manifest for a run the real worker accepted; everything after the commit is the real path"
   "seeded: two users and their browser sessions (fixtures/platform-seed.sql)"
   "NOT RUN natively (R5-07): the 100-post cap, the honest partial flag and the withdrawal by absence; they need MTProto"
   "seeded (R5-07): the retention leg inserts two post revisions by SQL, one 12 days old"
@@ -147,6 +147,26 @@ flow_run() {
   assert run_row_failed_provider_unavailable '[ "$(q ratatoskr "select safe_failure_class from channel_digests.digest_runs where run_id='"'"'$rid'"'"'")" = provider_unavailable ]'
   assert knowledge_recap_run_failed '[ "$(q ratatoskr "select count(*) from knowledge.channel_recap_runs where state='"'"'failed'"'"'")" -ge 1 ]'
   rm -f "$S/run/fake-fail"
+
+  info "leg W: what the page of the web client reads: the capability, the read state of a subscription, the pages of the results and the posts behind a recap"
+  local cursor cited
+  untilt '[ "$(curl -s -H "Authorization: Bearer $T1" "$EDGE/v1/capabilities" | jq ".capabilities | index(\"channel_digests.manage\") != null")" = true ]' 60
+  call digest-capability GET "$EDGE/v1/capabilities" "$T1" >/dev/null
+  assert page_the_capability_is_offered 'jq -e ".capabilities | index(\"channel_digests.manage\") != null" "$EV/digest-capability.resp.body" >/dev/null'
+  status=$(call page-subs GET "$EDGE/v1/channel-digests/subscriptions" "$T1")
+  assert page_a_channel_that_no_session_could_read_is_not_read_yet '[ "$status" = 200 ] && jq -e ".subscriptions[] | select(.channel_username==\"smoke_alpha\") | .read_state==\"not_read_yet\" and (has(\"read_state_at\") | not)" "$EV/page-subs.resp.body" >/dev/null' "$(jq -c '.subscriptions' "$EV/page-subs.resp.body" | cut -c1-240)"
+  status=$(call page-first GET "$EDGE/v1/channel-digests/results?page_size=1" "$T1")
+  cursor=$(jq -r '.next_cursor // empty' "$EV/page-first.resp.body")
+  assert page_the_newest_result_comes_first_and_says_what_failed '[ "$status" = 200 ] && [ -n "$cursor" ] && jq -e --arg run "$run3_rid" "(.results | length) == 1 and .results[0].run_id == \$run and .results[0].outcome == \"failed\" and .results[0].safe_failure_class == \"provider_unavailable\" and .results[0].output_language == \"ru\" and .results[0].trigger == \"on_demand\"" "$EV/page-first.resp.body" >/dev/null' "http=$status $(head -c 300 "$EV/page-first.resp.body")"
+  status=$(call page-second GET "$EDGE/v1/channel-digests/results?page_size=1&cursor=$cursor" "$T1")
+  assert page_the_cursor_reaches_the_last_result '[ "$status" = 200 ] && jq -e --arg id "$result_id" "(.results | length) == 1 and .results[0].result_id == \$id and (has(\"next_cursor\") | not)" "$EV/page-second.resp.body" >/dev/null' "http=$status $(head -c 300 "$EV/page-second.resp.body")"
+  status=$(call page-foreign-cursor GET "$EDGE/v1/channel-digests/results?page_size=1&cursor=$cursor" "$T2")
+  assert page_a_cursor_of_another_owner_is_400 '[ "$status" = 400 ]' "http=$status"
+  status=$(call page-result GET "$EDGE/v1/channel-digests/results/$result_id" "$T1")
+  cited=$(jq -r '[.recap.topics[].citations[], .recap.notable_items[].citations[]] | unique | join(",")' "$EV/page-result.resp.body")
+  assert page_every_citation_has_the_public_link_of_its_post '[ "$status" = 200 ] && [ -n "$cited" ] && [ "$(jq -r "[.sources[].citation] | sort | join(\",\")" "$EV/page-result.resp.body")" = "$cited" ] && [ "$(jq -r "[.sources[] | .channel_username + \" \" + .public_link] | sort | join(\",\")" "$EV/page-result.resp.body")" = "smoke_alpha https://t.me/smoke_alpha/101,smoke_bravo https://t.me/smoke_bravo/202" ]' "$(jq -c .sources "$EV/page-result.resp.body" | cut -c1-400)"
+  assert page_no_text_of_a_post_leaves_the_service '! grep -q "harbour crane\|tram timetable" "$EV/page-result.resp.body"'
+
   info "leg R (R5-07): the retention timer nulls stored post bodies older than the window, keeps provenance and digests, and leaves a younger body alone"
   local chan old_rev young_rev
   chan=$(q ratatoskr "select channel_id from channel_digests.channels where username = 'smoke_alpha'")
@@ -178,6 +198,8 @@ flow_run() {
   assert old_manifest_text_is_nulled_and_minimized_at_set '[ "$(q ratatoskr "select count(*) from channel_digests.digest_manifests where manifest_id = '"'"'$m_old'"'"' and canonical_text is null and minimized_at is not null")" = 1 ]'
   assert old_manifest_digest_and_counts_are_unchanged '[ "$(q ratatoskr "select count(*) from channel_digests.digest_manifests where manifest_id = '"'"'$m_old'"'"' and sha256 = '"'"'$m_old_sha'"'"' and source_count = $m_old_sources and channel_count = $m_old_channels")" = 1 ]' "sha256=$m_old_sha sources=$m_old_sources channels=$m_old_channels"
   assert minimized_manifest_route_answers_410_with_an_empty_body_to_matching_claims '[ "$(manifest_status "$m_old" "$U1" "$run2_rid" "$m_old_sha")" = 410 ] && [ ! -s "$manifest_body" ]'
+  status=$(call page-result-later GET "$EDGE/v1/channel-digests/results/$result_id" "$T1")
+  assert page_the_links_stay_when_the_text_of_the_manifest_is_gone '[ "$status" = 200 ] && [ "$(jq -c .sources "$EV/page-result-later.resp.body")" = "$(jq -c .sources "$EV/page-result.resp.body")" ] && [ "$(jq ".sources | length" "$EV/page-result-later.resp.body")" = 2 ]' "http=$status"
   assert minimized_manifest_route_answers_404_to_a_wrong_digest '[ "$(manifest_status "$m_old" "$U1" "$run2_rid" "$(printf "%064d" 0)")" = 404 ]'
   assert minimized_manifest_route_answers_404_to_another_owner '[ "$(manifest_status "$m_old" "$U2" "$run2_rid" "$m_old_sha")" = 404 ]'
   assert younger_manifest_is_untouched_and_served_with_its_exact_text '[ "$(q ratatoskr "select count(*) from channel_digests.digest_manifests where manifest_id = '"'"'$m_young'"'"' and canonical_text is not null and minimized_at is null")" = 1 ] && [ "$(manifest_status "$m_young" "$U1" "$run3_rid" "$m_young_sha")" = 200 ] && [ "$(shasum -a 256 <"$manifest_body" | cut -d" " -f1)" = "$m_young_sha" ]'

@@ -404,15 +404,22 @@ head_of() {
 # analysis_of WORD TOKEN: the analysis that a search for the word finds through Edge.
 analysis_of() { curl -s -H "Authorization: Bearer $2" "$EDGE/v1/library/search?q=$1" | jq -r '.items[0].analysis_id // empty'; }
 
-# f6_edited PROVIDER DEVICE TOKEN EARLIER DELETED KEPT ADDED: export 2 adds a message to a conversation, and export 3, which lacks it, is announced with it. After the deletion of export 2 the service states the conversation again under export 1, which is older than the current version. The deleted message must leave Knowledge before any new analysis, and the text of export 1 must stay. Then export 4 changes the other conversation: its analysis and the favorite of the user stay until the new analysis is there. The fake model answers 503 while an assertion is about the time before an analysis.
+# f6_edited PROVIDER DEVICE TOKEN EARLIER DELETED KEPT ADDED LATE: export 2 adds a message to a conversation, and export 3, which lacks it, is announced with it. After the deletion of export 2 the service states the conversation again under export 1, which is older than the current version. The deleted message must leave Knowledge before any new analysis, and the text of export 1 must stay. Its favorite goes to the analysis of export 1. The conversation with LATE has no earlier analysis, so its favorite waits for the next one. Then export 4 changes the other conversation: its analysis and the favorite of the user stay until the new analysis is there. The fake model answers 503 while an assertion is about the time before an analysis.
 f6_edited() {
-  local provider=$1 dev=$2 token=$3 earlier=$4 deleted=$5 kept=$6 added=$7 n account export_id archive req rid first status revisions second
+  local provider=$1 dev=$2 token=$3 earlier=$4 deleted=$5 kept=$6 added=$7 late=$8 n account export_id archive req rid first status revisions second marked again late_marked late_again
   for n in 1 2 3; do
     upload_archive "$provider" "$S/fx/$provider-edited-$n.zip" "$dev"
     assert "edited_${provider}_export_${n}_imported" '[ "$ARCHIVE_STATUS" = succeeded ]' "$ARCHIVE_STATUS"
     untilt '[ "$(head_of "$provider" "$n")" = 1 ] && [ "$(kn "$U2" "$([ "$n" = 2 ] && echo "$deleted" || echo "$earlier")")" -ge 1 ] && [ "$(kn "$U2" "$kept")" -ge 1 ]' 120
   done
   assert "edited_${provider}_export_3_was_announced_with_the_message_that_only_export_2_has" '[ "$(head_of "$provider" 3)" = 1 ] && [ "$(kn "$U2" "$deleted")" -ge 1 ] && [ "$(kn "$U2" "$earlier")" -ge 1 ] && [ "$(kn "$U2" "$kept")" -ge 1 ]' "message of export 2: $(kn "$U2" "$deleted"), of export 1 and 3: $(kn "$U2" "$earlier"), unchanged $(kn "$U2" "$kept")"
+
+  marked=$(analysis_of "$earlier" "$token")
+  status=$(call "edited-$provider-marked" PUT "$EDGE/v1/library/items/$marked/favorite" "$token" '{"favorite":true}')
+  assert "edited_${provider}_the_user_marks_the_conversation_with_the_message" '[ -n "$marked" ] && [ "$status" = 200 ]' "http=$status analysis=$marked"
+  late_marked=$(analysis_of "$late" "$token")
+  status=$(call "edited-$provider-late-marked" PUT "$EDGE/v1/library/items/$late_marked/favorite" "$token" '{"favorite":true}')
+  assert "edited_${provider}_the_user_marks_a_conversation_that_export_1_lacks" '[ -n "$late_marked" ] && [ "$late_marked" != "$marked" ] && [ "$status" = 200 ]' "http=$status analysis=$late_marked"
 
   printf '503 900\n' >"$S/run/fake-status"
   if [[ $provider == chatgpt ]]; then
@@ -433,10 +440,18 @@ f6_edited() {
   untilt '[ "$(kn "$U2" "$deleted")" = 0 ] && [ "$(held "$deleted")" = 0 ]' 60
   assert "edited_${provider}_the_deleted_text_leaves_the_search_before_a_new_analysis" '[ "$(kn "$U2" "$deleted")" = 0 ]' "hits of the deleted text: $(kn "$U2" "$deleted"); of the text that is left: $(kn "$U2" "$earlier")"
   assert "edited_${provider}_knowledge_holds_the_deleted_text_nowhere" '[ "$(held "$deleted")" = 0 ]' "texts that hold it: $(held "$deleted")"
+  assert "edited_${provider}_a_conversation_without_an_earlier_analysis_waits_for_one" '[ "$(kn "$U2" "$late")" = 0 ]' "hits: $(kn "$U2" "$late")"
   assert "edited_${provider}_the_unchanged_conversation_stays_in_the_search" '[ "$(kn "$U2" "$kept")" -ge 1 ]'
   rm -f "$S/run/fake-status"
   untilt '[ "$(kn "$U2" "$earlier")" -ge 1 ]' 240
   assert "edited_${provider}_the_text_that_is_left_is_in_the_search" '[ "$(kn "$U2" "$earlier")" -ge 1 ] && [ "$(kn "$U2" "$deleted")" = 0 ]'
+  again=$(analysis_of "$earlier" "$token")
+  status=$(call "edited-$provider-again" GET "$EDGE/v1/library/items/$again" "$token")
+  assert "edited_${provider}_the_mark_goes_to_the_earlier_analysis_of_the_text_that_is_left" '[ -n "$again" ] && [ "$again" != "$marked" ] && [ "$status" = 200 ] && [ "$(jq -r .favorite "$EV/edited-$provider-again.resp.body")" = true ]' "http=$status before=$marked after=$again favorite=$(jq -r .favorite "$EV/edited-$provider-again.resp.body")"
+  untilt '[ "$(kn "$U2" "$late")" -ge 1 ]' 240
+  late_again=$(analysis_of "$late" "$token")
+  status=$(call "edited-$provider-late-again" GET "$EDGE/v1/library/items/$late_again" "$token")
+  assert "edited_${provider}_the_mark_waits_for_the_first_analysis_of_the_text_that_is_left" '[ -n "$late_again" ] && [ "$late_again" != "$late_marked" ] && [ "$status" = 200 ] && [ "$(jq -r .favorite "$EV/edited-$provider-late-again.resp.body")" = true ]' "http=$status before=$late_marked after=$late_again favorite=$(jq -r .favorite "$EV/edited-$provider-late-again.resp.body")"
 
   first=$(analysis_of "$kept" "$token")
   status=$(call "edited-$provider-favorite" PUT "$EDGE/v1/library/items/$first/favorite" "$token" '{"favorite":true}')
@@ -459,8 +474,8 @@ f6_edited_all() {
   info "an edited conversation: the deletion of an export takes its message out of Knowledge at once, also when a later export was announced with it; a later import keeps what the user has"
   local dev2=$1 browser2
   browser2=$(secret browser2)
-  f6_edited chatgpt "$dev2" "$browser2" lynx ibex puffin kestrel
-  f6_edited claude "$dev2" "$browser2" stoat heron linnet plover
+  f6_edited chatgpt "$dev2" "$browser2" lynx ibex puffin kestrel ferry
+  f6_edited claude "$dev2" "$browser2" stoat heron linnet plover barge
 }
 
 flow_run() {

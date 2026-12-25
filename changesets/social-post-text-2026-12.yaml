@@ -1,5 +1,5 @@
 id: social-post-text-2026-12
-state: implementing
+state: complete
 goal: A user on the page of an Instagram, Threads or X post saves it with its text from the browser extension, and gets its analysis like that of any other capture.
 repositories:
   - path: repos/contracts
@@ -41,7 +41,13 @@ compatibility:
   scope: Only the plain text of the one post whose permalink is open. No comments, no HTML, no images, no page of another kind. A link without a text is saved without a request to Meta, by a decision of the owner of the same day.
   consent: The extension reads the page only when the user opens the popup on such a post, shows the text before it is sent, and sends nothing without the save. It needs the permission scripting next to activeTab, and no host permission.
 rollback: In the opposite order. The extension sends links again, and stored texts stay readable.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F5 (176 assertions) of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with fakes for the model and for
+    X. Edge got the text of the posts from the harness, not from the extension.
 open_risks:
   - Instagram and Threads can change their pages at any time, and then the extension finds no text. The user can select the text instead.
   - No test reads a real page of either provider, because a real page is personal content. The owner has to try it signed in.

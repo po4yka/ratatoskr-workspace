@@ -1,5 +1,5 @@
 id: own-posts-2026-12
-state: implementing
+state: complete
 goal: Threads reads the owner's own posts through the official API. Instagram does not, because its API serves no personal account.
 repositories:
   - path: repos/social/threads
@@ -23,7 +23,12 @@ compatibility:
   strategy: The commands and their keys are new, and Threads runs without them. A removed key in a configuration stops its service with exit 78, so the configuration changes together with the binary.
   schema: The databases of Threads, Instagram and Platform are made again.
 rollback: Earlier binaries with their configuration, and the databases made again.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  not_covered: >-
+    F5 has no own posts, because it has no fake of the Threads API. The tests of threads cover them.
 open_risks:
   - Nobody has connected a real account yet. No page of Meta says that an account without a professional profile works, or that the listing answers for a private profile.
   - Meta lets only public profiles of adults use the API from 2027-03-22.

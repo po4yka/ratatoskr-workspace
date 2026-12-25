@@ -1,52 +1,67 @@
 id: release-sbom-2026-12
-state: implementing
+state: complete
 goal: The SBOM beside the binaries of a service names every crate of the commit, so that a published artifact can be checked against advisories.
 repositories:
   - path: .
     role: the shared release workflow makes the SBOM from Cargo.lock too, and refuses one that lacks a crate
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-workspace/pull/46
   - path: repos/platform
     role: calls the workflow at the new commit
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-platform/pull/66
   - path: repos/extractor
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-extractor/pull/34
   - path: repos/knowledge
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-knowledge/pull/51
   - path: repos/github
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-github/pull/43
   - path: repos/vault
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-vault/pull/32
   - path: repos/notes
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-notes/pull/21
   - path: repos/sites
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-sites/pull/21
   - path: repos/ai-archive/chatgpt
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-chatgpt/pull/36
   - path: repos/ai-archive/claude
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-claude/pull/38
   - path: repos/social/x
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-x/pull/36
   - path: repos/social/instagram
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-instagram/pull/40
   - path: repos/social/threads
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-threads/pull/34
   - path: repos/integrations/telegram
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-telegram/pull/36
   - path: repos/integrations/channel-digests
     role: the same
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-channel-digests/pull/27
 dependency_order:
   - workspace, because a caller can pin only a commit that is on main
   - the fourteen callers, in any order
@@ -54,7 +69,18 @@ compatibility:
   strategy: The artifact keeps its type, its files and its signer. Only the content of sbom.spdx.json grows. The playbook does not read it.
   pins: Only the line of ci.yml that calls reusable-release-artifact.yml moves. The other shared workflows did not change, and their pins stay the same in every repository.
 rollback: Each caller can pin the earlier commit again. A published artifact stays as it is.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of the pull request that closes this changeset, and the CI of each pinned commit is
+    green.
+  release: >-
+    The release job of each of the fourteen commits says that the SBOM names all crates of the lock file: platform 487, extractor 454,
+    x 420, telegram 410, vault 387, channel-digests 381, sites 364, threads 361, notes 352, instagram 346, knowledge 335, chatgpt 332,
+    github 328 and claude 323.
+  self_test: >-
+    The release-artifact-selftest of po4yka/ratatoskr-workspace#46 made the SBOM of a lock file with a local crate, a crate of the
+    registry, one of Git and one with build metadata in its version. Its first run failed, because the check asked for a package URL
+    of a local crate, which the scanner does not give.
 open_risks:
   - The SBOM names more than a binary holds, because the lock file also has what only a test, a build script or another platform uses. An advisory for such a crate is reported for the artifact too.
   - The artifacts of earlier commits keep their SBOM without crates.

@@ -121,6 +121,8 @@ conf_edge() {
   grep -q '^RATATOSKR__CAPTURES__FILE_ROOT=' "$(repo_dir platform)/deploy/systemd/edge.conf.example" && rules+=("--set RATATOSKR__CAPTURES__FILE_ROOT=$S/blobs/platform")
   # A flow that watches the staging reaper shortens its interval (rule V23: 30 to 3600 seconds); the deviation is listed in result.txt.
   [[ -n "${EDGE_SWEEP_SECONDS:-}" ]] && rules+=("--set RATATOSKR__ARCHIVE_STAGING__SWEEP_INTERVAL_SECONDS=$EDGE_SWEEP_SECONDS")
+  # Edge reads the cookie of the web client only when it knows the origin of the pages.
+  [[ -n "${EDGE_WEB_ORIGIN:-}" ]] && rules+=("--uncomment RATATOSKR__IDENTITY__WEB_ORIGIN=$EDGE_WEB_ORIGIN")
   if [[ -n "${1:-}" ]]; then
     rules+=("--set RATATOSKR__IDENTITY__ASSERTION_KEY=$1")
   else

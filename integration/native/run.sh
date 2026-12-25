@@ -117,14 +117,19 @@ prune() {
 }
 
 # Data, keys, rendered configs and staging hold secrets and are removed at the end of a flow; logs and redacted evidence stay.
+remove_data() {
+  local name
+  for name in pg pgrun nats-js blobs staging nk keys conf render fx pki nats.conf legb; do
+    [[ -f "$S/$SMOKE_MARKER" ]] && rm -rf -- "${S:?}/$name"
+  done
+  return 0
+}
+
 cleanup_flow() {
   stop_all
   pg_down
   if ((FLOW_KEEP_DATA == 0)); then
-    local name
-    for name in pg pgrun nats-js blobs staging nk keys conf render fx pki nats.conf legb; do
-      [[ -f "$S/$SMOKE_MARKER" ]] && rm -rf -- "${S:?}/$name"
-    done
+    remove_data
   else
     printf 'kept the databases, blobs and keys of %s for the next flow\n' "$FLOW_ID"
   fi
@@ -141,6 +146,8 @@ run_flow() {
   check_prerequisites || return 3
   lock_acquire
   trap 'cleanup_flow; lock_release' EXIT
+  # Only the flow that asks for the kept data gets it. In any other flow it would be rows of an earlier run under the schema of another revision.
+  [[ -n "${FLOW_NEEDS_KEPT:-}" ]] || remove_data
   smoke_init_dirs
   # Logs belong to one flow: a leg that counts lines in a service log must not see the lines of an earlier flow (build logs stay).
   find "$S/logs" -maxdepth 1 -type f ! -name 'build-*' ! -name 'built-commits.txt' -delete

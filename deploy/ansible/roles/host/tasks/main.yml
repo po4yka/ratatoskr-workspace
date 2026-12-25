@@ -184,9 +184,10 @@
       - to
       - any
       - port
-      - "{{ ratatoskr_monitoring_ports }}"
+      - "{{ item }}"
       - comment
       - ratatoskr operator listeners, from the monitoring bridge
+  loop: "{{ ratatoskr_monitoring_ports }}"
   register: ratatoskr_ufw
   changed_when: "'Skipping' not in ratatoskr_ufw.stdout"
 

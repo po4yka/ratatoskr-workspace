@@ -59,14 +59,16 @@ build_flow_binaries() {
 
 # The helper of flow F4 leg B (a FAULTED HOP, labelled in result.txt): a tiny crate that links the channel-digests library and commits a manifest of two synthetic posts for a run the real worker already accepted from the real bus. It is generated under $S from fixtures/legb/*.txt, never committed as a crate, and built against the library of the pinned checkout. The lock of the library seeds its Cargo.lock, so the build needs no network (--offline) and, because the helper itself is a new package in that lock, cannot use --locked.
 build_legb() {
-  [[ -x "$S/bin/legb" ]] && return 0
-  local dir=$S/legb lib
+  local dir=$S/legb lib built
   lib=$(repo_dir channel-digests)
+  # Another commit of the library, or another helper, needs another build.
+  built="$(repo_commit channel-digests) $(cat "$NATIVE_ROOT"/fixtures/legb/*.txt | shasum -a 256 | cut -d' ' -f1)"
+  [[ -x "$S/bin/legb" && "$(cat "$S/bin/legb.commit" 2>/dev/null)" == "$built" ]] && return 0
   mkdir -p "$dir/src"
   sed "s#@CHANNEL_DIGESTS@#$lib#" "$NATIVE_ROOT/fixtures/legb/Cargo.toml.txt" >"$dir/Cargo.toml"
   cp "$NATIVE_ROOT/fixtures/legb/main.rs.txt" "$dir/src/main.rs"
   cp "$lib/rust-toolchain.toml" "$dir/rust-toolchain.toml"
   cp "$lib/Cargo.lock" "$dir/Cargo.lock"
   (cd "$dir" && CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$S/target/legb" cargo build --release --offline >"$S/logs/build-legb.log" 2>&1) || { tail -20 "$S/logs/build-legb.log"; return 1; }
-  cp "$S/target/legb/release/legb" "$S/bin/legb" && rm -rf -- "$S/target/legb"
+  cp "$S/target/legb/release/legb" "$S/bin/legb" && printf '%s' "$built" >"$S/bin/legb.commit" && rm -rf -- "$S/target/legb"
 }

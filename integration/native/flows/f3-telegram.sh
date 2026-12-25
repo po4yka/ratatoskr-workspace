@@ -76,10 +76,11 @@ flow_run() {
   svc_start knowledge
   svc_start extractor
   svc_start webhook
-  svc_start dispatcher
   svc_wait_ready knowledge 90
   svc_wait_ready extractor 60
   svc_wait_ready webhook 60
+  # The webhook creates the schema of both, and the dispatcher stops without it. Its unit has the same order (After= and Requires=).
+  svc_start dispatcher
   svc_wait_ready dispatcher 60
   assert webhook_ready '[ "$(code 127.0.0.1:9467/health/ready)" = 200 ]'
   assert dispatcher_ready '[ "$(code 127.0.0.1:9468/health/ready)" = 200 ]'
@@ -103,6 +104,10 @@ flow_run() {
   reply_sequence_after "$seq" >"$EV/replies-pdf.txt"
   assert acknowledgement_is_the_first_reply_and_a_sendmessage '[ "$(head -1 "$EV/replies-pdf.txt" | cut -d: -f1)" = sendmessage ]' "first reply: $(head -1 "$EV/replies-pdf.txt")"
   assert completion_is_a_later_edit_or_send_with_another_body '[ "$(sed -n 2p "$EV/replies-pdf.txt" | cut -d: -f1)" != "" ] && [ "$(sed -n 2p "$EV/replies-pdf.txt" | cut -d: -f2-)" != "$(sed -n 1p "$EV/replies-pdf.txt" | cut -d: -f2-)" ]' "replies in order: $(tr "\n" "|" <"$EV/replies-pdf.txt")"
+  # The last edit is awaited here, so that it does not count as a reply to the next update.
+  untilt 'reply_sequence_after "$seq" | grep -q "^editmessagetext:.*Direct Extraction Fixture"' 120
+  reply_sequence_after "$seq" >"$EV/replies-pdf.txt"
+  assert the_last_edit_shows_the_analysis 'tail -1 "$EV/replies-pdf.txt" | grep -q "^editmessagetext:.*Direct Extraction Fixture"' "replies in order: $(tr "\n" "|" <"$EV/replies-pdf.txt")"
   assert no_reply_is_a_refusal '[ "$(grep -c "Could not save" "$EV/replies-pdf.txt")" = 0 ]'
 
   info "an attachment that is not a PDF"
@@ -175,9 +180,9 @@ Send a PDF document with a text layer; images, video, voice, and audio are not s
   assert at_most_two_follow_requests_over_a_32_second_hold '[ "$events_requests" -le 2 ]' "GET /v1/operations/{id}/events requests during the hold: $events_requests (before the fix: about one per 10 s)"
   assert at_least_one_follow_request_was_made '[ "$events_requests" -ge 1 ]' "the dispatcher followed the operation: $events_requests requests"
   assert dispatcher_log_has_no_follow_frame_failed '[ "$(logcount "$S/logs/dispatcher.log" follow_frame_failed)" = 0 ]'
-  untilt 'reply_sequence_after "$seq" | grep -q "^editmessagetext:.*Completed"' 120
+  untilt 'reply_sequence_after "$seq" | grep -q "^editmessagetext:.*Persimmon orchard notes"' 120
   reply_sequence_after "$seq" >"$EV/replies-held.txt"
-  assert held_operation_completion_edit_arrives_after_the_extractor_starts 'grep -q "^editmessagetext:.*Completed" "$EV/replies-held.txt"' "$(tr "\n" "|" <"$EV/replies-held.txt")"
+  assert held_operation_shows_its_analysis_after_the_extractor_starts 'grep -q "^editmessagetext:.*Persimmon orchard notes" "$EV/replies-held.txt"' "$(tr "\n" "|" <"$EV/replies-held.txt")"
 
   info "Edge stopped before a PDF is sent"
   svc_stop edge

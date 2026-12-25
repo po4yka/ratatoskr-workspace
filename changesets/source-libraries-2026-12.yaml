@@ -1,5 +1,5 @@
 id: source-libraries-2026-12
-state: implementing
+state: complete
 goal: A user can list what each source service holds for them, and open the analysis of an item.
 repositories:
   - path: repos/github
@@ -45,3 +45,13 @@ compatibility:
   unsafe_order: A service that raises a notification without the broker right keeps it in its outbox and is not ready.
   host: The port table of docs/DEPLOYMENT_TARGET.md and the gateway routes of Edge change together with the deploy of instagram and threads.
 rollback: Each repository on its own. A client without a route behind it shows the source as not available.
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F5 (176 assertions) of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with fakes for the model and for
+    X. It reads the posts of the three services through Edge.
+  not_covered: >-
+    No flow reads the libraries of ChatGPT, Claude, GitHub or Vault through Edge, except the operations and the result of a
+    synchronisation in F7. The tests of the repositories cover them.

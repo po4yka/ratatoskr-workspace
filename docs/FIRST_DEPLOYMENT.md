@@ -222,16 +222,15 @@ evening UTC:
 sudo systemctl enable --now ratatoskr-x-bookmarks.timer
 ```
 
-**Exports of Instagram and Threads** need no connection. Upload each one in the web client.
-
-**Exports of ChatGPT and Claude** need no connection either, but Edge takes them only from the macOS
-app `ratatoskr-export-agent`. No built version of it is published, so it has to be built from its repository.
+**Exports of Instagram, Threads, ChatGPT and Claude** need no connection. Upload each one in the web client. An export of
+ChatGPT or Claude can have up to 10 GiB, and needs twice its size and 1 GiB free on the volume of the staging. Its
+analysis has a daily limit of its own, so a large archive takes days or longer.
 
 ## 9. Smoke test
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every service is `active running`: eighteen of Ratatoskr, or nineteen with the worker of channel digests, and nginx |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. One of them asks the others whether they are ready: `curl -s 127.0.0.1:9474/metrics` on the host gives `ratatoskr_service_ready` with `1` for each |
 | 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |

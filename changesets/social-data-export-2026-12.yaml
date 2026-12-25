@@ -1,5 +1,5 @@
 id: social-data-export-2026-12
-state: implementing
+state: complete
 goal: The owner uploads the Data Export of Instagram or Threads in the web client, and the saved posts of it are read and analysed like captured ones.
 repositories:
   - path: repos/contracts
@@ -28,7 +28,13 @@ compatibility:
   format: Only the JSON export with the labels of an English account. The HTML format is refused with a code that says so.
   pace: 20 posts an hour for Instagram and 10 for Threads, the newest first, so that an import does not use up the daily budget of the analysis.
 rollback: In the opposite order. Imported posts stay readable.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  integration: >-
+    F5 (176 assertions) of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with fakes for the model and for
+    X. It imports one small export of Instagram and one of Threads.
 open_risks:
   - No test reads a real export, because it is personal content. The shapes come from public descriptions (docs/plans/social-export-shapes.md), and the owner has to try one of each.
   - A post that is both captured and imported is analysed twice at Instagram, because a capture knows no numeric identifier. At Threads it is one post.

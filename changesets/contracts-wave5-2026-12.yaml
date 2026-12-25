@@ -1,0 +1,69 @@
+id: contracts-wave5-2026-12
+state: complete
+goal: Every service of the snapshot pins one revision of ratatoskr-contracts, 79129a2cb7527ffe970cbdf6cd111f3d14e6f441.
+repositories:
+  - path: repos/contracts
+    role: the revision
+    pull_requests: ["https://github.com/po4yka/ratatoskr-contracts/pull/42"]
+  - path: repos/platform
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/65"]
+  - path: repos/extractor
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/33"]
+  - path: repos/knowledge
+    role: pins it, and drops the legacy import
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/48"]
+  - path: repos/github
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/40"]
+  - path: repos/vault
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-vault/pull/31"]
+  - path: repos/notes
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/20"]
+  - path: repos/sites
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-sites/pull/20"]
+  - path: repos/social/x
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/35"]
+  - path: repos/social/instagram
+    role: pins it, and drops the provenance of a legacy import
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/39"]
+  - path: repos/social/threads
+    role: pins it, and drops the import from the old system
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/33"]
+  - path: repos/ai-archive/chatgpt
+    role: pins it, and drops the provenance of a legacy import
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/35"]
+  - path: repos/ai-archive/claude
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/37"]
+  - path: repos/integrations/telegram
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/34"]
+  - path: repos/integrations/channel-digests
+    role: pins it
+    pull_requests: ["https://github.com/po4yka/ratatoskr-channel-digests/pull/25"]
+dependency_order:
+  - contracts
+  - the services, in any order. No service sends or stores the value that goes away.
+compatibility:
+  strategy: >-
+    The new members are optional, except in the views of the channel digests, which only Platform and the web client read. The
+    changeset channel-digest-views-2026-12 holds their order. The values legacy_import and legacy_observation leave the social contracts.
+    Nothing ever wrote them. The generated types of the site SDK and of the Obsidian plugin still list the first one, which only
+    makes them wider than the answers.
+rollback: The earlier pin of the service.
+evidence:
+  pins: >-
+    Every pull request above is in the pins of the pull request that closes this changeset, and the CI of each pinned commit is
+    green.
+  one_revision: >-
+    The test contracts_pin of the harness passed on the new pins. It compares the locked revision of the Rust repositories.
+  integration: >-
+    All eight flows of integration/native/run.sh passed on 2026-12-25 on these pins: F0 157 assertions, F1 168, F2 95, F3 68, F4 92,
+    F5 176, F6 122 and F7 89.
+open_risks: []

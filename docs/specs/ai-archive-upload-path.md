@@ -1,14 +1,20 @@
 # AI-archive upload path
 
-How the Export Agent uploads an archive to Platform's Edge: one operation, one resumable transfer, bounded retries, and the
+How the Export Agent or a browser session uploads an export of ChatGPT or Claude to Platform's Edge: one operation, one resumable transfer, bounded retries, and the
 cleanup of what is abandoned. The delivery to the importer is in
 [ai-archive-receipt-binding.md](ai-archive-receipt-binding.md).
 
 ## Authority
 
-- Every prepare, open, status, chunk and finalize request needs an active `export_agent` device session of the user and
-  the device that own the operation. Another user, another device, another provider or an unknown operation gets the
-  same `404`. A revoked device gets `401` from the common authentication. No stored chunk changes.
+- Every prepare, open, status, chunk and finalize request needs an active `export_agent` device session or a browser session
+  of the user. The sessions of the other devices, the Mini App and an API token get the `404` of an unknown provider. A
+  deploy command gets `403` and a site owner `401` from the common authentication.
+- An archive from an agent belongs to its device. One from a browser belongs to the user, so another browser session of the
+  same user can go on with it. Neither of the two sees the transfers of the other.
+- Another user, another device, another provider or an unknown operation gets the same `404`. A revoked device gets `401`
+  from the common authentication. No stored chunk changes.
+- The web client offers the upload only with the capability `ai_archives.chatgpt` or `ai_archives.claude`, which is present
+  while the whole path to that importer is ready and the caller may upload.
 - A client cannot choose the upstream listener, inject correlation headers or read the transfer of another user.
 
 ## Prepare
@@ -16,8 +22,11 @@ cleanup of what is abandoned. The delivery to the importer is in
 - `POST /v1/ai-archives/{provider}` takes `sha256` and `byte_size` and an `Idempotency-Key` of 1 to 255 characters, before
   any archive byte. It answers `202` with `operation_id`, `status` `accepted` and `upload_path`. The operation kind is
   `ai_archive.import`.
-- One transaction binds the operation, the owner, the device, the provider and the declared identity. The same key and
-  body return the same operation. The same key with another body is refused with `409`, and the first binding stays.
+- One transaction binds the operation, the owner, the device of an agent, the provider and the declared identity. The same
+  key and body return the same operation. The same key with another body is refused with `409`, and the first binding stays.
+- A key belongs to the kind of caller that used it first. An agent gets `409` for the key of a browser, and the other way
+  round. The agent makes its key as `ratatoskr-export-agent/sha256/<sha256>`, and the web client as `<provider>:<sha256>`, so
+  a page that was closed goes on when the user chooses the same file again.
 - The key is known for 24 hours. A later repeat is a new operation with its own upload.
 - A provider that is not ready answers `404`.
 - `RATATOSKR__ARCHIVE_STAGING__MAX_ARCHIVE_BYTES` is the ceiling of one archive (default 10737418240, valid 1048576 to
@@ -52,6 +61,9 @@ cleanup of what is abandoned. The delivery to the importer is in
   other archive routes keep the 2 MiB default of the framework.
 - A chunk whose body length differs from the declared length is refused with `400`. The same index with the same
   bytes is an idempotent replay. The same index with other bytes answers `409`, and the first chunk stays.
+- Every request counts toward the request limit of the user, `public.actor_requests_per_minute` (default 120), which all
+  sessions of the user share. A chunk above it answers `429` with `Retry-After` and stores nothing, and the client sends
+  the same chunk again after that time.
 - Status names exactly the received indexes and counts the missing ones, so a client that lost an acknowledgement sends
   only the missing chunks.
 - Finalize needs every chunk; a missing one answers `400`. Edge assembles the bytes and compares the size and the SHA-256

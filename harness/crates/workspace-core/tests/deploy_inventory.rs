@@ -16,7 +16,8 @@
 //! - every pinned `deploy/postgres/role.sql` is provisioned, under the role name the file creates;
 //! - `deploy/ansible/` holds no copy of a child deploy file and no secret in plain text. The
 //!   playbook reads child files from the submodule at the pinned commit; a copy here would drift
-//!   from its owner, which `postgres-provisioning` forbids.
+//!   from its owner, which `postgres-provisioning` forbids. The unit of the readiness program is the
+//!   one exception, because that program lives here.
 
 #![allow(dead_code, clippy::expect_used, clippy::panic)]
 
@@ -34,6 +35,9 @@ use std::path::{Path, PathBuf};
 const SERVICES: &str = "deploy/ansible/group_vars/all/services.json";
 const HOST: &str = "deploy/ansible/group_vars/all/host.yml";
 const ANSIBLE: &str = "deploy/ansible";
+/// The only unit of the Ansible tree. It starts a program of this workspace, so no product
+/// repository can hold it.
+const OWN_UNIT: &str = "roles/monitoring/files/ratatoskr-readiness.service";
 
 #[derive(Debug, Deserialize)]
 struct Inventory {
@@ -268,7 +272,7 @@ fn created_role(sql: &str) -> Option<String> {
 /// Why a file of the Ansible tree must not be there, if it must not.
 fn tree_finding(relative: &str, text: &str) -> Option<String> {
     let name = relative.rsplit('/').next().unwrap_or(relative);
-    if name.ends_with(".service")
+    if (name.ends_with(".service") && relative != OWN_UNIT)
         || name.ends_with(".target")
         || name.ends_with(".conf.example")
         || name == "role.sql"
@@ -727,16 +731,20 @@ fn the_ansible_tree_holds_no_child_deploy_file_or_plain_secret() {
     walk(&root, &root, &mut files);
     assert!(!files.is_empty(), "{ANSIBLE} holds no files");
 
+    let own_name = OWN_UNIT.rsplit('/').next();
+    let mut findings = Vec::new();
     let mut child = BTreeMap::new();
     for (id, checkout) in pinned() {
         for (path, text) in tracked_files(&checkout, "deploy") {
+            if path.rsplit('/').next() == own_name {
+                findings.push(format!("{id}/{path}: has the name of {OWN_UNIT}"));
+            }
             if text.len() >= 64 {
                 child.insert(text, format!("{id}/{path}"));
             }
         }
     }
 
-    let mut findings = Vec::new();
     for (relative, text) in &files {
         if let Some(finding) = tree_finding(relative, text) {
             findings.push(finding);
@@ -924,6 +932,8 @@ fn the_checks_catch_what_they_claim_to() {
         Some("ratatoskr_x")
     );
     assert!(tree_finding("roles/x/files/ratatoskr-edge.service", "").is_some());
+    assert!(tree_finding(OWN_UNIT, "").is_none());
+    assert!(tree_finding("roles/x/files/ratatoskr-readiness.service", "").is_some());
     assert!(tree_finding("files/role.sql", "").is_some());
     assert!(tree_finding("inventories/production/secrets.vault.yml", "token: x").is_some());
     assert!(

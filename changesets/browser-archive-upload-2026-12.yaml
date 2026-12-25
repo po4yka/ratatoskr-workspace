@@ -1,22 +1,28 @@
 id: browser-archive-upload-2026-12
-state: implementing
+state: complete
 goal: The user uploads an export of ChatGPT or Claude in the web client, without the macOS export agent.
 repositories:
   - path: repos/contracts
     role: the device claim of the archive receipt is optional
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-contracts/pull/42
   - path: repos/ai-archive/chatgpt
     role: accepts a receipt without a device claim
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-chatgpt/pull/35
   - path: repos/ai-archive/claude
     role: accepts a receipt without a device claim
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-claude/pull/37
   - path: repos/platform
     role: accepts a browser session on the archive routes, leaves the device claim out for it, and reports the capabilities ai_archives.chatgpt and ai_archives.claude
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-platform/pull/65
   - path: repos/clients/web
     role: digests a file of up to 10 GiB in pieces and offers the upload on the imports page of both archives
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-web/pull/44
+      - https://github.com/po4yka/ratatoskr-web/pull/45
 dependency_order:
   - contracts
   - the two receivers, in any order
@@ -27,7 +33,18 @@ compatibility:
   order: A receiver that still needs the claim answers the receipt of a browser session with 401, and the import does not start. So both receivers come before Platform.
   schema: The check of Platform that ties the device to the provider changes in place. Its database is created anew.
 rollback: Web first, then Platform, then the receivers. The capabilities go away with Platform, and the form with them.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of the pull request that closes this changeset, and the CI of each pinned commit is
+    green.
+  integration: >-
+    F1 of integration/native/run.sh passed on 2026-12-25 on the pinned commits, with 168 assertions. For both providers a cookie
+    session gets the upload offered, sends an archive in chunks, goes on after the page was closed, and finds the conversation in
+    the archive. A Mini App session gets a 404, and a request without the header of a page a 403. Against the commits that were
+    pinned before, 4 assertions failed, because the upload was not offered.
+  not_covered: >-
+    The upload page itself did not run against a live Platform. Its tests use a mock that follows the OpenAPI document. No archive
+    near 10 GiB was sent.
 open_risks:
   - A stolen browser session can start an import. The ceiling of 10 GiB, the room check and the separate cost limit of Knowledge for archives bound it.
   - No real export was uploaded yet.

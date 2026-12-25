@@ -1,7 +1,7 @@
 # Shapes of the ChatGPT and Claude exports
 
-What public sources say about both exports, for rows 1 and 2 of [wave 4](close-product-gaps-4-integrations.md). The parsers
-are written from this page, and no file of the owner is needed for that. Neither provider documents its JSON, so each fact is
+What public sources say about both exports, for the parsers of `ratatoskr-chatgpt` and
+`ratatoskr-claude`. They are written from this page, and no file of the owner is needed for that. Neither provider documents its JSON, so each fact is
 an observation of other people, read on 2026-12-24. "Verify" marks a point on which the sources disagree or are silent.
 
 ## ChatGPT

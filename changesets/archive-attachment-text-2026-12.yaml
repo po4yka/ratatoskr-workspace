@@ -1,5 +1,5 @@
 id: archive-attachment-text-2026-12
-state: implementing
+state: complete
 goal: The text of the attachments in an archive of Claude or ChatGPT takes part in the analysis and the search of its conversation.
 repositories:
   - path: repos/ai-archive/claude
@@ -22,6 +22,11 @@ compatibility:
   scope: By a decision of the owner of 2026-12-25 only text. Reasoning and the output of tools stay out.
   existing_data: An archive that is already imported gets the text with the next export or with a new reading of it.
 rollback: In the opposite order. Facts that are already published keep the text.
-evidence: {}
+evidence:
+  pins: >-
+    Every pull request above is in the pins of po4yka/ratatoskr-workspace#45 (merge e16f279a), and the CI of each pinned commit is
+    green.
+  not_covered: >-
+    No profile of this repository has an attachment. The tests of knowledge, claude and chatgpt cover it.
 open_risks:
   - Claude merged before the bound of Knowledge. Until that is deployed, a conversation with much attachment text can fail or wait.
