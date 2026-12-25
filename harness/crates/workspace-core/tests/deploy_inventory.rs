@@ -71,6 +71,8 @@ struct DatabaseRole {
 #[derive(Debug, Deserialize)]
 struct NatsIdentity {
     identity: String,
+    /// The group that reads the seed. `root` until a service with the identity is enrolled.
+    group: String,
 }
 
 fn inventory() -> Inventory {
@@ -266,6 +268,34 @@ fn start_gaps(unit: &str, accounts: &BTreeSet<String>, paths: &BTreeSet<String>)
     gaps
 }
 
+/// Each bus seed that a config example names and the accounts of the unit cannot read. The playbook
+/// gives a seed to root and to the group of its identity.
+fn unreadable_seeds(example: &str, unit: &str, identities: &[NatsIdentity]) -> Vec<String> {
+    let groups = unit
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .filter(|(key, _)| matches!(*key, "Group" | "SupplementaryGroups"))
+        .flat_map(|(_, value)| value.split_whitespace())
+        .collect::<BTreeSet<_>>();
+    example
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .filter(|(_, value)| {
+            Path::new(value)
+                .extension()
+                .is_some_and(|name| name == "nkey")
+        })
+        .filter(|(_, value)| {
+            !identities.iter().any(|entry| {
+                **value == format!("/etc/ratatoskr/{}.nkey", entry.identity)
+                    && groups.contains(entry.group.as_str())
+            })
+        })
+        .map(|(key, value)| format!("{key}={value}"))
+        .collect()
+}
+
 /// The accounts and the paths that the playbook creates before it starts a service: the lists of
 /// `host.yml`, the seed of each bus identity, and what a tmpfiles.d file of a pinned repository makes.
 fn created_on_the_host(
@@ -450,6 +480,48 @@ fn every_installed_unit_finds_its_accounts_and_paths_on_the_host() {
         }
     }
     assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
+fn every_enrolled_service_reads_its_bus_seed() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let inventory = inventory();
+    let mut gaps = Vec::new();
+    for service in &inventory.services {
+        let root = pinned
+            .get(&service.repository)
+            .expect("checked by every_enrolled_service_has_a_pinned_unit");
+        let example = fs::read_to_string(root.join(&service.config_example)).unwrap_or_default();
+        let unit =
+            fs::read_to_string(root.join("deploy/systemd").join(&service.unit)).unwrap_or_default();
+        for seed in unreadable_seeds(&example, &unit, &inventory.nats_identities) {
+            gaps.push(format!(
+                "{}: {} is not in the group that {SERVICES} gives the seed of {seed}",
+                service.name, service.unit
+            ));
+        }
+    }
+    assert!(gaps.is_empty(), "{}", gaps.join("\n"));
+}
+
+#[test]
+fn a_seed_is_reported_when_its_group_is_not_one_of_the_unit() {
+    let unit = "[Service]\nUser=ratatoskr-notes\nGroup=ratatoskr-notes\n\
+                SupplementaryGroups=ratatoskr ratatoskr-notes-trees\n";
+    let example = "# A=/etc/ratatoskr/other.nkey\nSEED=/etc/ratatoskr/notes.nkey\n";
+    let owned_by = |group: &str| {
+        vec![NatsIdentity {
+            identity: "notes".to_owned(),
+            group: group.to_owned(),
+        }]
+    };
+    let seed = ["SEED=/etc/ratatoskr/notes.nkey"];
+    assert_eq!(unreadable_seeds(example, unit, &owned_by("root")), seed);
+    assert_eq!(unreadable_seeds(example, unit, &[]), seed);
+    assert_eq!(
+        unreadable_seeds(example, unit, &owned_by("ratatoskr-notes")),
+        Vec::<String>::new()
+    );
 }
 
 #[test]

@@ -12,7 +12,7 @@ options:
   group: {default: root, type: str}
   mode: {default: "0600", type: str}
   bytes: {default: 32, type: int, description: Random bytes before encoding.}
-  encoding: {default: hex, choices: [hex, urlsafe], type: str}
+  encoding: {default: hex, choices: [hex, urlsafe, raw], type: str, description: "raw: the bytes alone, no newline."}
   event: {type: str, description: Line appended to the provision log when the secret is created.}
 """
 
@@ -42,7 +42,7 @@ def main():
             group=dict(type="str", default="root"),
             mode=dict(type="str", default="0600"),
             bytes=dict(type="int", default=32),
-            encoding=dict(type="str", default="hex", choices=["hex", "urlsafe"]),
+            encoding=dict(type="str", default="hex", choices=["hex", "urlsafe", "raw"]),
             event=dict(type="str"),
         ),
         supports_check_mode=True,
@@ -57,12 +57,16 @@ def main():
     if not os.path.exists(path):
         changed = True
         if not module.check_mode:
-            raw = secrets.token_bytes(p["bytes"])
-            value = raw.hex() if p["encoding"] == "hex" else secrets.token_urlsafe(p["bytes"])
+            if p["encoding"] == "raw":
+                content = secrets.token_bytes(p["bytes"])
+            elif p["encoding"] == "hex":
+                content = (secrets.token_hex(p["bytes"]) + "\n").encode()
+            else:
+                content = (secrets.token_urlsafe(p["bytes"]) + "\n").encode()
             tmp = f"{path}.tmp-{os.getpid()}"
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(value + "\n")
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(content)
             os.chown(tmp, uid, gid)
             os.chmod(tmp, mode)
             os.replace(tmp, path)

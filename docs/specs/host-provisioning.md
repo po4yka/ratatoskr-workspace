@@ -25,6 +25,8 @@ repository that ships deploy files takes part.
 - Every account and every path that an installed unit needs to start is one that the playbook creates: `User=`,
   `Group=`, `SupplementaryGroups=`, and each `ReadWritePaths=` or `ReadOnlyPaths=` without a leading `-`. systemd
   ends a unit that misses one before its program runs. The paths of an instance (`%i`) are made by its manager.
+- The playbook gives each nkey seed to root and to one group, and a service whose config example names a seed has
+  that group.
 - A failure names the repository or service, the unit, and the missing line, account, path or manager.
 
 Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
@@ -45,12 +47,13 @@ The web client comes after the services: its page reads the API of Edge
 ## Running it again
 
 A second run against a converged host changes nothing: zero changed tasks, and every service keeps its start time.
-It never generates an existing password, nkey seed or assertion key again, and it restarts a service only when its
+It never generates an existing password, seed or key again, and it restarts a service only when its
 binary, unit or config changed.
 
 ## Secrets
 
-- Database passwords, nkey seeds and the Telegram assertion key are generated on the host and never leave it.
+- Database passwords, nkey seeds, the Telegram assertion key and the key of the Obsidian passwords that notes stores
+  are generated on the host and never leave it.
 - Operator secrets come from an encrypted file outside the repository.
 - The same file holds the other operator values: the owner's Telegram user id, the web hostname, and the models and
   token prices of Knowledge for analysis and embeddings. None has a default. While one is missing or not valid, a run

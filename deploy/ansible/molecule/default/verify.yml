@@ -1060,6 +1060,26 @@
       loop_control:
         label: "{{ item.name }}"
 
+    # --- notes_secrets_key --------------------------------------------------------------------------
+    # The one generated secret that its reader wants as bytes and as its own. Notes reads it only when
+    # a sync connection is made, so its readiness does not show a wrong file.
+    - name: "notes_secrets_key: the key of the stored Obsidian passwords"
+      ansible.builtin.stat:
+        path: /etc/ratatoskr/notes-secrets.key
+        get_checksum: false
+      register: notes_key
+
+    - name: "notes_secrets_key: 32 bytes, which only ratatoskr-notes reads"
+      ansible.builtin.assert:
+        that:
+          - notes_key.stat.isreg | default(false)
+          - notes_key.stat.size == 32
+          - notes_key.stat.pw_name == 'ratatoskr-notes'
+          - notes_key.stat.mode == '0400'
+        fail_msg: >-
+          {{ notes_key.stat.size | default('missing') }} bytes, {{ notes_key.stat.pw_name | default('') }}
+          {{ notes_key.stat.mode | default('') }}
+
     # --- monitoring_lines ---------------------------------------------------------------------------
     - name: "monitoring_lines: the three lines"
       ansible.builtin.slurp:

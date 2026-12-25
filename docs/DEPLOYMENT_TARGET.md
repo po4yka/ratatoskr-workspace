@@ -65,6 +65,7 @@ keeps durable state off it either way.
 | Notes `ob` client state | `/mnt/nvme/ratatoskr/notes/clients`, owner `ratatoskr-notes-sync:ratatoskr-notes-sync`, mode 0700; one `<id>` for each `sync` connection, mode 0700 | NVMe |
 | Notes sync journal | `/var/log/journal/<machine id>.ratatoskr-notes-sync` (`LogNamespace=ratatoskr-notes-sync` of the sync unit), owner `root:systemd-journal`, mode 2755, with an ACL and a default ACL that name the group `ratatoskr-notes` (`r-x`) and no other group; at most 8 MiB (`journald@ratatoskr-notes-sync.conf`) | `/var/log` (log2ram tmpfs) |
 | Notes login credentials | `/run/ratatoskr-notes` (`RuntimeDirectory=` of the notes service unit, owner `ratatoskr-notes`), with `credentials/<id>/` (directory 0700, files 0600) only while a login runs | tmpfs (`/run`); never written to a disk |
+| Key of the Obsidian passwords that notes stores | `/etc/ratatoskr/notes-secrets.key`, owner `ratatoskr-notes`, mode 0400, 32 bytes; the playbook makes it once. With another key the stored passwords cannot be read, and each `sync` connection has to be made again | root filesystem |
 | Obsidian Headless client | `/opt/ratatoskr-ob` (owner root; no file writable by group or other), and `/usr/bin/ob`, a link to its `cli.js` | root filesystem |
 
 Two rules follow, and both are contracts rather than advice:
@@ -81,7 +82,7 @@ Two rules follow, and both are contracts rather than advice:
   writes there. If the group does not exist, extractor runs fail with `blob_unreadable`, which is host
   state no repository can repair. The group is a host prerequisite, not something a unit file creates.
   The notes blob root follows the same rule with the read group `ratatoskr-notes-blobs`:
-  `ratatoskr-notes` writes it with `UMask=0027` (planned, notes task 6.8), so a blob is mode 0640 with that group, and
+  `ratatoskr-notes` writes it and sets mode 0640 on each blob, whatever its `UMask=0007` leaves, and
   `ratatoskr-knowledge` and `ratatoskr-sites` (SITE-025, design D3) are the only members of the
   group. The deploy role creates the group, the memberships and the root
   (`deploy/ansible/group_vars/all/host.yml`), and the Molecule verify case `notes_blob_read_group`
@@ -180,7 +181,7 @@ service can write a delivered write into a tree and `ob` can change it (OBS-024,
 
 The playbook installs each unit that `ratatoskr_template_units` in `services.json` lists,
 byte-identical to its pin, and reloads systemd. It does not enable or start a template unit. At the
-current pin, notes ships the login, cleanup and the two sync units. One polkit rule,
+current pin, notes ships the login, cleanup and the two sync units beside the unit of its service. One polkit rule,
 `/etc/polkit-1/rules.d/60-ratatoskr-template-units.rules`, lets
 `ratatoskr-notes` start and stop an instance of these units whose instance name is a lowercase
 UUID, and allows nothing else: no other verb, unit, instance name or user, and no change to a unit

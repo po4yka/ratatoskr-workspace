@@ -259,7 +259,9 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   unit must ship at its pin. The playbook installs a template unit and never starts it. It also
   fails when an enrolled service names a unit, binary or config example that its pinned repository
   lacks, when an enrolled unit does not carry `PartOf=` and `WantedBy=ratatoskr.target`, when a pinned
-  `deploy/postgres/role.sql` is not provisioned under the role it creates, and when the Ansible tree
+  `deploy/postgres/role.sql` is not provisioned under the role it creates, when a unit names an account or
+  a path that the playbook does not create, when a service cannot read the nkey seed that its config example
+  names, and when the Ansible tree
   holds a copy of a child deploy file, an unencrypted vault file, an nkey seed or a private key.
   `release_artifact_callers.rs` fails when a repository that ships a unit other than a template
   unit does not call the reusable release-artifact workflow exactly once, pinned to a commit.

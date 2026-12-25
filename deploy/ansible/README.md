@@ -40,6 +40,7 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | nkey seeds (all fifteen identities) | `nk -gen user -pubout` on the host, `/etc/ratatoskr/<identity>.nkey` | no; only the public keys go into `ratatoskr.conf` |
 | Telegram signing key | `ratatoskr-telegram-webhook assertion-key generate` on the host | no; only its public key goes into `edge.conf` |
 | Telegram webhook secret, channel-digests service secret | generated on the host | no |
+| Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; keep a copy, because without this key the owner has to connect each vault again |
 | Knowledge's secrets shared with GitHub (README endpoint) and channel-digests (manifest source, recap result reader) | generated on the host, readable by `ratatoskr-knowledge` | no |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
 | OpenRouter API key and embeddings API key of Knowledge | the operator's vault file | copied once, with `no_log` |
@@ -145,7 +146,7 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the host facts;
 - units byte-identical to their pinned sources;
 - the broker with one public key per identity and correct seed modes;
-- every service ready;
+- every service ready, and the key of notes as that service reads it;
 - the monitoring lines;
 - the provisioning order;
 - a role file that fails;

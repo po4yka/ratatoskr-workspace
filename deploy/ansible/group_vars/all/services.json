@@ -116,6 +116,19 @@
       }
     },
     {
+      "name": "notes",
+      "repository": "notes",
+      "unit": "ratatoskr-notes.service",
+      "binary": "ratatoskr-notes",
+      "user": "ratatoskr-notes",
+      "config_example": "deploy/systemd/notes.conf.example",
+      "config": "/etc/ratatoskr/notes.conf",
+      "database_role": "ratatoskr_notes",
+      "role_file": true,
+      "operator_port": 9471,
+      "settings": {}
+    },
+    {
       "name": "sites",
       "repository": "sites",
       "unit": "ratatoskr-sites.service",
@@ -183,7 +196,7 @@
     {"identity": "github", "group": "root"},
     {"identity": "vault", "group": "root"},
     {"identity": "channel-digests", "group": "root"},
-    {"identity": "notes", "group": "root"},
+    {"identity": "notes", "group": "ratatoskr-notes"},
     {"identity": "sites", "group": "ratatoskr-sites"}
   ]
 }

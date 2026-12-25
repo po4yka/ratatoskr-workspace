@@ -159,6 +159,9 @@ ratatoskr_generated_secrets:
   - {path: /etc/ratatoskr/secrets/github-readme-service-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
   - {path: /etc/ratatoskr/secrets/channel-digests-source-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
   - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: ratatoskr-knowledge, mode: "0640"}
+  # The key of the Obsidian passwords that notes stores: 32 bytes with no encoding. Notes refuses a
+  # key that another user owns or that its group can read. A lost key makes the passwords unreadable.
+  - {path: /etc/ratatoskr/notes-secrets.key, owner: ratatoskr-notes, group: ratatoskr-notes, mode: "0400", encoding: raw}
 
 # Where nginx finds the static bundle of the web client: `releases/<commit>`, `current`, `previous`.
 ratatoskr_web_root: /usr/local/share/ratatoskr-web
