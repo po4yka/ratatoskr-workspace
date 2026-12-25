@@ -3,8 +3,8 @@ state: implementing
 goal: The text of the attachments in an archive of Claude or ChatGPT takes part in the analysis and the search of its conversation.
 repositories:
   - path: repos/ai-archive/claude
-    role: puts the text of an attachment in its place in the conversation, under a header with its name, and sends the whole text of a message that one part cannot hold
-    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/31", "https://github.com/po4yka/ratatoskr-claude/pull/34"]
+    role: puts the text of an attachment in its place in the conversation, under a header with its name, and sends the text of a message or a project that the contract refused before
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/31", "https://github.com/po4yka/ratatoskr-claude/pull/34", "https://github.com/po4yka/ratatoskr-claude/pull/35"]
   - path: repos/ai-archive/chatgpt
     role: the same for ChatGPT
     pull_requests: []
