@@ -1329,7 +1329,7 @@
             ratatoskr_knowledge_embeddings\.provider;
             ratatoskr_knowledge_embeddings\.model; ratatoskr_knowledge_embeddings\.input_micro_usd_per_mtoken;
             ratatoskr_backup_copy\.endpoint, bucket, region and age_recipient \(the public key, age1\.\.\.\)
-            with [a-z_.]+ and backup_s3_secret_access_key, all or none; ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
+            with [a-z0-9_.]+ and backup_s3_secret_access_key, all or none; ratatoskr_threads_app\.app_id and redirect_uri with [a-z_.]+, all or none; ratatoskr_x_app\.client_id,
             [a-z ]+, with [a-z_.]+ and x_bearer_token, all or none\.')
           - lookup('ansible.builtin.file', scratch ~ '/values.log') is not search('changed=[1-9]')
 
