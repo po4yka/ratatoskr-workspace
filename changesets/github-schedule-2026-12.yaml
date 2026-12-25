@@ -6,13 +6,15 @@ repositories:
     role: lets the bus identity of GitHub publish cmd.platform.schedule.registration_requested.v1
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/57"]
   - path: repos/github
-    role: registers the schedules incremental-sync and full-sync when an account is connected
-    pull_requests: []
+    role: registers the schedules incremental-sync-<user uuid> and full-sync-<user uuid> of each user with a connected account
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/39"]
 dependency_order:
   - platform, because the broker refuses the registration without the right
   - github
 compatibility:
-  strategy: Platform already takes registrations of ratatoskr-github. A row that an operator wrote has the same names, so the registration updates it.
+  strategy: >-
+    Platform already takes registrations of ratatoskr-github. The name of a schedule holds the user. The rows incremental-sync and full-sync
+    that an operator wrote by hand have other names and would start each sync twice, so a database that holds them is created again.
 rollback: In the opposite order. The registered rows stay and go on, and an operator can disable them.
 evidence: {}
 open_risks: []

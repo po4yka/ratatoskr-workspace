@@ -183,6 +183,9 @@ These identities may publish a command:
 | GITHUB | `cmd.vault.backup_policy.apply_requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 | CHANNEL_DIGESTS | `cmd.knowledge.channel_digest_recap.requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 
+- GITHUB registers `incremental-sync-<user uuid>` (every five minutes) and `full-sync-<user uuid>` (04:30 UTC) for each user
+  with a connected account. A refused token disables both, and a reconnect enables them. Platform sends no answer to a
+  registration, so the service repeats it at each start and once a day.
 - NOTES publishes `evt.notes.conflict.raised.v1` and `evt.notes.conflict.resolved.v1` beside its vault and file events, and no
   command. Only EDGE publishes `cmd.notes.file.write_requested.v1`.
 - SITES publishes `evt.sites.release.published.v1`, `evt.sites.draft.changed.v1`, `evt.platform.operation.reported.v1` and

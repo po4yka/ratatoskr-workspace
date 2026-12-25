@@ -190,6 +190,13 @@ goes through standard input, so neither the history of the shell nor the process
 read -rsp 'Token: ' token && printf '%s' "$token" | sudo systemd-run --pipe --wait --collect --quiet --uid=ratatoskr-github -p EnvironmentFile=/etc/ratatoskr/github.conf /usr/local/bin/ratatoskr-github-catalog connect-pat <uuid>; unset token
 ```
 
+The service then asks Platform for two schedules, and it gets no answer. This must show both as enabled (`t`) after a few
+seconds. No row means that Platform does not know the UUID:
+
+```bash
+sudo docker exec shared-postgres psql -U postgres -d ratatoskr -XAtc "select name, enabled, next_due_at from operations.schedule_status where service_name = 'ratatoskr-github'"
+```
+
 Every repository with a star is then mirrored daily, up to the limits of Vault. A private one also needs
 `vault_github_token` in the vault file.
 
