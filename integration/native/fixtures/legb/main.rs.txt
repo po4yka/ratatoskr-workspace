@@ -1,8 +1,10 @@
-//! Smoke helper for the channel-digests recap leg. It stands in for the MTProto acquisition hop ONLY: it builds a
-//! manifest from synthetic channel posts with the service's own ManifestBuilder and commits it with the service's own
-//! DigestCoordinator::commit_manifest (manifest row, outbox row, run -> waiting_recap in one transaction), for a run
+//! Smoke helper for the channel-digests recap leg. It stands in for the MTProto acquisition hop ONLY: it stores two
+//! synthetic posts with the service's own RevisionRepository, builds a manifest from them with the service's own
+//! ManifestBuilder and commits it with the service's own DigestCoordinator::commit_manifest (manifest row, outbox row, run -> waiting_recap in one transaction), for a run
 //! that the real worker already accepted from the real bus command. Everything after the commit is the real code.
-use ratatoskr_channel_digests::{DigestCoordinator, ManifestBuilder, ManifestSource};
+use ratatoskr_channel_digests::{
+    DigestCoordinator, ManifestBuilder, ManifestSource, ObservedRevision, RevisionRepository,
+};
 use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
 
@@ -29,28 +31,49 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (owner, operation_id, start, end, language, state) = row;
     eprintln!("run {run_id} state={state}");
     // two synthetic posts of two synthetic channels, published inside the window (window_end minus 1h / 2h)
-    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
     let posts = [
-        (a, "smoke_alpha", 101_i64, "Smoke alpha: the harbour crane inspection finished early and traffic resumed."),
-        (b, "smoke_bravo", 202_i64, "Smoke bravo: a new tram timetable starts Monday, with ten extra evening runs."),
+        ("smoke_alpha", 101_i64, 2_i64, "Smoke alpha: the harbour crane inspection finished early and traffic resumed."),
+        ("smoke_bravo", 202_i64, 1_i64, "Smoke bravo: a new tram timetable starts Monday, with ten extra evening runs."),
     ];
-    let hours_back = [2_i64, 1_i64];
-    let sources: Vec<ManifestSource> = posts
-        .iter()
-        .zip(hours_back)
-        .map(|((channel_id, username, message_id, body), back)| ManifestSource {
-            revision_id: Uuid::now_v7(),
-            channel_id: *channel_id,
-            channel_username: (*username).to_owned(),
+    let revisions = RevisionRepository::new(pool.clone());
+    let mut sources = Vec::new();
+    for (username, message_id, back, body) in posts {
+        // The subscription made the row of smoke_alpha. Nobody subscribes to smoke_bravo.
+        let channel_id: Uuid = sqlx::query_scalar(
+            "insert into channel_digests.channels (channel_id, username) values ($1, $2)
+             on conflict (username) do update set updated_at = now() returning channel_id",
+        )
+        .bind(Uuid::now_v7())
+        .bind(username)
+        .fetch_one(&pool)
+        .await?;
+        let published_at = shift(&end, back);
+        let canonical_link = format!("https://t.me/{username}/{message_id}");
+        let revision_id = revisions
+            .append(&ObservedRevision {
+                channel_id,
+                provider_message_id: message_id,
+                body,
+                truncated: false,
+                canonical_link: &canonical_link,
+                published_at: &published_at,
+                observed_at: &end,
+            })
+            .await?;
+        sources.push(ManifestSource {
+            revision_id,
+            channel_id,
+            channel_username: username.to_owned(),
             channel_display_name: None,
-            message_id: *message_id,
+            message_id,
             content_sha256: sha(body),
-            published_at: shift(&end, back),
-            canonical_link: format!("https://t.me/{username}/{message_id}"),
-            body: (*body).to_owned(),
+            published_at,
+            canonical_link,
+            body: body.to_owned(),
+            truncated: false,
             revision_index: 1,
-        })
-        .collect();
+        });
+    }
     let manifest = ManifestBuilder::build(Uuid::now_v7(), owner, run_id, &start, &end, &sources)?;
     let request = serde_json::to_vec(&serde_json::json!({
         "operation_id": operation_id,
