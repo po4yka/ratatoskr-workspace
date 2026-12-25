@@ -36,6 +36,18 @@ report before it changes an operation.
 | the occurrences of a GitHub sync schedule | `ratatoskr-github` |
 | an AI-archive import | none: the acceptance record is the binding |
 
+## Stages under one status
+
+- A service may report several stages under one status, such as `running` with `stars` and then with `star_lists`.
+  Platform records each of them, and the event stream of the operation shows them. No notification is raised.
+- `occurred_at` of the envelope must be the time of the report. Platform ignores a stage from a report that is not
+  newer than the newest one it took.
+- A stage or a percentage that the report leaves out keeps its value. After a terminal status nothing changes.
+- A report that repeats the stage and the percentage does not keep an operation alive.
+
+Tests: `crates/operations/tests/stages.rs` in `ratatoskr-platform`, and flow F7 of the native smoke for a GitHub
+synchronization.
+
 ## A rejected report
 
 - The inbox records it as rejected, and the status of the operation does not change.

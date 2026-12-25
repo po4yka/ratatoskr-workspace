@@ -31,10 +31,12 @@ How a notification that a service raises becomes a Telegram message. Producers r
 |---|---|---|
 | `analysis_ready` | Knowledge | an analysis that was deferred when its capture ended is ready |
 | `budget_reached` | Knowledge | a spending limit refused a model call; once for each limit and period, to the user of that call |
+| `budget_reached` | X | the credits of the X app or the daily limit of X reads stopped the bookmark sync; once until a sync finishes |
 | `operation_failed` | Platform | an operation ended as `failed`, or was silent for too long |
 | `operation_failed` | Sites | the automatic rebuild of a site failed, which is no operation; once until a build succeeds |
 | `operation_failed` | GitHub, Threads | the provider refused the stored token; once until the account is connected again. The text names the command |
 | `operation_failed` | Channel Digests | the Telegram session was refused, to each owner with an active subscription; once until a session works |
+| `operation_failed` | X | the bookmark sync needs a new connection, correct keys of the app or a full pass; once until a sync finishes or the account is connected again |
 | `backup_outcome` | Vault | a backup began to fail, or a source replaced its whole history; once for each subject, to each user who has the repository in the catalog |
 | `site_published` | Sites | a release that somebody asked for became current |
 
