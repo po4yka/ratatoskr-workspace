@@ -4,7 +4,7 @@ Two jobs. First, READ the broker through the JetStream API as the EDGE identity 
 
 usage:
   natsprobe.py stream SEED STREAM [FILTER]                       print the stream state
-  natsprobe.py messages SEED STREAM SUBJECT                      one JSON line per message on that exact subject: producer, tenant, aggregate
+  natsprobe.py messages SEED STREAM SUBJECT                      one JSON line per message on that exact subject: identifiers such as producer, tenant, aggregate and, for a social fact, its source and operation
   natsprobe.py acl SEED PREFIX FOREIGN_PREFIX STREAM DURABLE  F0 inbox and publish probes (STREAM and DURABLE may be empty), prints one JSON line
   natsprobe.py tombstone EDGE_SEED SEED PREFIX PRODUCER TENANT ARCHIVE_ID CONVERSATION_ID   publish one conversation tombstone envelope
   natsprobe.py report SEED PREFIX TENANT OPERATION_ID PRODUCER   publish one platform.operation.reported.v1 with that envelope producer; TENANT is user:<uuid>
@@ -299,10 +299,12 @@ if __name__ == "__main__":
                 try:
                     envelope = json.loads(m["data"])
                     payload = envelope.get("payload") if isinstance(envelope.get("payload"), dict) else {}
-                    # Identifiers only, never content: a flow filters on them with jq.
+                    source = payload.get("source") if isinstance(payload.get("source"), dict) else {}
+                    # Identifiers only, never content: a flow filters on them with jq. The members of a social fact say which post it is, how it came and which operation waits for its analysis; has_text says whether it carries a text.
                     print(json.dumps({"seq": m["seq"], "subject": subject, "producer": envelope.get("producer"), "tenant_id": envelope.get("tenant_id"), "aggregate_id": envelope.get("aggregate_id"),
                                       "event_id": envelope.get("event_id"), "document_id": payload.get("document_id"), "outcome": payload.get("outcome"), "refusal": payload.get("refusal"),
-                                      "acknowledged_event_id": payload.get("acknowledged_event_id"), "family": payload.get("family")}))
+                                      "acknowledged_event_id": payload.get("acknowledged_event_id"), "family": payload.get("family"),
+                                      "operation_id": payload.get("operation_id"), "social_source_id": source.get("social_source_id"), "acquisition": source.get("acquisition"), "has_text": bool(source.get("text"))}))
                 except json.JSONDecodeError:
                     print(json.dumps({"seq": m["seq"], "subject": subject, "unparsed": True}))
     elif cmd == "tombstone":

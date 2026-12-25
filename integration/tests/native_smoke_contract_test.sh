@@ -82,6 +82,12 @@ sleep 1
 busy=$(RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy $port" || true)
 rg --quiet --fixed-strings "BUSY port $port is held by pid $holder " <<<"$busy" || fail "ports_busy did not name the holder (pid $holder): $busy"
 kill -0 "$holder" 2>/dev/null || fail "the port check killed the process that held the port"
+# lsof shows an unprivileged user nothing about a process of another user, so a port that answers is busy also without a holder.
+mkdir -p "$scratch/blind-lsof"
+printf '#!/bin/sh\nexit 1\n' >"$scratch/blind-lsof/lsof"
+chmod +x "$scratch/blind-lsof/lsof"
+blind=$(PATH="$scratch/blind-lsof:$PATH" RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy $port" || true)
+rg --quiet --fixed-strings "BUSY port $port is held by a process that lsof does not show" <<<"$blind" || fail "ports_busy missed a listener that lsof does not show: $blind"
 none=$(RATATOSKR_SMOKE_DIR="$scratch/state" bash -c "source '$native/lib/common.sh'; ports_busy 1" || true)
 [[ -z "$none" ]] || fail "a free port was reported busy: $none"
 
@@ -450,6 +456,17 @@ for archive in chatgpt-large-2mib chatgpt-large-7p9mb claude-large-2mib claude-l
 done
 [[ "$(wc -c <"$scratch/big/chatgpt-large-7p9mb.zip" | tr -d ' ')" -lt 8000000 ]] || fail "the large ChatGPT conversation does not stay below RATATOSKR__RECEIPT__MAX_EVENT_BYTES (8000000)"
 [[ "$(wc -c <"$scratch/big/claude-large-2mib.zip" | tr -d ' ')" -gt 2097152 ]] || fail "the 2 MiB conversation is smaller than 2 MiB"
+
+"$PY" -I "$native/fixtures/social_exports.py" "$scratch/social" >/dev/null
+"$PY" -I "$native/fixtures/social_exports.py" "$scratch/social2" >/dev/null
+for provider in instagram threads; do
+  cmp -s "$scratch/social/$provider-export.zip" "$scratch/social2/$provider-export.zip" || fail "social_exports.py is not deterministic: $provider"
+  # Flow F5 looks for these codes, and uploads the archive in one chunk of 64 KiB.
+  "$PY" -I -c 'import json,os,sys,zipfile
+z = zipfile.ZipFile(sys.argv[1]); posts = json.loads(z.read(z.namelist()[0])); links = " ".join(p["label_values"][0]["href"] for p in posts)
+assert z.testzip() is None and len(z.namelist()) == 1 and len(posts) == 3 and os.path.getsize(sys.argv[1]) <= 65536
+assert all(code in links for code in ("Csmoketext1", "Cexportnew1", "Cexportbare1"))' "$scratch/social/$provider-export.zip" || fail "$provider-export.zip is not the Data Export that flow F5 expects"
+done
 
 stand_port=$(free_port)
 "$PY" -I "$native/fixtures/stand_in_receipt.py" "$stand_port" &

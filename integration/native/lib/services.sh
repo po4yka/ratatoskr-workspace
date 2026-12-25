@@ -117,6 +117,8 @@ conf_edge() {
     "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_edge)"
     "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey edge)"
   )
+  # The root of the files that clients send is newer than the oldest Edge that a flow can run, and without this line Edge would keep the host's path.
+  grep -q '^RATATOSKR__CAPTURES__FILE_ROOT=' "$(repo_dir platform)/deploy/systemd/edge.conf.example" && rules+=("--set RATATOSKR__CAPTURES__FILE_ROOT=$S/blobs/platform")
   # A flow that watches the staging reaper shortens its interval (rule V23: 30 to 3600 seconds); the deviation is listed in result.txt.
   [[ -n "${EDGE_SWEEP_SECONDS:-}" ]] && rules+=("--set RATATOSKR__ARCHIVE_STAGING__SWEEP_INTERVAL_SECONDS=$EDGE_SWEEP_SECONDS")
   if [[ -n "${1:-}" ]]; then
@@ -215,19 +217,23 @@ conf_x() {
     "--uncomment RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE=$S/pki/ca.pem"
 }
 
+# Instagram and Threads with their Data Export lane on: the shipped example of Instagram holds the lane as comments, and that of Threads takes exports as soon as the raw object root is set. Neither service has a key for a request to Meta.
 conf_instagram() {
-  [[ -f "$S/keys/instagram-meta-token" ]] || (umask 077 && printf 'dummy-meta-token' >"$S/keys/instagram-meta-token")
+  (umask 077 && mkdir -p "$S/blobs/instagram/objects" "$S/blobs/instagram/staging")
   render_conf instagram instagram.conf.example instagram \
     "--set RATATOSKR__STORAGE__DATABASE_URL=$(db_url ratatoskr_instagram)" \
     "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey instagram)" \
-    "--set RATATOSKR__PUBLIC_RESOLUTION__ACCESS_TOKEN_PATH=$S/keys/instagram-meta-token"
+    "--uncomment RATATOSKR__DATA_EXPORT__ENABLED=true" \
+    "--uncomment RATATOSKR__DATA_EXPORT__BLOB_ROOT=$S/blobs/instagram/objects" \
+    "--uncomment RATATOSKR__DATA_EXPORT__STAGING_ROOT=$S/blobs/instagram/staging"
 }
 
 conf_threads() {
+  (umask 077 && mkdir -p "$S/blobs/threads")
   render_conf threads threads.conf.example threads \
     "--set RATATOSKR__STORAGE__DATABASE_URL=$(db_url ratatoskr_threads)" \
     "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey threads)" \
-    "--set RATATOSKR__PUBLIC_RESOLUTION__RAW_OBJECT_ROOT=$S/blobs/threads"
+    "--set RATATOSKR__STORAGE__RAW_OBJECT_ROOT=$S/blobs/threads"
 }
 
 # GitHub. The provider base URL is the loopback fake; the observer interval is shortened for the flow (the plan names both).
@@ -321,26 +327,26 @@ map_second_user() {
 }
 
 
-# upload_archive PROVIDER FILE DEVICE_CREDENTIAL: the export agent's sequence for an archive of one chunk (at most 64 KiB): prepare, open, PUT, finalize, poll; sets ARCHIVE_STATUS. Needs lib/assert.sh for call and pollop.
+# upload_archive PROVIDER FILE CREDENTIAL [FAMILY TAG]: the sequence of a client for an archive of one chunk (at most 64 KiB): prepare, open, PUT, finalize, poll; sets ARCHIVE_STATUS. FAMILY is ai-archives (the export agent, the default) or social-exports (the Data Export of Instagram or Threads), and TAG names the evidence files and the idempotency key of one upload. Needs lib/assert.sh for call and pollop.
 upload_archive() {
-  local provider=$1 file=$2 device=$3 sha size status operation upload_path token
+  local provider=$1 file=$2 device=$3 family=${4:-ai-archives} tag=${5:-ai} sha size status operation upload_path token
   sha=$(sha256_file "$file")
   size=$(wc -c <"$file" | tr -d ' ')
   printf '%s\n' "$sha" >"$S/fx/$(basename "$file" .zip).sha256"
   local t0 tries
   t0=$(date +%s)
   while :; do
-    status=$(call prepare POST "$EDGE/v1/ai-archives/$provider" "$device" "$(jq -nc --arg s "$sha" --argjson n "$size" '{sha256:$s,byte_size:$n}')" "smoke-ai-$sha")
+    status=$(call "$tag-prepare" POST "$EDGE/v1/$family/$provider" "$device" "$(jq -nc --arg s "$sha" --argjson n "$size" '{sha256:$s,byte_size:$n}')" "smoke-$tag-$sha")
     [[ "$status" != 404 ]] && break
     (($(date +%s) - t0 >= 150)) && break
     sleep 3
   done
-  operation=$(jq -r .operation_id "$EV/prepare.resp.body")
-  upload_path=$(jq -r .upload_path "$EV/prepare.resp.body")
+  operation=$(jq -r .operation_id "$EV/$tag-prepare.resp.body")
+  upload_path=$(jq -r .upload_path "$EV/$tag-prepare.resp.body")
   [[ "$upload_path" == /* ]] || upload_path=/$upload_path
-  status=$(call open POST "$EDGE$upload_path" "$device" "$(jq -nc --arg s "$sha" --argjson n "$size" '{declared_size_bytes:$n,media_type:"application/zip",digest:{algorithm:"sha256",hex:$s},chunk_size_bytes:65536}')")
-  token=$(jq -r .resumption_token "$EV/open.resp.body")
-  curl -s -o "$EV/chunk0.resp.body" -X PUT -H "Authorization: Bearer $device" -H 'Content-Type: application/octet-stream' --data-binary @"$file" "$EDGE$upload_path/$token/chunks/0" >/dev/null
-  status=$(call finalize POST "$EDGE$upload_path/$token/finalize" "$device" "$(jq -nc --arg t "$token" '{resumption_token:$t}')")
-  ARCHIVE_STATUS=$(pollop "$operation" "$device" 150 ai)
+  status=$(call "$tag-open" POST "$EDGE$upload_path" "$device" "$(jq -nc --arg s "$sha" --argjson n "$size" '{declared_size_bytes:$n,media_type:"application/zip",digest:{algorithm:"sha256",hex:$s},chunk_size_bytes:65536}')")
+  token=$(jq -r .resumption_token "$EV/$tag-open.resp.body")
+  curl -s -o "$EV/$tag-chunk0.resp.body" -X PUT -H "Authorization: Bearer $device" -H 'Content-Type: application/octet-stream' --data-binary @"$file" "$EDGE$upload_path/$token/chunks/0" >/dev/null
+  status=$(call "$tag-finalize" POST "$EDGE$upload_path/$token/finalize" "$device" "$(jq -nc --arg t "$token" '{resumption_token:$t}')")
+  ARCHIVE_STATUS=$(pollop "$operation" "$device" 150 "$tag")
 }
