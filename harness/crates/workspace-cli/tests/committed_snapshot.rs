@@ -24,7 +24,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "chatgpt",
         "repos/ai-archive/chatgpt",
-        "14e6f36bee14526fa611695e4a5aaf11edc1976b",
+        "b4d3d3fc5e97235accd77f70a090d62a004be819",
     ),
     (
         "claude",
@@ -114,7 +114,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "x",
         "repos/social/x",
-        "072fb992aff1af22b704eed84a12730cb2597108",
+        "0072f544bae82e81410346b9d44aa1ea3f3a34fa",
     ),
 ];
 

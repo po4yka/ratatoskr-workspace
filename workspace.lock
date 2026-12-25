@@ -27,9 +27,9 @@ id = "chatgpt"
 path = "repos/ai-archive/chatgpt"
 remote = "https://github.com/po4yka/ratatoskr-chatgpt.git"
 default_branch = "main"
-commit = "14e6f36bee14526fa611695e4a5aaf11edc1976b"
+commit = "b4d3d3fc5e97235accd77f70a090d62a004be819"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "a66f4d1d7248c4866baa1528a651df348227a40c97da60b166031f85c5e89677" },
+  { path = "Cargo.lock", kind = "file", sha256 = "030c91ecf69ce7a6c959d61682da669b40c9f79cfcaadd7c2cf4deb0f2eeac4f" },
 ]
 
 [[repositories]]
@@ -214,7 +214,7 @@ id = "x"
 path = "repos/social/x"
 remote = "https://github.com/po4yka/ratatoskr-x.git"
 default_branch = "main"
-commit = "072fb992aff1af22b704eed84a12730cb2597108"
+commit = "0072f544bae82e81410346b9d44aa1ea3f3a34fa"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "0764e3bd31c7c30c42088dbac7d871e5a5e2cf04671badb8ac109ae0855fb1a9" },
+  { path = "Cargo.lock", kind = "file", sha256 = "43206cddd3d9608abae5efe19298d812e4561153f4da0e4ba53e53adb5ef50d2" },
 ]

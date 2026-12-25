@@ -1,5 +1,5 @@
 id: reading-path-2026-12
-state: implementing
+state: complete
 goal: A captured link becomes an analysis that its owner reads in Telegram and in the web client, with the whole text and its structure, and a cancel stops the work.
 repositories:
   - path: repos/contracts

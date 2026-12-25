@@ -1,5 +1,5 @@
 id: browser-session-2026-12
-state: implementing
+state: complete
 goal: The web client signs in with a one-time code from the bot, and later with a passkey, and holds its session in an HttpOnly cookie. A script in the page never sees a credential.
 repositories:
   - path: repos/platform
