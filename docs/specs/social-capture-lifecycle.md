@@ -4,31 +4,55 @@ What happens to an explicit capture of an X, Instagram or Threads post, from the
 report and the published fact. It covers `ratatoskr-x`, `ratatoskr-instagram`, `ratatoskr-threads`, the capture
 routing of Platform and the browser extension.
 
+## Who reads the post
+
+| Provider | The service knows the post from | Request to the provider |
+|---|---|---|
+| Instagram, Threads | the text that the browser extension read on the open page, or only the link | none, for no capture |
+| X | the API of X | one for each capture, with the retries below |
+
+- A capture with `acquisition` `browser_extension` may carry `text`: at most 65,536 bytes of UTF-8. A capture of
+  another acquisition carries none, and a text of white space only counts as none.
+- A text belongs to the user who sent it. No other user of the archive sees it, and no log line holds it.
+- A capture without a text never removes a text that the archive knows. Another text for the same post is a new
+  revision, and the text with the newest `captured_at` is the current one.
+- A link that the user sent (`sent_link`: the bot, a phone, the web client) is a complete capture without a text. The
+  text can come later, when the user captures the post with the extension.
+
 ## Reports
 
 | Report | Stage | Content |
 |---|---|---|
 | `queued` | `capture_queued` | no result, no error |
-| `succeeded` | `capture_preserved` | one result `social.post` with the target `social_source:<uuid>`; no error, no warning |
+| `running` | `analysis` | one result `social.post` with the target `social_source:<uuid>`; the operation waits for Knowledge |
+| `succeeded` | `capture_preserved` | the same result; no error, no warning |
 | `failed` | `capture_unavailable` | no result, exactly one error |
 
-- The service writes the `queued` report in the transaction that commits the capture and claims the broker message.
-  Later it writes exactly one terminal report for the operation.
-- The terminal report is an update that needs `reported_at is null` and inserts the outbox row. After a redelivery, or
-  a stop between resolving and reporting, the service reports without a second fetch.
+- Instagram and Threads answer a command in the transaction that claims the broker message. X and Threads write the
+  `queued` report first, and Instagram does not.
+- When the archive of Instagram or Threads knows a text of the post, the report is `running` with the stage `analysis`,
+  and the fact carries `operation_id`. Knowledge then writes the terminal report
+  ([social-analysis-intake.md](social-analysis-intake.md)). When no text is known, nobody can analyse the post, so the
+  service itself writes `succeeded` with the stage `capture_preserved`, and the fact carries no operation.
+- X writes the `queued` report in the transaction that commits the capture and claims the broker message, and later
+  exactly one terminal report. The terminal report is an update that needs `reported_at is null` and inserts the outbox
+  row. After a redelivery, or a stop between resolving and reporting, X reports without a second fetch.
 - A command with a valid operation and tenant, but with a permalink that the service cannot map, gets a terminal
   `failed` report with the inaccessible error. It is never acknowledged silently.
-- The reports come from `ratatoskr_social_contracts::capture_report` (`queued_report`, `preserved_report`,
-  `unavailable_report`, `report_envelope`). The envelope has the type `platform.operation.reported.v1`, the aggregate
-  `capture:<capture_id>`, the correlation `operation:<operation_id>`, the causation `command:<command_id>` and the
-  tenant `user:<owner>`.
+- The reports come from `ratatoskr_social_contracts::capture_report` (`queued_report`, `handed_over_report`,
+  `preserved_report`, `unavailable_report`, `report_envelope`). The envelope has the type
+  `platform.operation.reported.v1`, the aggregate `capture:<capture_id>`, the correlation `operation:<operation_id>`,
+  the causation `command:<command_id>` and the tenant `user:<owner>`.
 - The contract test compares the bytes with the fixtures `social-capture-queued.json`,
-  `social-capture-preserved.json`, `social-capture-deleted.json` and `social-capture-unavailable-retryable.json`.
+  `social-capture-handed-over.json`, `social-capture-preserved.json`, `social-capture-deleted.json` and
+  `social-capture-unavailable-retryable.json`.
 
 Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts`,
 `services/x/tests/explicit_capture_e2e.rs` in `ratatoskr-x`,
-`services/instagram-archive/tests/browser_capture_e2e.rs` in `ratatoskr-instagram`,
-`crates/threads-archive/tests/capture_resolution.rs` in `ratatoskr-threads`.
+`crates/instagram-archive/tests/capture_text.rs` and `services/instagram-archive/tests/browser_capture_e2e.rs` in
+`ratatoskr-instagram`, `crates/threads-archive/tests/browser_capture_command.rs` and
+`crates/threads-archive/tests/capture_text.rs` in `ratatoskr-threads`, and flow F5 of the native smoke
+(`integration/native/flows/f5-social-captures.sh`) when it is run.
 
 ## Errors
 
@@ -38,9 +62,12 @@ Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts
 | `social.source.unavailable` | no | "The post cannot be retrieved publicly." | private, protected, unsupported, unparseable permalink, invalid payload |
 | `social.source.unavailable` | yes | "The post could not be retrieved. Try again later." | throttle, server error, timeout or transport failure |
 
-## Retries
+Instagram and Threads use only `social.source.unavailable` with `retryable` false: for a permalink that they cannot map,
+and for a command that Platform issued before the user removed the post.
 
-- A service tries a capture at most five times (configurable). After the n-th transient failure it waits
+## Retries of X
+
+- X tries a capture at most five times (configurable). After the n-th transient failure it waits
   `min(30 s * 4^(n-1), 30 min)`: 30 seconds, 2 minutes, 8 minutes, 30 minutes.
 - The fifth transient failure is the terminal retryable report. So a capture ends within one hour, far below the 24
   hour reaper of stale operations in Platform.
@@ -48,28 +75,14 @@ Tests: `crates/social-contracts/tests/capture_report.rs` in `ratatoskr-contracts
 - The resolver is its own task, not part of the consumer loop.
 - A capture that ended has `next_attempt_at` at or before `reported_at`, so it never reads as a pending retry.
 
-Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/public_capture/outcomes.rs` in `ratatoskr-x`;
-`crates/instagram-archive/tests/capture_resolution.rs` in `ratatoskr-instagram`;
-`crates/threads-archive/tests/capture_resolution.rs` in `ratatoskr-threads`.
+Tests: `crates/x-sync/tests/public_capture/retry.rs`, `crates/x-sync/tests/public_capture/outcomes.rs` in `ratatoskr-x`.
 
-## Public lookup
+## Public lookup of X
 
-A service with a capture consumer also needs its lookup. When the bus is configured and the lookup is not, the process
-exits with code 78.
-
-| Service | Needs | Rule |
-|---|---|---|
-| X | a bearer token file and an HTTPS API base | app-only bearer; a protected post is unavailable, never preserved |
-| Instagram | an endpoint and an access token file | Meta's oEmbed on `graph.facebook.com` or `graph.instagram.com` only, HTTPS only, no redirects, 3 seconds to connect, 10 seconds in total, a body of at most 256 KiB |
-| Threads | an oEmbed endpoint and an absolute raw-object root | the approved oEmbed client, without a credential |
-
-- Credentials are never logged. Instagram redacts the URL in its errors.
-- X also reads `RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE`: an absolute, readable PEM file with at least one
-  certificate, checked at start. Its certificates are added to the trust anchors of the public-capture client only.
-  Without the key nothing changes. Instagram and Threads have no such key.
-
-Tests: `crates/instagram-archive/tests/public_surface.rs` in `ratatoskr-instagram`,
-`crates/threads-archive/tests/public_resolution.rs` in `ratatoskr-threads`.
+- X needs a bearer token file and an HTTPS API base. When the bus is configured and the lookup is not, the process exits
+  with code 78. The bearer is app-only, so a protected post is unavailable and never preserved. It is never logged.
+- `RATATOSKR__PUBLIC_CAPTURE__EXTRA_CA_FILE` is optional: an absolute, readable PEM file with at least one certificate,
+  checked at start. Its certificates are added to the trust anchors of this client only.
 
 ## Ownership and repeated captures
 
@@ -78,9 +91,11 @@ Tests: `crates/instagram-archive/tests/public_surface.rs` in `ratatoskr-instagra
   a second user captures a post, it is fetched again for that user, and nothing stored for the first user is shown.
 - When the owner captures a post again, X fetches it again, reports success, and sends `social.source.updated.v1` only
   when the content digest changed.
-- Instagram keeps one operation row for each command, because captures deduplicate on user and canonical URL. A new
-  capture resets an unavailable record to accepted. On a resolved record it reports `preserved` without a fetch.
-- Threads keeps the operation on the capture row and reports the real `social_source_id`, read after the write.
+- Instagram keeps one capture for each user and canonical URL, and one operation row for each command. Threads keeps one
+  capture for each user and idempotency key, so the same permalink under another key is another capture of the same post.
+- When a text is known, each new capture of the post by Instagram or Threads publishes `social.source.updated.v1` with
+  its operation, also when nothing changed. Knowledge ends that operation with the analysis that exists, without a new
+  provider call. Without a known text a repeated capture publishes nothing.
 
 ## Facts
 
@@ -89,24 +104,23 @@ Tests: `crates/instagram-archive/tests/public_surface.rs` in `ratatoskr-instagra
   `social_source:<id>`, tenant `user:<owner>`.
 - Each service has one relay with a closed map from type to subject, the removal included, and sends the rows in
   order.
-- Instagram without a configured bus starts no publisher, and its rows wait unpublished. A log line never marks a row
-  as published.
+- Each fact has a new `event_id`, a UUIDv7 made when the fact is recorded, never from `captured_at`. Knowledge orders a
+  removal against a later capture by the time in it.
+- A fact of Instagram and Threads without a text gives Knowledge a saved link and nothing to analyse.
+- A log line never marks a row as published.
 
 Tests: `crates/threads-archive/tests/nats_browser_capture.rs` in `ratatoskr-threads`,
 `services/instagram-archive/tests/nats_transport.rs` in `ratatoskr-instagram`.
 
-## Instagram digest and time
+## Digest and time
 
-- The content digest is the SHA-256 of the canonical JSON of the domain `instagram.snapshot-content`, the canonical
-  permalink, the shortcode, the caption or null, the upstream state (`available`, `deleted` or `unavailable`) and the
-  media of the snapshot. One function builds it.
-- `captured_at` of a captured fact is the capture time. In an updated fact it is the time when the current revision was
-  resolved, never earlier than the capture.
-- So a changed caption, or a post that was deleted upstream, gives another digest and a later time, and Knowledge
-  analyses it again.
+- The content digest depends on the post and its text, not on the time, the operation or the way it came. So the same
+  text gives no second analysis, and another text gives a new one.
+- `captured_at` of a fact of a capture is the newer of the capture time and the time of its current text. Knowledge takes
+  the version with the later time as the current one.
 - A completion links to a capture only when its digest is the digest of the current snapshot.
 
-Tests: `crates/instagram-archive/tests/snapshot_digest.rs` in `ratatoskr-instagram`.
+Specs: `docs/specs/social-source-publishing.md` in `ratatoskr-instagram` and in `ratatoskr-threads`.
 
 ## Deleted at the provider
 

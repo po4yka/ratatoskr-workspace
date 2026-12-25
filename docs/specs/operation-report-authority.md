@@ -21,14 +21,15 @@ report before it changes an operation.
   in the list of the kind.
 - Platform applies a report only when the tenant matches and `reporter` is present and equals the producer of
   the report. A report for a kind without a row is rejected.
-- One second producer is allowed: `ratatoskr-knowledge`, only for a `content.capture.submit` whose `reporter` is
-  `ratatoskr-extractor`, because Knowledge ends the analysis of that capture
-  ([content-capture-lifetime.md](content-capture-lifetime.md)). It is never the `reporter` of an operation.
+- One second producer is allowed: `ratatoskr-knowledge`, only for a `content.capture.submit`, whichever lane took it,
+  because Knowledge ends the analysis of that capture ([content-capture-lifetime.md](content-capture-lifetime.md),
+  [social-analysis-intake.md](social-analysis-intake.md)). It is never the `reporter` of an operation.
 
 | Mint site | Lane |
 |---|---|
 | `POST /v1/captures` without `social`, `POST /v1/captures/blobs`, the capture target of the webhook adapter | `ratatoskr-extractor` |
-| a capture with `social.provider` `x`, `instagram` or `threads` | `ratatoskr-x`, `ratatoskr-instagram` or `ratatoskr-threads` |
+| a capture with `social.provider` `x`, `instagram` or `threads`, and a sent link that Platform routes to one of them | `ratatoskr-x`, `ratatoskr-instagram` or `ratatoskr-threads` |
+| a social Data Export | `ratatoskr-instagram` or `ratatoskr-threads` |
 | the channel-digest routes, and the occurrences of a channel-digests schedule | `ratatoskr-channel-digests` |
 | the notes routes (connect, write, write mode) | `ratatoskr-notes` |
 | a site release build | `ratatoskr-sites` |
@@ -47,7 +48,7 @@ mints, and it fails when a kind has no authority row or a mint site passes no la
 ## What this does not prevent
 
 - The subject is trusted by the envelope producer. A compromised producer can forge a report, but only for an
-  operation of its own lane and tenant boundary. For Knowledge that is a capture of the extractor.
+  operation of its own lane and tenant boundary. For Knowledge that is every capture.
 - X reads the subject through `ratatoskr_x_extractor_reports`, so it can read the operation-report metadata of
   every tenant. Only one subject for each producer would close that, and it needs a contract change.
 - `docs/ARCHITECTURE.md` section 11.2 and the module comment of `crates/operations/src/authority.rs`, both in

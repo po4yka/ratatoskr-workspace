@@ -177,7 +177,7 @@ These identities may publish a command:
 | CHATGPT, CLAUDE | `cmd.platform.stream_erasure.requested.v1` |
 | X | `cmd.content.capture.requested.v1` |
 | EXTRACTOR | `cmd.content.render.requested.v1` |
-| GITHUB | `cmd.vault.backup_policy.apply_requested.v1` |
+| GITHUB | `cmd.vault.backup_policy.apply_requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 | CHANNEL_DIGESTS | `cmd.knowledge.channel_digest_recap.requested.v1`, `cmd.platform.schedule.registration_requested.v1` |
 
 - NOTES publishes `evt.notes.conflict.raised.v1` and `evt.notes.conflict.resolved.v1` beside its vault and file events, and no
