@@ -234,8 +234,7 @@ table.matrix td.m { text-align: center; width: 1%; padding: 9px 14px; }
 .route:last-child { border-bottom: 0; }
 .route code { font-weight: 600; }
 .st { font: 600 10.5px var(--mono); text-transform: uppercase; padding: 1px 6px; border-radius: 3px; border: 1.5px solid currentColor; white-space: nowrap; }
-.st.installed { color: var(--flow); } .st.unit { color: var(--api); } .st.bound { color: var(--contract); }
-.st.routed { color: var(--event); }
+.st.installed { color: var(--flow); } .st.playbook { color: var(--api); } .st.waits { color: var(--contract); }
 .shared { display: grid; gap: 10px; padding: 0 16px 16px; }
 @media (min-width: 1000px) { .shared { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .shared .box { align-content: start; }
@@ -247,7 +246,7 @@ table.matrix td.m { text-align: center; width: 1%; padding: 9px 14px; }
 .timeline .ev { fill: var(--ink); }
 .timeline .lbl { fill: var(--ink); font: 600 12px var(--body); }
 .timeline .sub { fill: var(--muted); font: 11px var(--body); }
-.issues { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 95ch; }
+.issues { margin: 0; padding-left: 28px; display: grid; gap: 6px; max-width: 95ch; }
 
 /* contracts */
 .cm-wrap { max-height: 78vh; overflow: auto; }
@@ -259,6 +258,7 @@ table.cm td.c { text-align: center; padding: 6px 3px; width: 46px; white-space: 
 table.cm td.c.on { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 table.cm tr.fam td { background: var(--ground); font: 600 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 14px; }
 table.cm td.name { min-width: 300px; }
+@media (max-width: 719px) { table.cm { min-width: 0; width: max-content; } table.cm td.name { min-width: 184px; max-width: 184px; overflow-wrap: anywhere; } table.cm .k-tag { white-space: nowrap; } }
 table.cm td.name code { font-weight: 600; overflow-wrap: anywhere; }
 table.cm td.name .why { display: block; color: var(--muted); font-size: 12.5px; }
 table.cm thead th { z-index: 2; }
@@ -322,12 +322,12 @@ tr.dim-row { opacity: 0.35; }
 .jdetail p { margin: 0; font-size: 14px; }
 .jdetail code { overflow-wrap: anywhere; }
 .state { font: 600 10.5px var(--mono); text-transform: uppercase; padding: 1px 6px; border-radius: 3px; border: 1.5px solid currentColor; justify-self: start; }
-.state.ok { color: var(--flow); } .state.local { color: var(--muted); } .state.gap { color: var(--event); border-style: dashed; } .state.bug { color: #b3261e; }
+.state.ok { color: var(--flow); } .state.local { color: var(--muted); } .state.ext { color: var(--document); } .state.gap { color: var(--event); border-style: dashed; } .state.bug { color: #b3261e; }
 :root[data-theme="dark"] .state.bug { color: #ff8a80; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .state.bug { color: #ff8a80; } }
 .cite { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 .jsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 260px; overflow-y: auto; border-top: 1px solid var(--rule); padding-top: 8px; }
-.jsteps button { width: 100%; text-align: left; background: none; border: 0; padding: 3px 4px; cursor: pointer; font-size: 13px; display: grid; grid-template-columns: 1.6em 1fr auto; gap: 6px; border-radius: 3px; }
+.jsteps button { width: 100%; text-align: left; background: none; border: 0; padding: 3px 4px; cursor: pointer; font-size: 13px; display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 6px; align-items: start; border-radius: 3px; overflow-wrap: anywhere; }
 .jsteps button[aria-current="step"] { background: var(--ground); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -342,8 +342,8 @@ tr.dim-row { opacity: 0.35; }
       <h1>Ratatoskr fleet map</h1>
       <button class="theme-toggle" id="theme" type="button" aria-label="Switch colour theme">Theme: system</button>
     </div>
-    <p class="lede">Twenty repositories, pinned together by <code>ratatoskr-workspace</code>. The map draws seventeen of them: <code>ratatoskr-notes</code>, <code>ratatoskr-obsidian-plugin</code> and <code>ratatoskr-site-sdk</code> are pinned and not drawn yet. Read from top to bottom like the tree the squirrel runs on: the surfaces people touch, the platform trunk that carries every event, the bounded contexts on its branches, and the wire contracts at the roots. Every arrow points from a repository to what it relies on.</p>
-    <p class="source">Source: <code>workspace.toml</code> (dependencies, profiles, contracts) and each child <code>README.md</code> and source, plus the port table in <code>docs/DEPLOYMENT_TARGET.md</code>. Verified on 2026-10-13 against workspace <code>main</code> at <code>643b965</code> and the <code>origin/main</code> head of every child: the Round 5 pins, except knowledge <code>b5f2bbd</code>, github <code>da4f679</code>, channel-digests <code>a7cec3a</code>, chatgpt <code>0b142eb</code> and claude <code>049922d</code>, which carry the Round 6 changes. Solid lines are manifest dependencies. Dashed lines are relationships the READMEs describe that the manifest does not list.</p>
+    <p class="lede">Twenty-one repositories, pinned together by <code>ratatoskr-workspace</code>. Read the map from top to bottom like the tree the squirrel runs on: the surfaces people touch, the platform trunk that carries every event, the bounded contexts on its branches, and the wire contracts at the roots. Every arrow points from a repository to what it relies on.</p>
+    <p class="source">Checked on 2026-12-25 against the <code>main</code> branches of that day: <code>workspace.toml</code> (dependencies, profiles, contracts), the code, specs and deploy files of each repository, and <code>docs/DEPLOYMENT_TARGET.md</code>. The commits that the workspace pins can be older. Solid lines are manifest dependencies. Dashed lines are relations in the code that the manifest does not list.</p>
   </header>
 
   <nav class="toc" aria-label="Sections">
@@ -370,16 +370,16 @@ tr.dim-row { opacity: 0.35; }
   <div class="workbench">
     <div>
       <div class="stage" id="stage">
-        <svg id="map" viewBox="0 0 1320 820" role="group" aria-label="Diagram of the Ratatoskr repositories and their dependencies. The table below lists the same information.">
+        <svg id="map-svg" viewBox="0 0 1320 770" role="group" aria-label="Diagram of the Ratatoskr repositories and their dependencies. The table below lists the same information.">
           <defs id="defs"></defs>
-          <rect x="0" y="0" width="1320" height="820" fill="transparent" id="backdrop"></rect>
-          <rect class="frame" x="6" y="6" width="1308" height="808" rx="4"></rect>
+          <rect x="0" y="0" width="1320" height="770" fill="transparent" id="backdrop"></rect>
+          <rect class="frame" x="6" y="6" width="1308" height="758" rx="4"></rect>
           <g id="edges"></g>
           <g id="tiers"></g>
           <g id="nodes"></g>
         </svg>
       </div>
-      <p class="hint">Select a repository, by click or with Tab and Enter, to trace its connections. Esc clears the selection. On a narrow screen the map scrolls sideways.</p>
+      <p class="hint">Select a repository, by click or with Tab and Enter, to trace its connections. Esc clears the selection. A line that ends at the trunk and goes on below it passes through Edge. On a narrow screen the map scrolls sideways.</p>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
@@ -388,7 +388,7 @@ tr.dim-row { opacity: 0.35; }
 
   <section class="inventory" aria-labelledby="inv-h">
     <h2 id="inv-h">Every repository</h2>
-    <p>The same graph as a table. "Relies on" comes from the manifest; "Relied on by" is its reverse. Every repository except <code>contracts</code> relies on <code>contracts</code>, so that column leaves it out.</p>
+    <p>The same graph as a table. "Relies on" and "Relied on by" hold the manifest dependencies and the dashed relations. Every repository except <code>contracts</code> relies on <code>contracts</code>, so the columns leave it out.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Repository</th><th>Kind</th><th>Stack</th><th>Profiles</th><th>Relies on</th><th>Relied on by</th></tr></thead>
@@ -399,7 +399,7 @@ tr.dim-row { opacity: 0.35; }
 
   <section class="chapter" id="journeys" aria-labelledby="jour-h">
     <h2 id="jour-h">Journeys</h2>
-    <p>Six end-to-end flows, traced through the code rather than the plans. Each step says how it travels and whether the running code does it today. A dashed step has no transport wired yet; a red one is a mismatch between two repositories that would fail at runtime.</p>
+    <p>Seven end-to-end flows, traced through the code. "Works today" means that the code on both sides does the step; it does not mean that the step runs on the host. "Provider side" means that the other side is a provider, so only our half is in the code. A dashed step is not connected, and a red one is a mismatch between two repositories.</p>
     <fieldset>
       <legend>Journey</legend>
       <div class="radios jpick" id="jpick"></div>
@@ -417,226 +417,250 @@ tr.dim-row { opacity: 0.35; }
       </div>
       <aside class="card jdetail" id="jdetail" aria-live="polite"></aside>
     </div>
-    <h3 style="margin:6px 0 0;font:600 1.1rem var(--display)">Mismatches found while tracing</h3>
-    <ol class="issues">
-      <li>The X scan command is <code>x.bookmarks.scan_requested.v1</code> in X's code (<code>social/x/crates/x-sync/src/incremental.rs:48</code>) and <code>x.bookmarks.snapshot_requested.v1</code> in the platform README (<code>platform/README.md:60</code>). No service path consumes either: the bookmark lane is dormant (<code>social/x/README.md:199-203</code>).</li>
-    </ol>
-    <p class="source">Traced in source under <code>repos/</code>; each step cites the file and line. Wired today: the extractor, the AI archive, social and repository facts into Knowledge, github to vault and back for the backup policy, and the channel-digest commands from Platform. Not wired today: every producer of <code>platform.notification.raised.v1</code>, a bookmark scan or snapshot in X, running Vault mirrors for the enrolled targets, and the listeners behind <code>/v1/vault</code>, <code>/v1/social</code> and <code>/v1/ai</code>.</p>
+    <p class="source">Each step cites a file and a symbol, a phrase or a heading in it. A path that starts with <code>docs/</code>, <code>changesets/</code>, <code>deploy/</code> or <code>integration/</code> is in this repository; every other path is below <code>repos/</code>.</p>
   </section>
 
   <section class="chapter" id="deployment" aria-labelledby="dep-h">
     <h2 id="dep-h">Deployment</h2>
-    <div class="banner"><p><b>The host is frozen as of 2026-08-21.</b> Nothing is deployed to it or changed on it. Only Platform's three units were ever installed, on 2026-08-19 (milestone 10), and that slice ran end to end. The rest of this view is the target every service must fit, read from the deploy files and config defaults in each repository.</p></div>
-    <p>One Raspberry Pi 5 (4 × Cortex-A76, 15 GiB RAM, <code>aarch64</code>, 16 KiB pages, Debian 12 class). Ratatoskr binaries run as systemd units, one per role; PostgreSQL, NATS, cloudflared and the metrics stack are containers.</p>
+    <div class="banner"><p><b>The host is frozen as of 2026-08-21.</b> Nothing is deployed to it and nothing on it is changed. Only the three processes of Platform ran there, on 2026-08-19 (milestone 10). <code>docs/FIRST_DEPLOYMENT.md</code> describes the first deployment of the rest: its status is "Proposed. Nobody has run it on the host yet." The Ansible playbook refuses the host until the owner takes the freeze out of <code>docs/DEPLOYMENT_TARGET.md</code>. This view shows what the playbook installs.</p></div>
+    <p>One Raspberry Pi 5 (4 × Cortex-A76, 15 GiB RAM, <code>aarch64</code>, 16 KiB pages, Debian 12 class). The Ratatoskr services run as systemd units, one for each role; PostgreSQL, NATS and the metrics stack are containers.</p>
     <div class="card lanes">
       <div class="lane">
         <h3>Outside</h3>
-        <div class="box"><b>clients</b><span>web, mobile, browser-extension, export-agent</span></div>
+        <div class="box"><b>clients</b><span>web, mobile, browser-extension, export-agent, obsidian-plugin</span></div>
+        <div class="box"><b>visitors</b><span>of a published site</span></div>
         <div class="box"><b>Telegram Bot API</b><span>delivers webhook updates</span></div>
         <div class="box"><b>operators</b><span>over Tailscale only</span></div>
       </div>
       <div class="lane">
         <h3>Ingress</h3>
-        <div class="box"><b>cloudflared</b><span>container; the only public path. Reaches 8080, 8181 and 8182, nothing else</span></div>
-        <div class="box"><b>Tailscale</b><span>operator access to /health, /metrics, /version, PostgreSQL and NATS</span></div>
+        <div class="box"><b>cloudflared</b><span>the only public path; it reaches the public listeners and nothing else</span></div>
+        <div class="box"><b>Tailscale</b><span>operator access to health, metrics, version, PostgreSQL and NATS</span></div>
         <div class="box soft"><b>ufw</b><span>INPUT policy DROP; the monitoring bridge reaches 9464 to 9468</span></div>
       </div>
       <div class="lane">
         <h3>Public listeners, loopback bound</h3>
-        <div class="box"><b>ratatoskr-edge :8080</b><span>authenticates, strips inbound <code>x-ratatoskr-*</code>, mints user, device and correlation headers. The only NATS publisher</span></div>
-        <div class="box"><b>ratatoskr-ingest :8181</b><span>webhook adapter; bypasses Edge as a recorded exception (platform ADR-0015). Holds no NATS credential</span></div>
-        <div class="box"><b>ratatoskr-telegram-webhook :8182</b><span>Bot API updates; the dispatcher unit requires it</span></div>
-        <div class="box soft"><b>ratatoskr-scheduler</b><span>no public listener; publishes periodic commands</span></div>
+        <div class="box"><b>nginx :8184</b><span>the web client, and <code>/v1/</code> of Edge in the same origin</span></div>
+        <div class="box"><b>edge :8080</b><span>authenticates, removes inbound <code>x-ratatoskr-*</code> headers and mints its own</span></div>
+        <div class="box"><b>sites-gateway :8183</b><span>the files of each site; <code>/_r/</code> goes to Edge</span></div>
+        <div class="box"><b>telegram-webhook :8182</b><span>updates of the Bot API</span></div>
+        <div class="box"><b>ingest :8181</b><span>webhooks of registered sources</span></div>
+        <div class="box soft"><b>scheduler · telegram-dispatcher · extractor</b><span>no public listener; they publish to the bus or read from it</span></div>
       </div>
       <div class="lane">
         <h3>Edge gateway to loopback domain APIs</h3>
         <div id="routes"></div>
+        <p class="source">Edge has its own handlers for the library routes (Knowledge, :8091) and the channel-digest routes (:8098). Only the public class of <code>/v1/sites</code> is anonymous.</p>
       </div>
     </div>
     <div class="card shared">
       <div class="box"><b>NATS JetStream</b><span>container <code>ratatoskr-nats</code>, 127.0.0.1:4222</span>
-        <ul><li><code>ratatoskr_commands</code>: <code>cmd.&gt;</code>, refuses a publish when full</li><li><code>ratatoskr_events</code>: <code>evt.&gt;</code>, drops the oldest when full</li><li>each 1 GiB / 7 days; per-service NKey identities</li></ul></div>
-      <div class="box"><b>PostgreSQL 17.7</b><span>container <code>shared-postgres</code> (PostGIS), 127.0.0.1:5432</span>
-        <ul><li>one database, <code>ratatoskr</code>, ICU collation</li><li>Platform schemas <code>identity</code>, <code>operations</code>, <code>platform_ingest</code></li><li>a least-privilege role per service: edge, ingest, scheduler, extractor, telegram</li></ul></div>
+        <ul><li><code>ratatoskr_commands</code>: <code>cmd.&gt;</code>, refuses a publish when full</li><li><code>ratatoskr_events</code>: <code>evt.&gt;</code>, drops the oldest when full</li><li>each 1 GiB / 7 days; Platform makes every durable, and each service has its own nkey</li></ul></div>
+      <div class="box"><b>PostgreSQL 17</b><span>container <code>shared-postgres</code> (PostGIS), 127.0.0.1:5432</span>
+        <ul><li>one database, <code>ratatoskr</code>, ICU collation</li><li>a schema and a role with least privilege for each service</li><li>Knowledge needs <code>pgvector</code>, which the image on the host may not have</li></ul></div>
       <div class="box"><b>Storage</b><span>466 GB NVMe, 954 GB SATA SSD</span>
-        <ul><li>logs: <code>/mnt/nvme/ratatoskr/logs/&lt;role&gt;.log</code>, daily rotation, 14 kept</li><li>extractor blobs and AI archive staging under <code>/mnt/nvme/ratatoskr/</code></li><li><code>/var/log</code> is a 128 MiB log2ram tmpfs</li></ul></div>
+        <ul><li>below <code>/mnt/nvme/ratatoskr/</code>: the bus, logs, blobs of each service, site bundles, notes and Vault</li><li>Vault may use at most 280 GiB</li><li><code>/var/log</code> is a 128 MiB log2ram tmpfs, so services log to the NVMe</li></ul></div>
       <div class="box"><b>Monitoring</b><span>containers on <code>monitoring_default</code></span>
-        <ul><li>VictoriaMetrics, vmalert, Grafana, Alertmanager, node-exporter</li><li>alerts reach Telegram through receiver <code>local-only</code></li><li>bus alert rules are written but no engine loads them; node-exporter has no disk series</li></ul></div>
+        <ul><li>VictoriaMetrics, vmalert, Grafana, Alertmanager, node-exporter</li><li>alerts reach Telegram through the receiver <code>local-only</code></li><li>the playbook adds the scrape job of Platform and the bus alert rules</li></ul></div>
     </div>
     <h3 class="vh">Port allocation</h3>
     <div class="table-wrap"><table><thead><tr><th>Port</th><th>Bind</th><th>Owner</th><th>Repository</th><th>Plane</th><th>Status</th><th>Note</th></tr></thead><tbody id="ports"></tbody></table></div>
-    <p class="source">Status: <span class="st installed">installed</span> ran on the host at milestone 10 · <span class="st unit">unit</span> systemd unit in the repository, never installed · <span class="st bound">bound</span> the repository binds it (code default and deploy example), no systemd unit yet · <span class="st routed">routed</span> Edge routes there but the owning service does not bind it yet. Every allocated port has exactly one owner in <code>docs/DEPLOYMENT_TARGET.md</code>, so no port is unresolved or contested.</p>
+    <p class="source">Status: <span class="st installed">installed</span> ran on the host on 2026-08-19 · <span class="st playbook">playbook</span> the playbook installs it, and it never ran on the host · <span class="st waits">waits</span> the playbook installs it and starts it only after the owner has written to the bot, and for the digest worker made its Telegram session. Every port has one owner in <code>docs/DEPLOYMENT_TARGET.md</code>.</p>
     <div class="card timeline">
       <h3 class="vh">Backups</h3>
-      <svg viewBox="0 0 960 150" role="img" aria-label="Nightly backup schedule: 02:30 database dump, 03:00 borgmatic copy, 04:00 encrypted off-host copy; Sundays 08:00 restore drill on a separate machine." id="backup-svg"></svg>
-      <p class="source">Not backed up: JetStream, and the Vault and AI archive blobs. The SATA copy is in the same machine, so the 04:00 S3 copy is the only off-host one.</p>
+      <svg viewBox="0 0 960 150" role="img" aria-label="Nightly backups: 02:30 database dump, 03:00 borgmatic copy, 04:00 encrypted off-host copy; Sundays 08:00 restore drill on a separate machine." id="backup-svg"></svg>
+      <p class="source">Borgmatic runs on the host. The other three are units in <code>platform/deploy/backup/</code>; the owner installs the dump and the off-host copy by hand after the first deployment. JetStream and the blobs of Vault and the AI archives are out of its scope. The SATA disk is in the same machine, so only the S3 copy is off-host.</p>
     </div>
     <h3 style="margin:6px 0 0;font:600 1.1rem var(--display)">Open gaps</h3>
-    <ol class="issues">
-      <li>Edge routes <code>/v1/vault</code>, <code>/v1/social</code> and <code>/v1/ai</code> to ports 8093 to 8095, and no service binds them yet. Edge reports those capabilities stale on purpose.</li>
-      <li>No repository serves the web client's built bundle. Platform has no static route, and the port table allocates no port for it.</li>
-      <li>The bus alert rules exist in <code>platform/deploy/monitoring/</code>, but no alert engine loads them.</li>
-      <li>The metrics stack does not set <code>extra_hosts: host-gateway</code>, and node-exporter collects no disk or filesystem series. Both are host state on a frozen host.</li>
-    </ol>
-    <p class="source">Sources: <code>docs/DEPLOYMENT_TARGET.md</code> (the port allocation the table follows); <code>repos/platform/deploy/</code> (systemd, nats, postgres, backup, monitoring); the <code>deploy/systemd/*.conf.example</code> of every service; <code>repos/integrations/telegram/deploy/</code>; <code>repos/extractor/deploy/</code>; Edge routes in <code>platform/crates/core/src/config/validate.rs:412-418</code>.</p>
+    <ol class="issues" id="gaps"></ol>
+    <p class="source">Sources of this section: <code>docs/DEPLOYMENT_TARGET.md</code>, <code>docs/FIRST_DEPLOYMENT.md</code>, <code>deploy/ansible/group_vars/all/services.json</code> (what the playbook installs), <code>platform/docs/specs/edge-gateway.md</code>, and <code>deploy/</code> of each repository.</p>
   </section>
 
   <section class="chapter" id="contracts" aria-labelledby="con-h">
     <h2 id="con-h">Contracts &amp; events</h2>
-    <p>Every contract registered in <code>ratatoskr-contracts</code>, with the services that produce (<span class="pc p">P</span>) and consume (<span class="pc c">C</span>) it. On the bus an event travels as <code>evt.&lt;type&gt;</code> and a command as <code>cmd.&lt;type&gt;</code> (platform ADR-0005). Click a service name to highlight its column.</p>
+    <p>Every contract registered in <code>ratatoskr-contracts</code>, with the services that the registry names as producers (<span class="pc p">P</span>) and consumers (<span class="pc c">C</span>). On the bus an event travels as <code>evt.&lt;type&gt;</code> and a command as <code>cmd.&lt;type&gt;</code> (platform ADR-0005). Click a service name to highlight its column.</p>
     <fieldset>
       <legend>Show</legend>
       <div class="radios" id="ckind"></div>
     </fieldset>
     <div class="table-wrap cm-wrap"><table class="cm"><thead id="cm-head"></thead><tbody id="cm-body"></tbody></table></div>
-    <p class="source">Generated from <code>repos/contracts/contracts.toml</code>: 65 contracts, all major version 1. The four <code>operational.*</code> contracts are <code>accepted</code>; the rest are <code>proposed</code>.</p>
+    <p class="source">Generated from <code>contracts/contracts.toml</code>: 85 contracts (33 events, 14 commands, 38 payloads), all major version 1. The four <code>operational.*</code> contracts are <code>accepted</code>; the rest are <code>proposed</code>.</p>
     <div class="split">
       <div class="card" style="padding:14px 18px">
         <h3 style="margin:0 0 8px;font:600 1.05rem var(--display)">On the bus, outside the registry</h3>
         <ul class="notes" style="list-style:none;padding:0;margin:0;display:grid;gap:8px">
-          <li><code>cmd.x.capture.requested.v1</code>, <code>cmd.instagram.capture.requested.v1</code> and <code>cmd.threads.capture.requested.v1</code>: the per-provider subjects of <code>social.capture.requested.v1</code>, each with its own pre-provisioned durable (<code>platform/crates/eventing/src/stream.rs:227-243</code>)</li>
-          <li><code>cmd.github.sync.requested.v1</code>: the platform scheduler to github (<code>github/crates/catalog/src/commands.rs:4,28</code>)</li>
+          <li><code>cmd.x.</code>, <code>cmd.instagram.</code> and <code>cmd.threads.capture.requested.v1</code>: one subject for each provider, with the payload <code>social.capture.requested.v1</code></li>
+          <li><code>evt.ai-archive.chatgpt.</code> and <code>evt.ai-archive.claude.operation.reported.v1</code>: the reports of the two archives to Edge</li>
+          <li><code>cmd.content.render.requested.v1</code> and <code>evt.content.render.&gt;</code>: the extractor and its browser worker</li>
         </ul>
+        <p class="source">All of them have durables in <code>platform/crates/eventing/src/stream.rs</code>.</p>
       </div>
       <div class="card" style="padding:14px 18px">
-        <h3 style="margin:0 0 8px;font:600 1.05rem var(--display)">Registry and READMEs disagree</h3>
+        <h3 style="margin:0 0 8px;font:600 1.05rem var(--display)">Registry and code disagree</h3>
         <ul class="notes" style="list-style:none;padding:0;margin:0;display:grid;gap:8px">
-          <li><code>knowledge.analysis.completed.v1</code> is consumed by x per its README; the registry lists only instagram.</li>
-          <li><code>platform.operation.progressed.v1</code> is registered, but the platform README says Platform does not publish it today.</li>
-          <li>Many <code>contracts</code> labels in <code>workspace.toml</code> are loose names, not registry ids: <code>portable-export</code>, <code>knowledge.search</code>, <code>github.catalog</code> and <code>platform.public-api</code>, among others, match none.</li>
+          <li><code>knowledge.analysis.completed.v1</code> names instagram and <code>knowledge.ai_archive_analysis.completed.v1</code> names chatgpt and claude as consumers. Knowledge publishes both, and no durable reads them.</li>
+          <li><code>platform.operation.progressed.v1</code> and the two <code>identity.account.erasure</code> messages are registered, and Platform neither publishes nor carries them.</li>
+          <li>Many <code>contracts</code> labels in <code>workspace.toml</code> are loose names and match no id of the registry, for example <code>portable-export</code> and <code>platform.public-api</code>.</li>
         </ul>
       </div>
     </div>
     <h3 style="margin:10px 0 0;font:600 1.4rem var(--display)">Public API</h3>
-    <p>Platform owns the public HTTP surface and generates its OpenAPI 3.1 document from its own routes; contracts owns the types the routes carry (platform ADR-0006). Web generates its client with openapi-typescript 7.13.0 and mobile with openapi-generator 7.25.0, each pinned by a lock file.</p>
+    <p>Platform generates the OpenAPI 3.1 document of the public HTTP surface (platform ADR-0006). It holds the routes that Edge answers itself, and the reads and actions of the services behind the gateway that clients use. Web, mobile and the Obsidian plugin generate their types from a pinned copy.</p>
     <div class="api-grid" id="api"></div>
-    <p class="source">Generated from <code>repos/platform/openapi/openapi.json</code>, "Ratatoskr Platform public API" 0.1.0: 37 paths.</p>
+    <p class="source">Generated from <code>platform/openapi/openapi.json</code>, "Ratatoskr Platform public API" 0.1.0: 121 paths, 131 operations.</p>
   </section>
 
   <section class="chapter" id="order" aria-labelledby="order-h">
     <h2 id="order-h">Profiles &amp; build order</h2>
-    <p>Which repositories each manifest profile groups, and the order a cross-repository change has to move in. The profiles are declared in <code>workspace.toml</code>; the Compose files that will start them are planned, and the one integration profile running today is <code>web-operational</code>. A repository's manifest dependencies all sit in earlier layers, so a layer can be built and verified once the layers to its left are green. Contract changes still follow expand, migrate, contract.</p>
+    <p>Which repositories each manifest profile groups, and the order a cross-repository change has to move in. The profiles are declared in <code>workspace.toml</code>; the commands that will start them (<code>ws env</code>) are planned. <code>integration/</code> has separate scenarios for a developer machine, with Compose or, in <code>integration/native/</code>, without Docker. A repository's manifest dependencies all sit in earlier layers, so a layer can be built and verified once the layers to its left are green.</p>
     <div class="split">
       <div class="table-wrap"><table class="matrix"><thead id="pm-head"></thead><tbody id="pm-body"></tbody></table></div>
       <div class="card layers" id="layers-view"></div>
     </div>
-    <p class="source">Computed in this page from <code>workspace.toml</code>: <code>profiles</code> for the matrix, and the <code>dependencies</code> graph for the layers. README-only relations are not counted.</p>
+    <p class="source">Computed in this page from <code>workspace.toml</code>: <code>profiles</code> for the matrix, and the <code>dependencies</code> graph for the layers. The dashed relations are not counted.</p>
   </section>
 </div>
-
 <script>
 (() => {
   const SVGNS = "http://www.w3.org/2000/svg";
-  const ROW = { A: { y: 66, h: 52 }, B: { y: 186, h: 64 }, C: { y: 370, h: 52 }, D: { y: 536, h: 52 }, E: { y: 726, h: 64 } };
+  const ROW = { A: { y: 66, h: 52 }, B: { y: 186, h: 64 }, C: { y: 370, h: 52 }, D: { y: 536, h: 52 }, E: { y: 686, h: 64 } };
   const ALL_PROFILES = ["core", "social", "ai-archive", "clients", "export"];
 
-  // Facts from workspace.toml; role sentences condensed from each README.
+  // Path, profiles, contracts and deps are those of workspace.toml; the role and the runtime come from the code and specs of each repository.
   const REPOS = [
-    { id: "telegram", row: "A", cx: 340, w: 150, kind: "service", label: "Bot · notifications", stack: "Rust",
+    { id: "telegram", row: "A", cx: 170, w: 150, kind: "service", label: "Bot · notifications", stack: "Rust",
       path: "repos/integrations/telegram", profiles: ["core"], contracts: ["notification", "platform.public-api"],
-      role: "Telegram interaction context. A Bot API interface for submitting articles, tracking GitHub repositories and following operations; it consumes the Platform notification subject and dispatches messages with per-chat preferences and quiet hours.",
+      role: "Telegram interaction context. The bot takes links, documents and GitHub repositories, follows each operation, answers with the summary, and delivers the notifications of the fleet with preferences and quiet hours.",
       deps: [["contracts", "contract", "notification and operation contracts"], ["platform", "api", "notification dispatch and operation API"]],
-      runtime: ["ratatoskr-telegram-webhook public listener :8182, through cloudflared", "ratatoskr-telegram-dispatcher, outbound delivery; operator listener :9468", "Mini App authentication (plan item 9) is still gated"] },
-    { id: "web", row: "A", cx: 510, w: 150, kind: "client", label: "Browser client", stack: "TypeScript · React · Vite",
+      runtime: ["ratatoskr-telegram-webhook: public listener :8182, through cloudflared", "ratatoskr-telegram-dispatcher: follows operations and sends messages; no public listener", "The bot also gives the one-time code to sign in to the web client", "Planned: sign-in of the Telegram Mini App"] },
+    { id: "web", row: "A", cx: 340, w: 150, kind: "client", label: "Browser client", stack: "TypeScript · React · Vite",
       path: "repos/clients/web", profiles: ["clients"], contracts: ["platform.public-api"],
-      role: "The browser client where a user reads, searches, organizes and operates their archive: articles, GitHub repositories, X, Instagram and Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operations that produced them.",
-      deps: [["contracts", "contract", "wire contract vocabulary"], ["platform", "api", "authenticated public API"]] },
-    { id: "mobile", row: "A", cx: 680, w: 150, kind: "client", label: "Android + iOS", stack: "Kotlin · Compose Multiplatform",
+      role: "The browser client: capture, search and reader, collections and tags, operations, GitHub, Git Vault, Obsidian vaults and sites, saved posts and Data Exports, the Claude archive, sessions, devices and passkeys.",
+      deps: [["contracts", "contract", "wire contract vocabulary"], ["platform", "api", "authenticated public API"]],
+      runtime: ["A static bundle that nginx serves on :8184 in one origin with /v1/ of Edge", "Sign-in with a one-time code of the bot or with a passkey; the session is an HttpOnly cookie", "The page of the ChatGPT archive shows fixtures only, and no deployment offers it"] },
+    { id: "mobile", row: "A", cx: 510, w: 150, kind: "client", label: "Android + iOS", stack: "Kotlin · Compose Multiplatform",
       path: "repos/clients/mobile", profiles: ["clients"], contracts: ["platform.public-api", "github.actions"],
-      role: "Android and iOS client: system Share targets, a durable offline capture queue, operation progress, archive browsing, search, and account and device management against the public Edge API. Status: architecture bootstrap.",
-      deps: [["contracts", "contract", "mobile wire and GitHub action contracts"], ["github", "api", "repository catalogue actions"], ["platform", "api", "authenticated public API"]] },
-    { id: "browser-extension", row: "A", cx: 850, w: 150, kind: "client", label: "Page capture (MV3)", stack: "TypeScript · Manifest V3",
-      path: "repos/clients/browser-extension", profiles: ["clients", "social"], contracts: ["platform.public-api", "social.capture"],
-      role: "Explicit capture client. Saves the current page, a selection, or a supported social or GitHub URL to the local deployment without exposing provider passwords, session cookies or hidden browser APIs.",
-      deps: [["contracts", "contract", "capture and operation wire contracts"], ["platform", "api", "authenticated capture API"]] },
-    { id: "export-agent", row: "A", cx: 1020, w: 150, kind: "client", label: "macOS export import", stack: "Swift · SwiftPM",
+      role: "The client for Android and iOS: share targets, a durable capture queue for links and PDF files, operation progress, the library with search, tags and collections, the GitHub catalog, saved posts of Instagram and Threads, and the Claude archive.",
+      deps: [["contracts", "contract", "mobile wire and GitHub action contracts"], ["github", "api", "repository catalogue actions"], ["platform", "api", "authenticated public API"]],
+      runtime: ["Pairs as a device and talks only to the public API of Edge"] },
+    { id: "browser-extension", row: "A", cx: 680, w: 150, kind: "client", label: "Page capture (MV3)", stack: "TypeScript · Manifest V3",
+      path: "repos/clients/browser-extension", profiles: ["social", "clients"], contracts: ["platform.public-api", "social.capture"],
+      role: "Explicit capture client. It saves the open page, a selection, a post of X, Instagram or Threads with its text, or a GitHub repository, and it uses no password, session cookie or hidden API of a provider.",
+      deps: [["contracts", "contract", "capture and operation wire contracts"], ["platform", "api", "authenticated capture API"]],
+      runtime: ["Pairs as a device and talks only to the public API of Edge", "Each capture reaches its service through Edge"] },
+    { id: "export-agent", row: "A", cx: 850, w: 150, kind: "client", label: "macOS companion", stack: "Swift · SwiftPM",
       path: "repos/clients/export-agent", profiles: ["clients", "export"], contracts: ["portable-export", "platform.public-api"],
-      role: "macOS menu-bar companion. Watches a user-controlled inbox for official ChatGPT and Claude data exports, verifies and submits them, preserves the original files, and reports backup freshness and import completeness.",
-      deps: [["contracts", "contract", "portable export contracts"], ["platform", "api", "export orchestration API"]] },
-
-    { id: "platform", row: "B", cx: 680, w: 760, kind: "service", hub: true, label: "control plane · event transport", stack: "Rust",
+      role: "Menu-bar application for macOS. It watches a folder for the official exports of ChatGPT and Claude, keeps the original files, uploads them, and can send an Obsidian vault without Obsidian Sync and without the plugin.",
+      deps: [["contracts", "contract", "portable export contracts"], ["platform", "api", "export orchestration API"]],
+      runtime: ["Pairs as a device; it is the only client that may upload an AI archive", "No notarized build exists, and no live run against Platform is recorded"] },
+    { id: "obsidian-plugin", row: "A", cx: 1020, w: 150, kind: "client", label: "Obsidian vault channel", stack: "TypeScript · Obsidian API",
+      path: "repos/clients/obsidian-plugin", profiles: ["clients"], contracts: ["platform.public-api"],
+      role: "Connects an Obsidian vault that does not use Obsidian Sync. It sends each change of a file through Edge and applies the changes that the user makes in Ratatoskr.",
+      deps: [["contracts", "contract", "wire contract vocabulary"], ["platform", "api", "device pairing and the notes connection routes through Edge"]],
+      runtime: ["Pairs as a device of the kind obsidian_plugin", "The user builds it and copies it into the vault; it is not in the list of community plugins"] },
+    { id: "site-sdk", row: "A", cx: 1190, w: 150, kind: "client", label: "Client for sites", stack: "TypeScript",
+      path: "repos/clients/site-sdk", profiles: ["clients"], contracts: ["sites.site_manifest", "sites.release", "sites.page"],
+      role: "The package and the starter template for a site. A site is a repository with its own UI, and it reads its current release at run time through the anonymous delivery API.",
+      deps: [["contracts", "contract", "the generated site manifest, release and page types and their fixtures"]],
+      runtime: ["Reads content below /_r/ of the sites gateway, which goes to Edge and then to sites", "The package has no published version yet"] },
+    { id: "platform", row: "B", cx: 657, w: 1206, kind: "service", hub: true, label: "control plane · event transport", stack: "Rust",
       path: "repos/platform", profiles: ALL_PROFILES, contracts: ["platform.public-api", "event-envelope", "operations"],
-      role: "The public control plane: identity and authentication, the Edge API, long-running operation tracking, generic ingest and deterministic scheduling. Its NATS JetStream is the durable transport for every service's commands and events.",
+      role: "The public control plane: identity, sessions, devices and passkeys, the Edge API and gateway, long-running operations, generic webhook ingest and deterministic scheduling. Its NATS JetStream carries the commands and events of every service.",
       deps: [["contracts", "contract", "canonical public API and event contracts"]],
-      runtime: ["ratatoskr-edge public API :8080, through cloudflared", "ratatoskr-ingest webhook adapter :8181, through cloudflared", "ratatoskr-scheduler publishes periodic commands", "NATS :4222 and PostgreSQL :5432, host only", "Edge routes /v1/k :8091 (knowledge) and /v1/gh :8092 (github), both bound; /v1/vault :8093, /v1/social :8094 and /v1/ai :8095 have no listener yet", "Archive acceptance forwards the verified archive with POST /v1/ai-archives/receipt to :8096 (chatgpt) and :8097 (claude), which serve it on dedicated receipt listeners", "The channel-digest routes call the digest API on loopback :8098 with a bearer secret", "The host is frozen; only these three units were ever installed (2026-08-19)"] },
-
-    { id: "x", row: "C", cx: 190, w: 132, kind: "service", label: "Bookmarks archive", stack: "Rust",
+      runtime: ["ratatoskr-edge: public API on :8080, through cloudflared and behind nginx", "ratatoskr-ingest: webhooks of registered sources on :8181, through cloudflared", "ratatoskr-scheduler: publishes the commands of due schedules", "NATS :4222 and PostgreSQL :5432, host only", "Edge routes one prefix for each service to a loopback port; see Deployment", "The only processes that ran on the host, on 2026-08-19"] },
+    { id: "x", row: "C", cx: 80, w: 112, kind: "service", label: "Posts & bookmarks", stack: "Rust",
       path: "repos/social/x", profiles: ["social"], contracts: ["social.source", "social.lifecycle"],
-      role: "X account and bookmark archive: official OAuth, bookmark and folder synchronization, normalized post content and media metadata, and authoritative social-source events for indexing and analysis.",
-      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]] },
-    { id: "threads", row: "C", cx: 340, w: 132, kind: "service", label: "Threads capture", stack: "Rust",
+      role: "X archive: explicit captures of posts, the bookmarks of a connected account, normalized content, and the facts that Knowledge analyses. A link without a text costs one read of the paid API, within a daily limit.",
+      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]],
+      runtime: ["Domain API /v1/x on :8094, operator listener :9087", "ratatoskr-x-bookmarks: a separate program with a daily timer; the playbook installs the timer and does not start it", "Tested against a stub of the X API only"] },
+    { id: "threads", row: "C", cx: 222, w: 112, kind: "service", label: "Posts & exports", stack: "Rust",
       path: "repos/social/threads", profiles: ["social"], contracts: ["social.source", "social.lifecycle"],
-      role: "Threads account and capture context: official user-authorized capabilities, explicit capture of public posts and official public representations, and versioned Data Export imports.",
-      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]] },
-    { id: "instagram", row: "C", cx: 490, w: 132, kind: "service", label: "Instagram capture", stack: "Rust",
+      role: "Threads archive: explicit captures, the saved posts of a Data Export, and the own posts of an account that an operator connected. A capture sends no request to Meta.",
+      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]],
+      runtime: ["Domain API /v1/threads and the Data Export receipt on :8101, operator listener :9084", "Reads the own posts of a connected account each hour through the official API"] },
+    { id: "instagram", row: "C", cx: 364, w: 112, kind: "service", label: "Posts & exports", stack: "Rust",
       path: "repos/social/instagram", profiles: ["social"], contracts: ["social.source", "social.lifecycle"],
-      role: "Instagram account and capture context: official account access where available, explicit user-initiated captures, public oEmbed resolution, and versioned Data Export imports.",
-      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]] },
-    { id: "extractor", row: "C", cx: 640, w: 132, kind: "service", label: "URL → Document IR", stack: "Rust",
+      role: "Instagram archive: explicit captures of posts and reels, and the saved posts of a Data Export. It connects no account and sends no request to Instagram or Meta.",
+      deps: [["contracts", "contract", "social source and lifecycle events"], ["platform", "event", "durable social event transport"]],
+      runtime: ["Domain API /v1/instagram and the Data Export receipt on :8095, operator listener :9082"] },
+    { id: "extractor", row: "C", cx: 506, w: 112, kind: "service", label: "URL → document", stack: "Rust",
       path: "repos/extractor", profiles: ["core"], contracts: ["document", "content.document.extracted.v1"],
-      role: "Turns external URLs and files into deterministic, provenance-preserving documents: fetch once, parse once, score deterministically, and escalate to a browser only when necessary.",
-      deps: [["contracts", "contract", "Document IR and event envelope"], ["platform", "event", "document command and event transport"]] },
-    { id: "github", row: "C", cx: 790, w: 132, kind: "service", label: "Stars & catalogue", stack: "Rust",
-      path: "repos/github", profiles: ["core"], contracts: ["github.catalog", "github.actions"],
-      role: "GitHub Catalog: the repositories a user starred or tracks, their metadata and list membership, repository analysis, and the desired backup state that Git Vault consumes.",
-      deps: [["contracts", "contract", "GitHub catalogue and action contracts"], ["platform", "event", "durable catalogue event transport"]],
-      runtime: ["Domain API /v1/gh on loopback :8092, reached only through Edge; admin listener 9095"] },
-    { id: "chatgpt", row: "C", cx: 940, w: 132, kind: "service", label: "ChatGPT exports", stack: "Rust",
+      role: "Turns links and files into deterministic documents with provenance: fetch once, parse once, score, and use a browser only when it is necessary.",
+      deps: [["contracts", "contract", "Document IR and event envelope"], ["platform", "event", "document command and event transport"]],
+      runtime: ["Works from the bus; operator listener :9088", "The browser worker is a separate process, and it has no unit for the host"] },
+    { id: "chatgpt", row: "C", cx: 648, w: 112, kind: "service", label: "ChatGPT exports", stack: "Rust",
       path: "repos/ai-archive/chatgpt", profiles: ["ai-archive"], contracts: ["ai_archive.archive", "ai_archive.events"],
-      role: "ChatGPT archive: preserves official data exports as immutable evidence, normalizes projects and conversation graphs, archives referenced assets, and publishes searchable local projections.",
+      role: "ChatGPT archive: keeps the official exports unchanged, normalizes projects and conversations, and publishes the facts that Knowledge analyses.",
       deps: [["contracts", "contract", "AI archive wire contracts"], ["platform", "event", "durable archive event transport"]],
-      runtime: ["Archive receipt (POST /v1/ai-archives/receipt) and GET /v1/capabilities on the dedicated loopback listener :8096, which Edge probes and forwards to", "Operator listener :9085, health, metrics and version only"] },
-    { id: "claude", row: "C", cx: 1090, w: 132, kind: "service", label: "Claude exports", stack: "Rust",
+      runtime: ["Archive receipt and the reads of /v1/chatgpt on :8096, operator listener :9085", "The playbook starts it after the first message of the owner to the bot, which gives the identity"] },
+    { id: "claude", row: "C", cx: 790, w: 112, kind: "service", label: "Claude exports", stack: "Rust",
       path: "repos/ai-archive/claude", profiles: ["ai-archive"], contracts: ["ai_archive.archive", "ai_archive.events"],
-      role: "Claude archive: preserves official exports and supported Compliance data as immutable evidence, and normalizes projects, project knowledge, conversation graphs, files and Artifacts.",
+      role: "Claude archive: keeps the official exports unchanged, normalizes projects, conversations and Artifacts, and publishes the facts that Knowledge analyses.",
       deps: [["contracts", "contract", "AI archive wire contracts"], ["platform", "event", "durable archive event transport"]],
-      runtime: ["Archive receipt (POST /v1/ai-archives/receipt) and GET /v1/capabilities on the dedicated loopback listener :8097, which Edge probes and forwards to", "Operator listener :9086, health, metrics and version only"] },
-    { id: "channel-digests", row: "C", cx: 1240, w: 132, kind: "service", label: "Telegram channels", stack: "Rust",
-      path: "repos/integrations/channel-digests", profiles: ["core"],
-      contracts: ["channel_digest.subscription_set_requested", "channel_digest.run_requested", "channel_digest.schedule_occurrence_requested", "knowledge.channel_digest_recap_requested", "knowledge.channel_digest_recap_completed", "knowledge.channel_digest_recap_failed", "platform.operation_reported"],
-      role: "Acquires explicitly subscribed public Telegram channels through one operator-authorized MTProto account, preserves immutable post revisions, builds deterministic digest manifests, and coordinates recap analysis with Knowledge.",
-      deps: [["contracts", "contract", "channel digest command and recap contracts"], ["platform", "event", "channel digest commands and operation reports"], ["knowledge", "event", "recap requests and terminal recap facts"], ["knowledge", "api", "bounded recap result read-through"]] },
-
-    { id: "knowledge", row: "D", cx: 565, w: 200, kind: "service", label: "Analysis & search", stack: "Rust",
+      runtime: ["Archive receipt and the reads of /v1/claude on :8097, operator listener :9086", "The playbook starts it after the first message of the owner to the bot, which gives the identity"] },
+    { id: "channel-digests", row: "C", cx: 941, w: 130, kind: "service", label: "Telegram channels", stack: "Rust",
+      path: "repos/integrations/channel-digests", profiles: ["core"], contracts: ["channel_digest.subscription_set_requested", "channel_digest.run_requested", "channel_digest.schedule_occurrence_requested", "knowledge.channel_digest_recap_requested", "knowledge.channel_digest_recap_completed", "knowledge.channel_digest_recap_failed", "platform.operation_reported"],
+      role: "Reads the public Telegram channels that the user subscribed to through one MTProto session of the operator, keeps the revisions of the posts, builds a manifest for each digest, and asks Knowledge for the recap.",
+      deps: [["contracts", "contract", "channel digest command and recap contracts"], ["platform", "event", "channel digest commands and operation reports"], ["knowledge", "event", "recap requests and terminal recap facts"], ["knowledge", "api", "bounded recap result read-through"]],
+      runtime: ["ratatoskr-channel-digests-api: loopback :8098, for Edge and Knowledge only", "ratatoskr-channel-digests-worker: needs the Telegram session of the operator before it starts"] },
+    { id: "github", row: "C", cx: 1092, w: 112, kind: "service", label: "Stars & catalog", stack: "Rust",
+      path: "repos/github", profiles: ["core"], contracts: ["github.catalog", "github.actions"],
+      role: "GitHub catalog: the repositories that a user starred or tracks, with metadata and lists, their analysis, actions on a repository, and the backup policy that Git Vault follows.",
+      deps: [["contracts", "contract", "GitHub catalogue and action contracts"], ["platform", "event", "durable catalogue event transport"]],
+      runtime: ["Domain API /v1/gh on :8092, operator listener :9095", "An operator command connects an account with a personal access token"] },
+    { id: "notes", row: "C", cx: 1234, w: 112, kind: "service", label: "Obsidian vaults", stack: "Rust",
+      path: "repos/notes", profiles: ["core"], contracts: ["notes.vault_connected", "notes.vault_disconnected", "notes.file_changed"],
+      role: "Connects Obsidian vaults through the plugin, the export agent or Obsidian Sync. It keeps a complete copy, a revision for each change and an index of the Markdown files, and delivers changes back to the vault.",
+      deps: [["contracts", "contract", "notes vault and file change event contracts"], ["platform", "api", "Edge proxies the owner's connection routes"]],
+      runtime: ["Domain API /v1/notes on :8099, operator listener :9471", "Template units run ob sync, one for each connection with Obsidian Sync"] },
+    { id: "knowledge", row: "D", cx: 506, w: 270, kind: "service", label: "Analysis & search", stack: "Rust",
       path: "repos/knowledge", profiles: ["core", "social", "ai-archive"], contracts: ["knowledge.analysis", "knowledge.search", "document"],
-      role: "The interpretation bounded context. Accepts canonical Document IR, prepares a bounded analysis prompt, validates the structured analysis, and persists the evidence and result.",
+      role: "The interpretation context. It takes documents, posts, conversations, repositories, notes and channel digests, asks a model for a small structured analysis, checks and stores it, and makes everything searchable.",
       deps: [["contracts", "contract", "analysis and source contracts"], ["extractor", "document", "normalized Document IR source stream"], ["github", "event", "repository source events"], ["instagram", "event", "Instagram source events"], ["platform", "event", "durable commands and event transport"]],
-      runtime: ["Domain API on loopback :8091 (/v1/k, /v1/capabilities, /internal/search, /internal/user-content/*), reached through Edge and Platform's library client; operator listener 9081", "With RATATOSKR__INGEST__ENABLED (the example sets it) the ingest workers consume the document, social-source, AI-archive and repository-analysis durables; the recap worker consumes cmd.knowledge.channel_digest_recap.requested.v1"] },
-    { id: "vault", row: "D", cx: 865, w: 150, kind: "service", label: "Git backup & restore", stack: "Rust",
+      runtime: ["Loopback API :8091 for Edge, operator listener :9081", "The library routes of Edge read it; /v1/k is its own prefix", "New analyses and archive work have separate limits for tokens and cost"] },
+    { id: "vault", row: "D", cx: 1092, w: 130, kind: "service", label: "Git backup & restore", stack: "Rust",
       path: "repos/vault", profiles: ["core", "export"], contracts: ["backup", "blob-transfer", "platform.public-api"],
-      role: "Durable backup and restore. Converges desired repository-backup policies into verified Git mirrors, immutable snapshots, content manifests, off-host copies and repeatable restore drills.",
+      role: "Backup and restore of Git repositories: mirrors for the policy that GitHub sends, snapshots with a signed manifest, optional copies to S3, retention and restore drills.",
       deps: [["contracts", "contract", "backup and blob transfer contracts"], ["github", "event", "desired backup policy command lane and policy acknowledgement"], ["platform", "api", "authenticated backup orchestration"]],
-      runtime: ["Edge routes /v1/vault to loopback :8093; Vault serves no public listener at this milestone, only an admin listener on 9570", "The backup-policy consumer and its acknowledgement relay are implemented; running the mirrors for the enrolled targets is still planned"] },
-
-    { id: "contracts", row: "E", cx: 715, w: 1182, kind: "contract", hub: true, label: "wire definitions and generated artifacts", stack: "Rust · JSON Schema",
+      runtime: ["Read API /v1/vault on :8093, operator listener :9570", "The worker of the service clones, checks, copies, drills and deletes old snapshots"] },
+    { id: "sites", row: "D", cx: 1234, w: 112, kind: "service", label: "Published notes", stack: "Rust",
+      path: "repos/sites", profiles: ["core"], contracts: ["sites.release_build_requested", "sites.release_published", "platform.site_approval_changed", "sites.site_manifest", "sites.release", "sites.page", "notes.file_changed", "notes.vault_disconnected"],
+      role: "Selects the notes that the owner publishes, builds an immutable release after the privacy rules, and serves the current release of each approved site.",
+      deps: [["contracts", "contract", "site manifest, release, page and site message contracts"], ["notes", "event", "note file changes and vault disconnections that select release content"], ["platform", "event", "release build commands and site approvals through the bus"], ["platform", "api", "Edge routes the sites domain API and the Content Delivery API"]],
+      runtime: ["ratatoskr-sites: domain API /v1/sites and the delivery API on :8100, operator listener :9472", "ratatoskr-sites-gateway: public listener :8183, serves the files of each site"] },
+    { id: "contracts", row: "E", cx: 672, w: 1236, kind: "contract", hub: true, label: "wire definitions and generated artifacts", stack: "Rust · JSON Schema",
       path: "repos/contracts", profiles: ALL_PROFILES, contracts: ["event-envelope", "document", "social", "ai-archive", "backup", "notification", "github"],
-      role: "The wire-contract repository: versioned structures exchanged between independently deployed services, the public API artifacts clients consume, and the deterministic generator (cargo contracts).",
+      role: "The wire contracts: versioned structures that independently deployed services and clients exchange, with JSON Schema, TypeScript declarations, fixtures and a deterministic generator (cargo contracts).",
       deps: [] },
   ];
 
-  // Relationships the READMEs state that workspace.toml does not list. Direction: from relies on to.
-  const README_FLOWS = [
-    ["x", "extractor", "delegates linked public URLs", "ratatoskr-x README"],
-    ["threads", "extractor", "delegates external URLs from posts", "ratatoskr-threads README"],
-    ["knowledge", "x", "interprets normalized X source material", "ratatoskr-x README"],
-    ["knowledge", "threads", "optional analysis of Threads captures", "ratatoskr-threads README"],
-    ["knowledge", "chatgpt", "consumes normalized archive events", "ratatoskr-chatgpt README"],
-    ["knowledge", "claude", "consumes normalized project and conversation events", "ratatoskr-claude README"],
-    ["browser-extension", "extractor", "a captured web article is extracted server side; routed through platform", "ratatoskr-browser-extension README"],
-    ["browser-extension", "github", "a captured GitHub repository URL (metadata, track or star); routed through platform", "ratatoskr-browser-extension README"],
-    ["browser-extension", "x", "an explicit X permalink capture, cmd.x.capture.requested.v1; routed through platform", "ratatoskr-browser-extension and ratatoskr-x READMEs"],
-    ["browser-extension", "instagram", "an explicit Instagram post or reel capture; routed through platform", "ratatoskr-browser-extension README"],
-    ["browser-extension", "threads", "an explicit Threads post capture; routed through platform", "ratatoskr-browser-extension README"],
+  // Relations that the code has and workspace.toml does not list. Direction: from relies on to.
+  const FLOWS = [
+    ["x", "extractor", "asks for the articles that a post links", "social/x/docs/specs/linked-article-capture.md"],
+    ["knowledge", "x", "facts about saved posts", "knowledge/docs/specs/knowledge-ingest.md"],
+    ["knowledge", "threads", "facts about saved posts", "knowledge/docs/specs/knowledge-ingest.md"],
+    ["knowledge", "chatgpt", "facts about archived conversations and projects", "knowledge/docs/specs/knowledge-ingest.md"],
+    ["knowledge", "claude", "facts about archived conversations, projects and Artifacts", "knowledge/docs/specs/knowledge-ingest.md"],
+    ["knowledge", "notes", "changed files of a connected vault", "docs/specs/notes-analysis-intake.md"],
+    ["browser-extension", "extractor", "capture of a web page, through Edge", "platform/crates/public-api/src/captures.rs"],
+    ["browser-extension", "github", "preview and actions for a repository, through Edge", "clients/browser-extension/src/github/client.ts"],
+    ["browser-extension", "x", "capture of a post, through Edge", "docs/specs/social-capture-lifecycle.md"],
+    ["browser-extension", "instagram", "capture of a post or reel, through Edge", "docs/specs/social-capture-lifecycle.md"],
+    ["browser-extension", "threads", "capture of a post, through Edge", "docs/specs/social-capture-lifecycle.md"],
+    ["obsidian-plugin", "notes", "sends and receives the changes of a vault, through Edge", "docs/specs/notes-device-channels.md"],
+    ["export-agent", "notes", "sends the changes of a vault, through Edge", "docs/specs/notes-device-channels.md"],
+    ["site-sdk", "sites", "reads the current release, through the sites gateway and Edge", "docs/specs/site-content-delivery.md"],
   ];
 
   const WORKSPACE = {
-    role: "The integration and orchestration superproject. It pins a compatible set of child commits as Git submodules, describes their topology in workspace.toml, records the resolved snapshot in workspace.lock, and validates the fleet. It owns no runtime domain data or business logic.",
+    role: "The integration and orchestration repository. It pins a compatible set of commits as Git submodules, describes the topology in workspace.toml, records the snapshot in workspace.lock, and holds the shared specs, the changesets and the playbook of the host. It holds no product code.",
     facts: [
-      "20 gitlinks under repos/: one per repository on this map, repos/notes, repos/clients/obsidian-plugin and repos/clients/site-sdk",
-      "ws CLI (Rust, harness/): manifest check, lock generate / check, doctor, status, fleet init",
-      "drift.yml compares the shared fleet files across all 22 repositories weekly",
-      "web-operational is the one integration profile implemented today",
-      "Deployment target: one Raspberry Pi 5 (aarch64); cloudflared is the only public path",
+      "21 submodules below repos/, one for each repository on this map",
+      "ws, a Rust CLI in harness/: manifest check, lock generate, lock check, status, doctor, fleet init, fleet repin",
+      "docs/specs/: behaviour that more than one repository can see; changesets/: each cross-repository change",
+      "deploy/ansible/: the playbook for the one host, a Raspberry Pi 5",
+      "integration/: Compose scenarios and a native run of the main flows, both on a developer machine",
+      "drift.yml compares the shared files of all 22 repositories each week",
     ],
   };
 
@@ -645,43 +669,67 @@ tr.dim-row { opacity: 0.35; }
     event: { name: "Event transport", tag: "event" },
     document: { name: "Document stream", tag: "document" },
     contract: { name: "Wire contract", tag: "contract" },
-    flow: { name: "Described in READMEs", tag: "readme" },
+    flow: { name: "Not in the manifest", tag: "unlisted" },
   };
 
   // Hand-routed paths for edges that would otherwise cut through nodes. Points run from source to target.
+  // through(): the edge ends at the trunk and goes on below it, because the request passes through Edge.
+  const through = (x, ...points) => `M${x} ${ROW.A.y + ROW.A.h} V${ROW.B.y} ${rounded(points)}`;
   const ROUTES = {
-    "mobile>github:api": [[700, 118], [700, 148], [1092, 148], [1092, 346], [805, 346], [805, 370]],
-    "channel-digests>knowledge:event": [[1222, 422], [1222, 652], [577, 652], [577, 588]],
-    "channel-digests>knowledge:api": [[1258, 422], [1258, 666], [553, 666], [553, 588]],
-    "knowledge>chatgpt:flow": [[610, 588], [610, 626], [958, 626], [958, 422]],
-    "knowledge>claude:flow": [[634, 588], [634, 638], [1088, 638], [1088, 422]],
-    "knowledge>x:flow": [[465, 574], [176, 574], [176, 422]],
-    "knowledge>threads:flow": [[465, 558], [326, 558], [326, 422]],
-    "x>extractor:flow": [[206, 422], [206, 446], [592, 446], [592, 422]],
-    "threads>extractor:flow": [[356, 422], [356, 468], [690, 468], [690, 422]],
+    "mobile>github:api": through(522, [1068, 250], [1068, 370]),
+    "browser-extension>x:flow": through(692, [126, 250], [126, 370]),
+    "browser-extension>threads:flow": through(692, [246, 250], [246, 370]),
+    "browser-extension>instagram:flow": through(692, [388, 250], [388, 370]),
+    "browser-extension>extractor:flow": through(692, [530, 250], [530, 370]),
+    "browser-extension>github:flow": through(692, [1116, 250], [1116, 370]),
+    "obsidian-plugin>notes:flow": through(1032, [1230, 250], [1230, 370]),
+    "export-agent>notes:flow": through(862, [1250, 250], [1250, 370]),
+    "site-sdk>sites:flow": through(1190, [1260, 218], [1304, 218], [1304, 562], [1290, 562]),
+    "x>extractor:flow": [[112, 422], [112, 448], [482, 448], [482, 422]],
+    "knowledge>x:flow": [[384, 536], [384, 508], [80, 508], [80, 422]],
+    "knowledge>threads:flow": [[394, 536], [394, 490], [222, 490], [222, 422]],
+    "knowledge>notes:flow": [[614, 536], [614, 472], [1216, 472], [1216, 422]],
+    "knowledge>github:event": [[624, 536], [624, 490], [1076, 490], [1076, 422]],
+    "knowledge>claude:flow": [[634, 536], [634, 508], [790, 508], [790, 422]],
+    "channel-digests>knowledge:event": [[930, 422], [930, 554], [641, 554]],
+    "channel-digests>knowledge:api": [[952, 422], [952, 570], [641, 570]],
+    "vault>platform:api": [[1042, 536], [1042, 512], [1021, 512], [1021, 250]],
+    "sites>platform:event": [[1192, 536], [1192, 512], [1156, 512], [1156, 250]],
+    "sites>platform:api": [[1204, 536], [1204, 498], [1170, 498], [1170, 250]],
+    "extractor>contracts:contract": [[540, 422], [540, 460], [656, 460], [656, 686]],
+    "github>contracts:contract": [[1060, 422], [1060, 446], [1012, 446], [1012, 686]],
+    "notes>contracts:contract": [[1190, 422], [1190, 446], [1163, 446], [1163, 686]],
   };
-  // Browser captures enter the platform trunk and leave it for the owning service; the box hides the
-  // segment inside it, which is the point: the extension never reaches those services directly.
-  for (const [to, tx] of [["extractor", 670], ["github", 820], ["x", 220], ["instagram", 520], ["threads", 370]]) {
-    ROUTES[`browser-extension>${to}:flow`] = `M890 118 V262 C890 306 ${tx} 326 ${tx} 370`;
+  // The wire contracts of the surfaces go round the trunk on the left.
+  for (const [id, x] of [["telegram", 150], ["web", 320], ["mobile", 474], ["browser-extension", 640], ["export-agent", 810], ["obsidian-plugin", 980], ["site-sdk", 1150]]) {
+    ROUTES[`${id}>contracts:contract`] = [[x, 118], [x, 152], [15, 152], [15, 718], [54, 718]];
   }
   const ANCHORS = {
-    "knowledge>instagram:event": { sx: 520, tx: 500 },
-    "knowledge>platform:event": { sx: 565, tx: 565 },
-    "knowledge>extractor:document": { sx: 602, tx: 640 },
-    "knowledge>github:event": { sx: 646, tx: 778 },
-    "vault>platform:api": { sx: 865, tx: 865 },
-    "vault>github:event": { sx: 812, tx: 808 },
-    "claude>platform:event": { tx: 1000 },
-    "channel-digests>platform:event": { tx: 1036 },
-    "mobile>platform:api": { sx: 662 },
-    "platform>contracts:contract": { sx: 715, tx: 715 },
+    "browser-extension>platform:api": { sx: 668, tx: 668 },
+    "mobile>platform:api": { sx: 498, tx: 498 },
+    "export-agent>platform:api": { sx: 838, tx: 838 },
+    "obsidian-plugin>platform:api": { sx: 1008, tx: 1008 },
+    "x>platform:event": { sx: 112, tx: 112 },
+    "notes>platform:api": { sx: 1210, tx: 1210 },
+    "knowledge>platform:event": { sx: 577, tx: 577 },
+    "knowledge>instagram:event": { sx: 406, tx: 406 },
+    "knowledge>extractor:document": { sx: 506, tx: 506 },
+    "knowledge>chatgpt:flow": { sx: 602, tx: 602 },
+    "vault>github:event": { sx: 1104, tx: 1104 },
+    "sites>notes:event": { sx: 1250, tx: 1250 },
+    "platform>contracts:contract": { sx: 719, tx: 719 },
+    "x>contracts:contract": { sx: 96, tx: 96 },
+    "threads>contracts:contract": { sx: 246, tx: 246 },
+    "instagram>contracts:contract": { sx: 340, tx: 340 },
+    "chatgpt>contracts:contract": { sx: 680, tx: 680 },
+    "claude>contracts:contract": { sx: 816, tx: 816 },
+    "channel-digests>contracts:contract": { sx: 978, tx: 978 },
   };
 
   const byId = Object.fromEntries(REPOS.map(r => [r.id, { ...r, y: ROW[r.row].y, h: ROW[r.row].h }]));
   const EDGES = [];
   for (const r of REPOS) for (const [to, kind, why] of r.deps) EDGES.push({ from: r.id, to, kind, why, src: "workspace.toml" });
-  for (const [from, to, why, src] of README_FLOWS) EDGES.push({ from, to, kind: "flow", why, src });
+  for (const [from, to, why, src] of FLOWS) EDGES.push({ from, to, kind: "flow", why, src });
   for (const e of EDGES) e.key = `${e.from}>${e.to}:${e.kind}`;
 
   const state = { selected: null, profile: "all", layers: { api: true, event: true, document: true, contract: false, flow: true } };
@@ -731,7 +779,7 @@ tr.dim-row { opacity: 0.35; }
 
   // tiers and workspace tab
   const tiers = document.getElementById("tiers");
-  [[54, "SURFACES · CLIENTS AND THE BOT"], [176, "TRUNK · PLATFORM"], [360, "BRANCHES · SERVICES"], [526, "INTERPRETATION · PRESERVATION"], [716, "ROOTS · WIRE CONTRACTS"]]
+  [[54, "SURFACES · CLIENTS AND THE BOT"], [176, "TRUNK · PLATFORM"], [346, "BRANCHES ·"], [360, "SERVICES"], [526, "INTERPRETATION · PRESERVATION"], [676, "ROOTS · WIRE CONTRACTS"]]
     .forEach(([y, t]) => {
       const bg = el("rect", { class: "tier-bg" }, tiers);
       const tx = el("text", { x: 24, y, class: "tier" }, tiers);
@@ -742,7 +790,7 @@ tr.dim-row { opacity: 0.35; }
   const tab = el("g", { class: "tab", tabindex: "0", role: "button", "aria-pressed": "false", "aria-label": "ratatoskr-workspace: show what the workspace holds", "data-id": "workspace" }, tiers);
   const tabBox = el("rect", { x: 6, y: 6, height: 26, rx: 3 }, tab);
   const tabText = el("text", { x: 18, y: 23.5 }, tab);
-  tabText.textContent = "ratatoskr-workspace · pins all 20 · workspace.toml · workspace.lock";
+  tabText.textContent = "ratatoskr-workspace · pins all 21 · workspace.toml · workspace.lock";
   tabBox.setAttribute("width", tabText.getBBox().width + 24);
 
   // edges
@@ -764,18 +812,18 @@ tr.dim-row { opacity: 0.35; }
     if (n.id === "platform") {
       el("text", { class: "id", x: x + 18, y: n.y + 28, style: "font-size:15px" }, g).textContent = "platform";
       el("text", { class: "sub", x: x + 18, y: n.y + 47 }, g).textContent = n.label;
-      [["edge :8080", "public API"], ["ingest :8181", "webhooks"], ["scheduler", "periodic commands"], ["NATS :4222", "JetStream events"]].forEach(([a, b], i) => {
+      [["edge :8080", "public API and gateway"], ["ingest :8181", "webhooks of registered sources"], ["scheduler", "commands of due schedules"], ["NATS :4222", "JetStream commands and events"]].forEach(([a, b], i) => {
         const c = el("g", { class: "cell" }, g);
-        const cx = x + 262 + i * 124;
-        el("rect", { x: cx, y: n.y + 8, width: 118, height: n.h - 16, rx: 2 }, c);
+        const cx = x + 292 + i * 225;
+        el("rect", { x: cx, y: n.y + 8, width: 215, height: n.h - 16, rx: 2 }, c);
         el("text", { class: "id", x: cx + 10, y: n.y + 28 }, c).textContent = a;
         el("text", { class: "sub", x: cx + 10, y: n.y + 44 }, c).textContent = b;
       });
     } else if (n.id === "contracts") {
       el("text", { class: "id", x: x + 18, y: n.y + 28, style: "font-size:15px" }, g).textContent = "contracts";
       el("text", { class: "sub", x: x + 18, y: n.y + 47 }, g).textContent = "the root every other repository relies on";
-      el("text", { class: "sub", x: x + 380, y: n.y + 28 }, g).textContent = "event envelope · Document IR · social · AI archive · backup · notification · GitHub";
-      el("text", { class: "sub", x: x + 380, y: n.y + 47 }, g).textContent = "plus the public API artifacts and a deterministic generator, cargo contracts";
+      el("text", { class: "sub", x: x + 380, y: n.y + 28 }, g).textContent = "envelopes · Document IR · social · AI archive · GitHub · backup · notes · sites · channel digests · notification · blob transfer";
+      el("text", { class: "sub", x: x + 380, y: n.y + 47 }, g).textContent = "plus JSON Schema, TypeScript declarations, fixtures and a deterministic generator, cargo contracts";
     } else {
       el("text", { class: "id", x: n.cx, y: n.y + 23, "text-anchor": "middle" }, g).textContent = n.id;
       el("text", { class: "sub", x: n.cx, y: n.y + 40, "text-anchor": "middle" }, g).textContent = n.label;
@@ -858,16 +906,16 @@ tr.dim-row { opacity: 0.35; }
         <div class="stats">
           <div class="stat"><b>${REPOS.length}</b><span>repositories pinned</span></div>
           <div class="stat"><b>${manifest.length}</b><span>manifest dependencies</span></div>
-          <div class="stat"><b>${README_FLOWS.length}</b><span>README-only relations</span></div>
+          <div class="stat"><b>${FLOWS.length}</b><span>other relations</span></div>
         </div>
-        <p><code>contracts</code> has no dependencies, and every other repository relies on it. <code>platform</code> relies only on <code>contracts</code>, and ${onPlatform} repositories rely on <code>platform</code>: clients through its API, services through its NATS event transport.</p>
-        <p>Away from the trunk there are few direct links: <code>knowledge</code> reads from <code>extractor</code>, <code>github</code> and <code>instagram</code>; <code>channel-digests</code> calls <code>knowledge</code>; <code>vault</code> exchanges the backup policy with <code>github</code>; <code>mobile</code> calls <code>github</code>. Captures from <code>browser-extension</code> reach <code>extractor</code>, <code>github</code>, <code>x</code>, <code>instagram</code> and <code>threads</code> only by way of <code>platform</code>, which is why their dashed lines pass through the trunk.</p>
+        <p><code>contracts</code> has no dependencies, and every other repository relies on it. <code>platform</code> relies only on <code>contracts</code>, and ${onPlatform} repositories rely on <code>platform</code>: clients through its API, services through its bus and its gateway.</p>
+        <p>Away from the trunk, <code>knowledge</code> reads the facts of every source service, <code>channel-digests</code> asks <code>knowledge</code> for a recap, <code>vault</code> follows the backup policy of <code>github</code>, and <code>sites</code> follows the files of <code>notes</code>. A client never reaches a service directly: its line ends at the trunk and goes on below it, because the request passes through Edge.</p>
         <p class="why">Select any box on the map, or a name in the table, for its role, contracts, runtime listeners and every connection.</p>`;
       return;
     }
     if (s === "workspace") {
       panel.innerHTML = `
-        <p class="eyebrow">po4yka/ratatoskr-workspace</p>
+        <p class="eyebrow">this repository</p>
         <h2>ratatoskr-workspace</h2>
         <p>${esc(WORKSPACE.role)}</p>
         <h3>What it holds</h3>
@@ -896,7 +944,7 @@ tr.dim-row { opacity: 0.35; }
   }
   // table
   const rows = document.getElementById("rows");
-  const order = ["contracts", "platform", "extractor", "knowledge", "github", "vault", "x", "instagram", "threads", "chatgpt", "claude", "telegram", "channel-digests", "web", "mobile", "browser-extension", "export-agent"];
+  const order = ["contracts", "platform", "extractor", "knowledge", "github", "vault", "x", "instagram", "threads", "chatgpt", "claude", "notes", "sites", "telegram", "channel-digests", "web", "mobile", "browser-extension", "export-agent", "obsidian-plugin", "site-sdk"];
   for (const id of order) {
     const r = byId[id];
     const out = EDGES.filter(e => e.from === id && e.kind !== "contract");
@@ -924,66 +972,94 @@ tr.dim-row { opacity: 0.35; }
   const depth = id => level[id] ?? (level[id] = Math.max(-1, ...byId[id].deps.map(([to]) => depth(to))) + 1);
   REPOS.forEach(r => depth(r.id));
   const layerCount = Math.max(...Object.values(level)) + 1;
-  const layerNote = ["no dependencies", "contracts only", "contracts and platform", "a layer-2 service", "a layer-3 service"];
+  const layerNote = ["nothing", "contracts only", "contracts and platform", "a layer-2 service", "a layer-3 service"];
   document.getElementById("layers-view").innerHTML = Array.from({ length: layerCount }, (_, i) => {
     const ids = order.filter(id => level[id] === i);
     return `<div class="layer"><h3>Layer ${i}</h3><p>relies on ${layerNote[i] ?? "earlier layers"}</p><ul>${ids.map(id => `<li>${linkBtn(id)}</li>`).join("")}</ul></div>`;
   }).join("");
 
-  // journeys: [from, to, label, how (http|bus|ext|local), state (ok|local|gap|bug), transport, detail, cite]
+  // journeys: [from, to, label, how (http|bus|ext|local), state (ok|local|ext|gap|bug), transport, detail, cite]
   const JOURNEYS = [
-    { id: "article", name: "Save an article", actors: [["browser-extension", "client"], ["platform edge", ":8080"], ["extractor", "worker"], ["knowledge", "service"]], steps: [
-      ["browser-extension", "browser-extension", "queue the capture", "local", "local", "in-process", "The draft is validated and stored as a queue item with an idempotency key, so it survives the service worker being suspended.", "clients/browser-extension/docs/ARCHITECTURE.md:223-229"],
-      ["browser-extension", "platform edge", "POST /v1/captures", "http", "ok", "HTTPS, Bearer + idempotency-key", "Body {url}. Edge answers 202 with {operation_id, status: \"accepted\"}.", "clients/browser-extension/src/capture/platform-client.ts:61-85"],
-      ["platform edge", "platform edge", "accept + outbox, one transaction", "local", "local", "PostgreSQL", "Idempotency reservation, an operation of kind content.capture.submit, an operations.outbox row for the command, and an audit row, committed together.", "platform/crates/public-api/src/captures.rs:107-222"],
-      ["platform edge", "extractor", "cmd.content.capture.requested.v1", "bus", "ok", "JetStream ratatoskr_commands, durable ratatoskr_extractor_capture", "The Edge outbox pump publishes; the extractor writes an inbox row and a run, then reports Queued.", "platform/services/edge/src/main.rs:328-332; extractor/crates/eventing/src/consumer.rs:18-30; extractor/crates/eventing/src/capture.rs:215-235,403"],
-      ["extractor", "extractor", "fetch, parse, score", "local", "local", "in-process", "Safe retrieval, one parse, deterministic quality scoring; browser rendering is off by default.", "extractor/services/extractor/src/pipeline.rs:78"],
-      ["extractor", "platform edge", "evt.platform.operation.reported.v1", "bus", "ok", "JetStream ratatoskr_events, durable platform_edge_projection", "Succeeded or Failed. Edge's ProgressProjection records it on the operation.", "extractor/crates/eventing/src/completion.rs:572-590; platform/services/edge/src/main.rs:568-580"],
-      ["browser-extension", "platform edge", "GET /v1/operations/{id}", "http", "ok", "HTTPS polling", "The extension polls. Edge also offers SSE at /v1/operations/{id}/events, backed by a 500 ms read of operation progress.", "clients/browser-extension/src/capture/platform-client.ts:96-104; platform/crates/public-api/src/stream.rs:32"],
-      ["extractor", "knowledge", "evt.content.document.extracted.v1", "bus", "ok", "JetStream ratatoskr_events, durable ratatoskr_knowledge_documents", "The extractor publishes the Document IR when a capture ingests; Knowledge's document ingest worker consumes it. The worker starts when RATATOSKR__INGEST__ENABLED is true, which the deploy example sets.", "extractor/crates/eventing/src/completion.rs:542; knowledge/services/knowledge/src/ingest.rs:74; knowledge/services/knowledge/src/main.rs:41,63-79; knowledge/deploy/systemd/knowledge.conf.example:29"],
+    { id: "article", name: "Read a saved article", actors: [["extension · bot", "capture clients"], ["platform edge", ":8080"], ["extractor", "worker"], ["knowledge", ":8091"], ["web client", "reader"]], steps: [
+      ["extension · bot", "platform edge", "POST /v1/captures", "http", "ok", "HTTPS, credential of a device or of a Telegram user, Idempotency-Key", "The body is {url}. Edge answers 202 with the id of the operation. The web client and the mobile client use the same route.", "clients/browser-extension/src/capture/platform-client.ts › submit; integrations/telegram/crates/platform-api/src/lib.rs › submit_capture; platform/crates/public-api/src/captures.rs › submit"],
+      ["platform edge", "platform edge", "operation, outbox, audit", "local", "local", "PostgreSQL, one transaction", "Edge stores the operation, the command in the outbox, the idempotency record and the audit row together.", "platform/crates/public-api/src/intake.rs › accept"],
+      ["platform edge", "extractor", "cmd.content.capture.requested", "bus", "ok", "cmd.content.capture.requested.v1, durable ratatoskr_extractor_capture", "The extractor stores the command in its inbox and starts a run.", "platform/crates/eventing/src/stream.rs › ratatoskr_extractor_capture; extractor/crates/eventing/src/consumer.rs › spawn_consumers; extractor/crates/eventing/src/capture.rs › consume_capture"],
+      ["extractor", "extractor", "fetch once, parse once, score", "local", "local", "in-process", "A page that needs a browser goes to the separate browser worker, which has no unit for the host (see Open gaps).", "extractor/services/extractor/src/pipeline.rs › process_run, escalate_to_render"],
+      ["extractor", "knowledge", "evt.content.document.extracted", "bus", "ok", "evt.content.document.extracted.v1, durable ratatoskr_knowledge_documents", "The event carries the document and the id of the operation.", "extractor/crates/eventing/src/completion.rs › enqueue_document_fact; knowledge/services/knowledge/src/ingest_handlers.rs › documents"],
+      ["extractor", "platform edge", "report: running, document", "bus", "ok", "evt.platform.operation.reported.v1, durable platform_edge_projection", "The operation stays open until Knowledge has the analysis.", "extractor/crates/eventing/src/completion.rs › enqueue_completion_events; platform/crates/eventing/src/stream.rs › EDGE_PROJECTION_CONSUMER"],
+      ["knowledge", "knowledge", "structured analysis, OpenRouter", "ext", "ext", "HTTPS to the model provider", "A bounded prompt, a validated JSON answer, and a limit for the cost.", "knowledge/crates/knowledge/src/document_intake.rs › accept; knowledge/crates/knowledge/src/openrouter.rs › generate_json; knowledge/crates/knowledge/src/run_driver.rs › drive"],
+      ["knowledge", "platform edge", "report: succeeded, knowledge.analysis", "bus", "ok", "evt.platform.operation.reported.v1", "The result names the analysis. An analysis that has to wait ends the operation with a warning instead.", "knowledge/crates/knowledge/src/capture_operation.rs › report; knowledge/docs/specs/knowledge-ingest.md › \"The operation of a capture\""],
+      ["extension · bot", "platform edge", "GET /v1/operations/{id}", "http", "ok", "HTTPS, polling or server-sent events", "The bot follows the events and answers in the chat with the summary and a button to the analysis.", "platform/crates/public-api/src/stream.rs › events; integrations/telegram/services/dispatcher/src/follow_result.rs › resolve; integrations/telegram/services/dispatcher/src/projection/summary.rs › compose_summary"],
+      ["web client", "platform edge", "GET /v1/library/search, /items/{id}", "http", "ok", "HTTPS, session cookie", "The user signs in with a one-time code of the bot or with a passkey. The reader shows the analysis and its document.", "clients/web/src/features/search/search-source.ts › /v1/library/search; clients/web/src/features/reader/reader-page.tsx › ReaderPage; platform/crates/public-api/src/library_reader.rs › analysis, document"],
+      ["platform edge", "knowledge", "read /internal/analyses", "http", "ok", "loopback HTTP, :8091", "Edge owns the library routes and reads Knowledge for each of them.", "platform/crates/public-api/src/library.rs › search, read; knowledge/services/knowledge/src/api.rs › /internal/analyses/{analysis_id}"],
+      ["extension · bot", "web client", "extension opens the reader with the document id", "http", "bug", "a link to /documents/{id}", "The extension puts the id of the document into the link. The reader needs the id of the analysis, so the link shows no analysis. The button of the bot has the right id.", "clients/browser-extension/src/capture/operation-tracker.ts › readerDeepLink; clients/web/src/features/reader/reader-page.tsx › analysisId; clients/web/src/features/operations/operation-page.tsx › The id of the document opens nothing"],
     ] },
-    { id: "github", name: "Track a GitHub repository", actors: [["browser-extension", "client"], ["platform edge", ":8080"], ["github", "catalog :8092"], ["vault", "library"]], steps: [
-      ["browser-extension", "platform edge", "GET /v1/capabilities", "http", "ok", "HTTPS", "Repository actions are offered only when the deployment's capabilities allow them.", "clients/browser-extension/src/github/client.ts:34-50"],
-      ["browser-extension", "platform edge", "POST /v1/gh/repositories/actions", "http", "ok", "HTTPS", "Mode is metadata, track or star, after a preview request to /v1/gh/repositories/preview.", "clients/browser-extension/src/github/client.ts:27,48"],
-      ["platform edge", "github", "proxy to 127.0.0.1:8092", "http", "ok", "loopback HTTP, minted identity headers", "Edge sets x-ratatoskr-user-id, x-ratatoskr-device-id and x-correlation-id. No Platform operation is created.", "platform/crates/public-api/src/gateway.rs:446; github/services/catalog/src/repository_api.rs:81-89"],
-      ["github", "github", "metadata, optional star, track", "ext", "ok", "GitHub API + github_catalog", "The request is claimed for idempotent replay; metadata is fetched, the star applied if asked, and tracking marks the backup policy dirty.", "github/services/catalog/src/repository_api.rs:175"],
-      ["github", "browser-extension", "RepositoryActionResult (via Edge)", "http", "ok", "synchronous HTTP response", "Three parts: metadata, provider star, desired backup. \"accepted\" for backup means accepted for publication, not preserved.", "github/README.md:207-216"],
-      ["github", "github", "debounced policy publication", "local", "local", "outbox row, 60 s debounce", "A durable trailing debounce writes an immutable backup_policy_publications row and a complete cmd.vault.backup_policy.apply_requested.v1 envelope to the outbox; the catalog relay drives publish_due_backup_policy.", "github/crates/catalog/src/backup_policy.rs:179-230; github/services/catalog/src/relay.rs:23,68"],
-      ["github", "vault", "cmd.vault.backup_policy.apply_requested.v1", "bus", "ok", "JetStream ratatoskr_commands, durable ratatoskr_vault_backup_policy", "GitHub's relay publishes the stored command envelope; Vault's policy lane verifies the Edge-provisioned durable, applies the policy through a command ledger that makes a redelivery a no-op, and queues the acknowledgement.", "github/services/catalog/src/relay.rs:23; vault/services/vault/src/policy_bus/mod.rs:29-41; vault/services/vault/src/policy_bus/consumer.rs:29; vault/services/vault/src/main.rs:57"],
-      ["vault", "vault", "mirror, bundle, signed manifest", "local", "local", "library", "Plan, mirror, bundle and sign a content manifest. These exist as library code; running the mirrors for the enrolled targets is still planned, so the acknowledged policy does not yet start one.", "vault/crates/persistence/src/lib.rs:290-390; vault/README.md:415"],
-      ["vault", "github", "evt.vault.backup_policy.acknowledged.v1", "bus", "ok", "JetStream ratatoskr_events, durable ratatoskr_github_policy_acknowledged", "Vault's ack-gated relay publishes one acknowledgement per policy version; GitHub records it in backup_policy_feedback. Accepted means Vault accepted the policy version, not that a mirror exists.", "vault/services/vault/src/policy_bus/relay.rs:132; github/services/catalog/src/bus.rs:66-67,227-231,396-410; github/crates/catalog/src/backup_policy.rs:231-262"],
+    { id: "archive", name: "Import a Claude or ChatGPT export", actors: [["export-agent", "macOS"], ["platform edge", ":8080"], ["claude · chatgpt", ":8097 · :8096"], ["knowledge", ":8091"], ["web client", "archive, search"]], steps: [
+      ["export-agent", "platform edge", "POST /v1/ai-archives/{provider}", "http", "ok", "HTTPS, session of a paired device", "Only a device of the kind export agent may send an archive.", "clients/export-agent/Sources/AgentCore/URLSessionPlatformArchiveOperationTransport.swift › prepare; platform/crates/public-api/src/archives.rs › prepare_archive; platform/docs/specs/ai-archive-acceptance.md › \"Who may use them\""],
+      ["export-agent", "platform edge", "chunks, status, finalize", "http", "ok", "HTTPS, resumable transfer", "Edge stages the chunks and checks the SHA-256 at the end. A broken upload sends only what is missing.", "clients/export-agent/Sources/AgentCore/ResumableArchiveUploader.swift › upload; platform/crates/public-api/src/archives.rs › put_chunk, transfer_status; platform/crates/public-api/src/archives/finalize.rs › finalize_transfer"],
+      ["platform edge", "claude · chatgpt", "POST /v1/ai-archives/receipt", "http", "ok", "loopback HTTP, streamed", "The service hashes the file again and keeps it unchanged.", "platform/crates/public-api/src/gateway.rs › forward_archive_receipt; ai-archive/claude/crates/claude-archive/src/receipt.rs › receive_platform_operation_archive; ai-archive/chatgpt/crates/chatgpt-archive/src/receipt/http.rs › platform_receipt"],
+      ["claude · chatgpt", "claude · chatgpt", "inspect, parse, normalize", "local", "local", "in-process, PostgreSQL", "Both parsers follow public descriptions of the export. No real export was read yet.", "ai-archive/claude/docs/specs/claude-consumer-export.md; ai-archive/chatgpt/docs/specs/chatgpt-consumer-export.md; changesets/ai-archive-import-2026-12.yaml › No real export was read yet"],
+      ["claude · chatgpt", "platform edge", "operation report", "bus", "ok", "evt.ai-archive.<provider>.operation.reported.v1, one durable for each provider", "Edge refuses a report whose subject and producer do not match.", "platform/crates/eventing/src/stream.rs › AI_ARCHIVE_REPORT_CONSUMERS; ai-archive/claude/crates/claude-archive/src/operation_outbox/mod.rs › operation.reported"],
+      ["export-agent", "platform edge", "GET /v1/operations/{id}", "http", "ok", "HTTPS, polling", "The menu shows the state until the import ends.", "clients/export-agent/Sources/AgentCore/BackendImportPolling.swift › fetchOperation"],
+      ["claude · chatgpt", "knowledge", "evt.ai_archive.>", "bus", "ok", "eight subjects, durable ratatoskr_knowledge_ai_archive", "Imports, projects, conversations, Artifacts and tombstones.", "ai-archive/claude/crates/claude-archive/src/contract_projection.rs; ai-archive/chatgpt/docs/specs/archive-fact-projection.md; knowledge/services/knowledge/src/ingest_handlers.rs › ai_archive"],
+      ["knowledge", "knowledge", "analyse and index", "local", "local", "model provider, PostgreSQL", "Archive work has its own daily limit. What is above the limit waits in the database.", "knowledge/docs/specs/ai-archive-analysis.md"],
+      ["web client", "platform edge", "GET /v1/library/search", "http", "ok", "HTTPS", "Full-text and semantic search, over every kind of source.", "clients/web/src/features/search/search-source.ts › /v1/library/search; platform/crates/public-api/src/library.rs › search"],
+      ["web client", "claude · chatgpt", "GET /v1/claude/conversations", "http", "ok", "through Edge", "Conversations, projects, Artifacts and imports of Claude. The mobile client shows them too.", "clients/web/src/features/claude/claude-source.ts › /v1/claude; ai-archive/claude/services/claude-archive/src/read_api.rs › conversations"],
+      ["web client", "claude · chatgpt", "ChatGPT pages: fixtures only", "http", "gap", "no request", "ChatGPT serves its reads under /v1/chatgpt, and Edge routes them. The page shows fixed data, and no deployment offers it.", "ai-archive/chatgpt/docs/specs/read-routes.md; clients/web/docs/specs/social-ai-archive-browsing.md › \"Availability\""],
     ] },
-    { id: "archive", name: "Import a ChatGPT or Claude export", actors: [["export-agent", "macOS"], ["platform edge", ":8080"], ["chatgpt / claude", ":8096 / :8097"], ["knowledge", "service"]], steps: [
-      ["export-agent", "platform edge", "POST /v1/ai-archives/{provider}", "http", "ok", "HTTPS", "Body {sha256, byte_size}. Edge creates an operation of kind ai_archive.import and an acceptance record.", "platform/crates/public-api/src/archives.rs:77-183"],
-      ["export-agent", "platform edge", "chunked upload + finalize", "http", "ok", "HTTPS, blob-transfer protocol", "POST uploads, PUT chunks/{index}, GET status, POST finalize. Edge stages the bytes and verifies the digest.", "platform/crates/public-api/src/archives.rs:238,396,505; platform/crates/public-api/src/archives/finalize.rs:45"],
-      ["platform edge", "chatgpt / claude", "POST /v1/ai-archives/receipt", "http", "ok", "loopback HTTP, receipt listeners :8096 and :8097", "Edge forwards the verified archive with POST. Both services serve that path and GET /v1/capabilities on a dedicated receipt listener (RATATOSKR__RECEIPT__LISTEN_ADDRESS), and keep their operator plane on 9085 and 9086.", "platform/crates/public-api/src/gateway.rs:371-395; ai-archive/chatgpt/crates/chatgpt-archive/src/receipt/http.rs:131-134; ai-archive/claude/services/claude-archive/src/lib.rs:342-345; ai-archive/chatgpt/deploy/systemd/chatgpt.conf.example:6-7; ai-archive/claude/deploy/systemd/claude.conf.example:6-7"],
-      ["chatgpt / claude", "chatgpt / claude", "hash, store, inspect, parse, reconcile", "local", "local", "in-process", "The receipt pipeline. ChatGPT real-export parsing is not implemented yet.", "ai-archive/chatgpt/README.md:5"],
-      ["chatgpt / claude", "platform edge", "evt.ai-archive.<provider>.operation.reported.v1", "bus", "ok", "JetStream, durables platform_ai_archive_{chatgpt,claude}_projection", "The projection rejects a report whose subject and producer do not match.", "platform/crates/eventing/src/stream.rs:204-212"],
-      ["export-agent", "platform edge", "GET /v1/operations/{id}", "http", "ok", "HTTPS polling", "The agent polls until the import is terminal.", "clients/export-agent/Sources/AgentCore/BackendImportPolling.swift:53"],
-      ["chatgpt / claude", "knowledge", "ai_archive.* normalized events", "bus", "ok", "JetStream ratatoskr_events, durable ratatoskr_knowledge_ai_archive (evt.ai_archive.>)", "Both services project each import into ai_archive.* facts and publish them from a transactional outbox through a closed table of event types to subjects; Knowledge's AI-archive ingest worker consumes them.", "ai-archive/claude/crates/claude-archive/src/operation_outbox/mod.rs:55-61; ai-archive/chatgpt/crates/chatgpt-archive/src/receipt/outbox/subject.rs:17-25; knowledge/services/knowledge/src/ingest.rs:76; platform/crates/eventing/src/stream.rs:314-315"],
+    { id: "social", name: "Save a post of X, Instagram or Threads", actors: [["clients", "extension · bot · web"], ["platform edge", ":8080"], ["x · instagram · threads", ":8094 · :8095 · :8101"], ["knowledge", ":8091"], ["provider", "X · Threads API"]], steps: [
+      ["clients", "platform edge", "POST /v1/captures", "http", "ok", "HTTPS", "The extension sends the link with the text of the open page. The bot, the web and the mobile client send only the link.", "clients/browser-extension/src/capture/platform-client.ts › submit; platform/crates/public-api/src/captures.rs › social_lane, post_text"],
+      ["platform edge", "platform edge", "find the provider of the link", "local", "local", "in-process", "A plain link goes to its provider only when RATATOSKR__CAPTURES__SENT_LINK_SERVICES names the provider. The deploy example names all three.", "platform/crates/public-api/src/sent_links.rs › post_of; platform/deploy/systemd/edge.conf.example › SENT_LINK_SERVICES"],
+      ["platform edge", "x · instagram · threads", "cmd.<provider>.capture", "bus", "ok", "cmd.x., cmd.instagram. or cmd.threads.capture.requested.v1, one durable each", "Each service can read only its own durable.", "platform/crates/eventing/src/stream.rs › SOCIAL_CAPTURE_CONSUMERS; social/x/crates/x-sync/src/explicit_intake.rs › accept_capture; social/instagram/crates/instagram-archive/src/command_capture.rs › apply_browser_capture_command; social/threads/crates/threads-archive/src/browser_capture_inbox.rs › accept"],
+      ["x · instagram · threads", "provider", "X only: read one post", "ext", "ext", "paid X API, app-only token, daily limit", "Only for a link without a text. A capture for Instagram or Threads sends no request to Meta.", "social/x/crates/x-sync/src/public_capture.rs › run_due_once; docs/specs/social-capture-lifecycle.md › \"Who reads the post\""],
+      ["x · instagram · threads", "knowledge", "evt.social.source.>", "bus", "ok", "captured, updated and removed, durable ratatoskr_knowledge_social_sources", "The event carries the operation when a text is known.", "social/x/crates/x-sync/src/social_sources.rs › queue_source_event; social/instagram/crates/instagram-archive/src/publishing.rs › append_fact; social/threads/crates/threads-archive/src/publishing.rs › publish; knowledge/services/knowledge/src/ingest_handlers.rs › social"],
+      ["knowledge", "platform edge", "report: succeeded, knowledge.analysis", "bus", "ok", "evt.platform.operation.reported.v1", "Without a text there is no analysis: the service itself ends the operation with the stage capture_preserved.", "knowledge/crates/knowledge/src/capture_operation.rs › report; docs/specs/social-capture-lifecycle.md › \"Reports\""],
+      ["clients", "x · instagram · threads", "GET /v1/x, /v1/instagram, /v1/threads", "http", "ok", "through Edge", "The web client lists the saved posts of all three, the mobile client those of Instagram and Threads.", "clients/web/src/features/social/social-source.ts › /posts; social/x/services/x/src/read_api.rs › product_router; clients/web/docs/specs/social-posts.md › \"The list\""],
+      ["clients", "x · instagram · threads", "Data Export: /v1/social-exports/{provider}", "http", "ok", "resumable upload to Edge, then POST /v1/data-exports", "Instagram and Threads only. The service imports the saved posts. No real export was read yet.", "clients/web/src/features/social/export-upload.ts › /v1/social-exports; platform/crates/public-api/src/social_exports.rs › prepare, finalize; changesets/social-data-export-2026-12.yaml › No test reads a real export"],
+      ["x · instagram · threads", "provider", "own Threads posts, X bookmarks", "ext", "ext", "official APIs, with a token of the user", "An operator command connects the account. The Threads service reads the own posts each hour; a daily timer runs the bookmark program of X. No real account was connected yet.", "social/threads/crates/threads-archive/src/account_sync.rs › run_due; social/x/services/x/src/bookmarks.rs › run; changesets/own-posts-2026-12.yaml › Nobody has connected a real account yet; changesets/x-bookmark-sync-2026-12.yaml › Nobody has connected a real account"],
     ] },
-    { id: "digest", name: "Channel digest recap", actors: [["platform", "scheduler + edge"], ["channel-digests", "worker"], ["Telegram channels", "MTProto"], ["knowledge", "service"], ["channel-digests api", ":8098"]], steps: [
-      ["platform", "channel-digests", "cmd.channel_digest.*", "bus", "ok", "JetStream, three durables", "Edge's PUT /v1/channel-digests/subscriptions/{channel_username} and POST /v1/channel-digests/runs write a typed command to the outbox in the request transaction, and the scheduler emits schedule-occurrence commands. The worker consumes all three from its pre-provisioned durables.", "platform/crates/public-api/src/channel_digests.rs:125,184; platform/crates/scheduling/src/lib.rs:375-450; integrations/channel-digests/src/bus.rs:28-30,37-39"],
-      ["channel-digests", "platform", "platform.operation.reported.v1", "bus", "ok", "JetStream", "Each report is a validated OperationReported queued in the transaction of the state it reports: Queued, Running, then Succeeded or Failed, all values of OperationStatus.", "integrations/channel-digests/src/intake.rs:202-205,288-291,386-389; integrations/channel-digests/src/executor.rs:204-207; contracts/crates/operation-contracts/src/status.rs:31-45"],
-      ["channel-digests", "Telegram channels", "acquire channel revisions", "ext", "ok", "MTProto, one operator account", "Only this worker decrypts the MTProto session.", "integrations/channel-digests/src/provider.rs:8-11; integrations/channel-digests/src/session.rs:34-38"],
-      ["channel-digests", "channel-digests", "commit digest manifest", "local", "local", "PostgreSQL", "Immutable post revisions and a deterministic manifest. A manifest follows the same body retention and withdrawal as a post revision, and its route then answers 410.", "integrations/channel-digests/src/coordinator.rs:113-200"],
-      ["channel-digests", "knowledge", "cmd.knowledge.channel_digest_recap.requested.v1", "bus", "ok", "JetStream, durable ratatoskr_knowledge_channel_recap", "", "integrations/channel-digests/src/coordinator.rs:173; knowledge/crates/knowledge/src/config.rs:686"],
-      ["knowledge", "channel-digests api", "GET /v1/manifests/{id}", "http", "ok", "loopback HTTP", "Knowledge builds the path with the contract's manifest_path, and the digest API serves that route behind owner, run and digest claims. A manifest whose text retention or a withdrawal removed answers 410, which Knowledge treats as terminal.", "knowledge/crates/knowledge/src/channel_digest_recap.rs:215,227-228; contracts/crates/channel-digest-contracts/src/manifest.rs:34,66-70; integrations/channel-digests/src/api.rs:75,196-228"],
-      ["knowledge", "channel-digests", "evt.knowledge.channel_digest_recap.completed.v1", "bus", "ok", "JetStream, durables ..._recap_completed / _failed", "Or .failed.v1. The worker settles the result into digest_results.", "knowledge/crates/knowledge/src/channel_digest_recap_store.rs:447; integrations/channel-digests/src/coordinator.rs:301-440"],
-      ["channel-digests", "platform", "terminal operation report", "bus", "ok", "JetStream", "Settling a completion queues the terminal OperationReported in the transaction that writes the result and leaves waiting_recap; the failure path and the run deadline reaper report theirs the same way.", "integrations/channel-digests/src/coordinator.rs:426; integrations/channel-digests/src/reports.rs:159; integrations/channel-digests/src/reaper.rs:82"],
-      ["channel-digests api", "knowledge", "GET /internal/channel-digest-results/{id}", "http", "ok", "loopback HTTP", "An owner's GET /v1/results/{id} on :8098 reads through to Knowledge.", "integrations/channel-digests/docs/INTERFACES.md:11-41"],
+    { id: "github", name: "GitHub stars with Git Vault", actors: [["platform", "scheduler + edge"], ["github", ":8092"], ["GitHub", "API and git"], ["vault", ":8093"], ["knowledge", ":8091"]], steps: [
+      ["github", "platform", "register the schedules", "bus", "ok", "cmd.platform.schedule.registration_requested.v1", "An operator command connects an account first. Each account gets a frequent and a daily full scan.", "github/crates/catalog/src/schedules.rs › register_sync_schedules; platform/crates/scheduling/src/registration.rs › register"],
+      ["platform", "github", "cmd.github.sync.requested", "bus", "ok", "cmd.github.sync.requested.v1, durable ratatoskr_github_sync_requests", "GitHub stores the command and acknowledges it before the scan starts.", "platform/crates/scheduling/src/lib.rs › run_once; github/crates/catalog/src/commands.rs › accept_sync_command"],
+      ["github", "GitHub", "read stars and lists", "ext", "ext", "GitHub API, personal access token", "The native flow F7 passed on 2026-12-25 with a stand-in for GitHub. No scan ran against the real one.", "github/crates/catalog/src/incremental.rs › run_incremental_scan; github/crates/catalog/src/snapshot.rs › run_full_snapshot; integration/native/README.md › \"The F7 runs of 2026-12-25\"; changesets/github-schedule-2026-12.yaml › No synchronisation ran against the real GitHub"],
+      ["github", "vault", "backup policy, complete state", "bus", "ok", "cmd.vault.backup_policy.apply_requested.v1, durable ratatoskr_vault_backup_policy", "GitHub waits 60 seconds after the last change and then sends the whole policy as one version.", "github/crates/catalog/src/backup_policy.rs › publish_due_backup_policy; vault/services/vault/src/policy_bus/handler.rs › handle_command"],
+      ["vault", "github", "policy accepted or rejected", "bus", "ok", "evt.vault.backup_policy.acknowledged.v1", "Accepted means that Vault took the policy, not that a mirror exists.", "vault/crates/persistence/src/messaging.rs › ACKNOWLEDGEMENT_SUBJECT; github/crates/catalog/src/backup_policy.rs › record_backup_policy_acknowledgment"],
+      ["vault", "GitHub", "clone and fetch", "ext", "ext", "git over HTTPS", "The worker of the service keeps one bare mirror for each repository.", "vault/services/vault/src/worker/mirror.rs › mirror"],
+      ["vault", "vault", "bundle, sign, copy, drill", "local", "local", "worker of the service", "A snapshot is a bundle of all refs with a signed manifest. The copy to S3 is optional, and a restore drill proves that a snapshot can be read.", "vault/services/vault/src/worker/mirror.rs › snapshot_and_check; vault/services/vault/src/worker/evidence.rs › verify, copy, drill; vault/docs/specs/worker.md"],
+      ["github", "knowledge", "evt.knowledge.repository_analysis.requested", "bus", "ok", "evt.knowledge.repository_analysis.requested.v1, durable ratatoskr_knowledge_repository_requests", "For a tracked repository, when its metadata changed.", "github/crates/catalog/src/watches.rs › evaluate_metadata_watches, dispatch_due_repository_analysis; knowledge/services/knowledge/src/ingest_handlers.rs › repository"],
+      ["knowledge", "github", "GET the bytes of the README", "http", "ok", "loopback HTTP, bearer credential", "Edge never exposes this route.", "knowledge/crates/knowledge/src/github_readme.rs; github/services/catalog/src/readme_blobs.rs › readme_blob"],
+      ["knowledge", "github", "analysis completed or failed", "bus", "ok", "evt.knowledge.repository_analysis.completed.v1 and .failed.v1, two durables", "", "github/services/catalog/src/consumers.rs › spawn; platform/crates/eventing/src/stream.rs › ratatoskr_github_analysis_completed"],
+      ["platform", "github", "/v1/gh for the clients", "http", "ok", "Edge proxy, minted identity headers", "The web and the mobile client read the catalog. A client can also preview, track, star, and undo both.", "github/services/catalog/src/repository_api.rs › preview; clients/web/src/features/github/github-source.ts › /v1/gh"],
+      ["platform", "vault", "/v1/vault for the web client", "http", "ok", "Edge proxy", "Mirrors, snapshots and drills, read only.", "vault/services/vault/src/read_api.rs › mirrors, snapshots, drills; clients/web/src/features/git-vault/vault-source.ts › /v1/vault"],
     ] },
-    { id: "notify", name: "Notification to Telegram", actors: [["producers", "knowledge, github, vault, x"], ["platform edge", "provisions consumer"], ["telegram-dispatcher", ":9468 operator"], ["Telegram Bot API", "provider"]], steps: [
-      ["producers", "telegram-dispatcher", "evt.platform.notification.raised.v1", "bus", "gap", "JetStream, durable ratatoskr_telegram_notifications", "Declared producers are knowledge, github, vault and x; no production code publishes it. Only integration/run-telegram-notification.sh does.", "contracts/contracts.toml:1333-1348"],
-      ["platform edge", "platform edge", "provision the durable consumer", "local", "local", "JetStream ratatoskr_events", "Filtered to evt.platform.notification.raised.v1, explicit acknowledgement.", "platform/crates/eventing/src/stream.rs:115-120"],
-      ["telegram-dispatcher", "telegram-dispatcher", "admit: preferences, quiet hours", "local", "local", "PostgreSQL", "Suppressed, deferred until release_at, or queued into telegram.outbound_jobs; high priority bypasses quiet hours. Then the message is acknowledged.", "integrations/telegram/crates/persistence/src/notification_delivery.rs:113-300"],
-      ["telegram-dispatcher", "Telegram Bot API", "sendMessage", "ext", "ok", "HTTPS", "The outbound sender claims a job and delivers it.", "integrations/telegram/services/dispatcher/src/outbound/sender/sink.rs:56-63"],
+    { id: "digest", name: "Channel digest", actors: [["platform", "edge + scheduler"], ["channel-digests", "worker"], ["Telegram", "MTProto"], ["knowledge", ":8091"], ["digest API", ":8098"]], steps: [
+      ["platform", "platform", "no client calls these routes", "http", "gap", "PUT /v1/channel-digests/subscriptions/{channel}, POST /v1/channel-digests/runs", "The routes work, and no client of the fleet has a page or a command for them.", "platform/crates/public-api/src/channel_digests.rs › set_subscription, request_run"],
+      ["platform", "channel-digests", "cmd.channel_digest.>", "bus", "ok", "subscription, run and schedule occurrence, three durables", "The scheduler sends one occurrence a day by default. The worker registers this schedule itself.", "platform/crates/scheduling/src/command.rs › digest_occurrence; integrations/channel-digests/src/registration.rs › enqueue_schedule_registration; integrations/channel-digests/src/intake.rs › accept_subscription, accept_run"],
+      ["channel-digests", "Telegram", "read public channels", "ext", "ext", "MTProto, one session of the operator", "Only the worker can open the session.", "integrations/channel-digests/src/provider.rs › fetch_public_posts; integrations/channel-digests/src/executor.rs › execute_one"],
+      ["channel-digests", "channel-digests", "store posts, build a manifest", "local", "local", "PostgreSQL", "The revisions of the posts and the manifest do not change after they are written.", "integrations/channel-digests/src/coordinator.rs › commit_manifest"],
+      ["channel-digests", "knowledge", "cmd.knowledge.channel_digest_recap", "bus", "ok", "cmd.knowledge.channel_digest_recap.requested.v1, durable ratatoskr_knowledge_channel_recap", "The command names the manifest and its digest.", "integrations/channel-digests/src/coordinator.rs › commit_manifest; knowledge/crates/knowledge/src/channel_digest_recap_pipeline.rs › execute"],
+      ["knowledge", "digest API", "GET /v1/manifests/{id}", "http", "ok", "loopback HTTP, bearer credential", "Knowledge checks the bytes against the digest of the command.", "knowledge/crates/knowledge/src/channel_digest_recap.rs › fetch_manifest"],
+      ["knowledge", "channel-digests", "recap completed or failed", "bus", "ok", "evt.knowledge.channel_digest_recap.completed.v1 and .failed.v1, two durables", "", "integrations/channel-digests/src/coordinator.rs › settle_completion, settle_failure"],
+      ["channel-digests", "platform", "operation report", "bus", "ok", "evt.platform.operation.reported.v1", "Only for a run that a user requested. A scheduled run sends no report and no message.", "integrations/channel-digests/src/reports.rs › report_completion"],
+      ["platform", "digest API", "GET /v1/results", "http", "ok", "loopback HTTP, bearer credential", "Behind GET /v1/channel-digests/results. The digest API reads the text of the recap from Knowledge.", "platform/crates/public-api/src/channel_digests.rs › list_results, get_result; integrations/channel-digests/src/result_reader.rs › read; knowledge/services/knowledge/src/api.rs › CHANNEL_DIGEST_RESULT_ROUTE"],
     ] },
-    { id: "xsync", name: "X bookmark sync", actors: [["platform", "scheduler"], ["x", "bookmarks"], ["X API", "provider"], ["knowledge", "service"]], steps: [
-      ["platform", "x", "cmd.x.bookmarks.scan_requested.v1", "bus", "bug", "JetStream, no consumer", "X defines and parses this command type but no service path consumes it; the platform README names it x.bookmarks.snapshot_requested.v1.", "social/x/crates/x-sync/src/incremental.rs:48,96; platform/README.md:60"],
-      ["x", "X API", "incremental scan or full snapshot", "ext", "gap", "official OAuth API, library only", "The scan logic and the official HTTP adapter exist, but no service path runs a scan or a snapshot: the bookmark lane is dormant. A partial scan never marks a bookmark removed; only a complete snapshot has absence authority.", "social/x/README.md:199-203,401-405; social/x/README.md:100-120"],
-      ["x", "x", "social.source.captured / updated", "local", "local", "x_archive.outbox_events", "", "social/x/crates/x-sync/src/social_sources.rs:200-235"],
-      ["x", "knowledge", "social.source.* to Knowledge", "bus", "ok", "JetStream ratatoskr_events, durable ratatoskr_knowledge_social_sources (evt.social.source.>)", "X's outbox relay publishes the stored social.source.captured, updated and removed facts through a closed subject table; Knowledge's social ingest worker consumes them. Today the facts come from the explicit capture lane, since the bookmark lane is dormant.", "social/x/crates/x-capture/src/relay.rs:47-56; knowledge/services/knowledge/src/ingest.rs:75; platform/crates/eventing/src/stream.rs:308-309"],
+    { id: "notes", name: "An Obsidian vault becomes a site", actors: [["Obsidian", "plugin · agent · Sync"], ["platform edge", ":8080"], ["notes", ":8099"], ["sites", ":8100"], ["sites-gateway", ":8183"]], steps: [
+      ["Obsidian", "platform edge", "/v1/notes: connect, send files", "http", "ok", "HTTPS, session of a paired device", "The plugin or the export agent sends a manifest and then each change of a file.", "clients/obsidian-plugin/src/api/edge.ts › EdgeClient; clients/export-agent/Sources/AgentCore/NotesChannelClient.swift; platform/crates/public-api/src/notes.rs › connect"],
+      ["platform edge", "notes", "proxy /v1/notes", "http", "ok", "loopback HTTP, minted identity headers", "", "notes/services/notes/src/channel.rs › apply_batch; notes/services/notes/src/manifest.rs › apply_manifest"],
+      ["notes", "Obsidian", "or Obsidian Sync: ob sync", "ext", "ext", "ob sync --continuous, one unit for each connection", "For a vault that uses Obsidian Sync. No run used a real Sync account yet.", "notes/services/notes/src/supervisor.rs › start; docs/FIRST_DEPLOYMENT.md › No run has used a real Obsidian Sync account"],
+      ["notes", "notes", "revisions and index", "local", "local", "PostgreSQL and the blob root", "The index holds the properties, tags, headings and links of each Markdown file.", "notes/services/notes/src/files.rs › record"],
+      ["notes", "sites", "evt.notes.file.changed", "bus", "ok", "evt.notes.file.changed.v1, durables ratatoskr_sites_note_changes and ratatoskr_knowledge_notes_files", "Knowledge reads the same event and makes the notes searchable.", "notes/services/notes/src/events.rs › file_changed; sites/services/sites/src/consumer.rs; knowledge/services/knowledge/src/ingest_notes.rs"],
+      ["platform edge", "sites", "approve the site, request a build", "bus", "ok", "evt.platform.site_approval.changed.v1, cmd.sites.release.build_requested.v1", "The owner does both in the web client. A site without an approval shows nothing.", "platform/crates/public-api/src/site_approvals.rs › approve, announce; platform/crates/public-api/src/site_releases.rs › request_build; clients/web/src/features/sites/releases-source.ts › /releases"],
+      ["sites", "notes", "read the index and the bytes", "http", "ok", "loopback HTTP, and the blob root of notes", "", "sites/services/sites/src/notes_index.rs; sites/services/sites/src/notes_blobs.rs › read"],
+      ["sites", "sites", "select, filter, build a release", "local", "local", "worker of the service", "The filter removes what the owner did not publish. A release does not change after it is built.", "sites/crates/publications/src/selection.rs › select; sites/crates/release/src/lib.rs › build_release; sites/services/sites/src/release_build.rs › build_job"],
+      ["sites", "platform edge", "evt.sites.release.published", "bus", "ok", "evt.sites.release.published.v1, durable platform_site_events", "Edge tells an open page of the site by server-sent events.", "sites/services/sites/src/events.rs › release_published; platform/crates/public-api/src/site_events.rs › events"],
+      ["sites-gateway", "platform edge", "/_r/ content of the site", "http", "ok", "loopback HTTP, anonymous route class", "The gateway serves the files of the site itself. A site reads its content with the site SDK.", "sites/services/sites-gateway/src/serve.rs › static_file; sites/services/sites-gateway/src/forward.rs › forward; clients/site-sdk/src/client.ts › createContentClient"],
+      ["platform edge", "sites", "delivery API: release, page, asset", "http", "ok", "loopback HTTP", "", "platform/crates/public-api/src/sites.rs › content; sites/services/sites/src/api/delivery.rs › release, page, asset, search"],
+    ] },
+    { id: "notify", name: "Notification in Telegram", actors: [["eight producers", "see step 1"], ["telegram-dispatcher", "no public port"], ["Telegram Bot API", "provider"]], steps: [
+      ["eight producers", "telegram-dispatcher", "evt.platform.notification", "bus", "ok", "evt.platform.notification.raised.v1, durable ratatoskr_telegram_notifications", "Knowledge: an analysis is ready, or a daily limit is used. GitHub, X, Threads and channel digests: the provider refused the account. X also: a limit is used. Vault: the outcome of a backup. Platform: an operation failed. Sites: a site is published, or an automatic build fails.", "knowledge/crates/knowledge/src/event_outbox.rs › NotificationRaised; github/crates/catalog/src/reauthorization.rs; social/x/crates/x-sync/src/notices.rs › note_lost_connections; social/threads/crates/threads-archive/src/notifications.rs › connection_refused; vault/crates/core/src/alarm.rs › NOTIFICATION_SUBJECT; platform/crates/operations/src/notify.rs; sites/services/sites/src/notifications.rs › site_published; integrations/channel-digests/src/provider_status.rs › NOTIFICATION_SUBJECT"],
+      ["telegram-dispatcher", "telegram-dispatcher", "preferences, quiet hours", "local", "local", "PostgreSQL", "The message is dropped, waits for the end of the quiet hours, or is queued.", "integrations/telegram/crates/persistence/src/notification_delivery.rs › admit_notification; integrations/telegram/services/dispatcher/src/notifications.rs › process_delivery"],
+      ["telegram-dispatcher", "Telegram Bot API", "sendMessage", "ext", "ext", "HTTPS", "The sender works through a queue and keeps to the limits of the Bot API.", "integrations/telegram/services/dispatcher/src/outbound/sender/sink.rs › send_message"],
     ] },
   ];
 
@@ -996,7 +1072,7 @@ tr.dim-row { opacity: 0.35; }
     jPick.appendChild(lab);
   });
   const seqSvg = document.getElementById("seq-svg");
-  const STATE_TEXT = { ok: "works today", local: "inside one service", gap: "no transport yet", bug: "mismatch" };
+  const STATE_TEXT = { ok: "works today", local: "inside one service", ext: "provider side", gap: "not connected", bug: "mismatch" };
 
   function drawJourney() {
     const j = JOURNEYS[jState.j];
@@ -1029,8 +1105,9 @@ tr.dim-row { opacity: 0.35; }
       el("text", { class: "numt", x: 22, y: y + 4, "text-anchor": "middle" }, g).textContent = i + 1;
       if (from === to && how === "local") {
         const x = ax[from];
-        el("rect", { class: "note", x: x - 8, y: y - 15, width: 230, height: 30, rx: 3 }, g);
-        el("text", { class: "lab plain", x: x + 4, y: y + 4 }, g).textContent = label;
+        const nx = Math.min(x - 8, W - 236);
+        el("rect", { class: "note", x: nx, y: y - 15, width: 230, height: 30, rx: 3 }, g);
+        el("text", { class: "lab plain", x: nx + 12, y: y + 4 }, g).textContent = label;
       } else if (from === to) {
         const x = ax[from];
         el("line", { x1: x, x2: x + 44, y1: y - 8, y2: y - 8 }, g);
@@ -1060,7 +1137,7 @@ tr.dim-row { opacity: 0.35; }
     const det = document.getElementById("jdetail");
     const list = `<ol class="jsteps">${j.steps.map((st, i) => `<li><button type="button" data-jstep="${i}" ${i === cur ? 'aria-current="step"' : ""}><span>${i + 1}</span><span>${esc(st[2])}</span><span class="state ${st[4]}">${st[4]}</span></button></li>`).join("")}</ol>`;
     if (cur === null) {
-      const counts = ["ok", "local", "gap", "bug"].map(k => [k, j.steps.filter(s => s[4] === k).length]).filter(([, n]) => n);
+      const counts = ["ok", "local", "ext", "gap", "bug"].map(k => [k, j.steps.filter(s => s[4] === k).length]).filter(([, n]) => n);
       det.innerHTML = `<p class="eyebrow">${esc(j.name)}</p><h3>${j.steps.length} steps across ${j.actors.length} participants</h3><p>${counts.map(([k, n]) => `${n} ${STATE_TEXT[k]}`).join(" · ")}</p><p class="why">Step through with Next, the arrow keys, or pick a step below.</p>${list}`;
       return;
     }
@@ -1085,46 +1162,68 @@ tr.dim-row { opacity: 0.35; }
   drawJourney();
 
   // deployment
+  const ST = { installed: "installed", playbook: "playbook", waits: "waits" };
   const ROUTES_GW = [
-    ["/v1/k", "8091", "knowledge", "bound"], ["/v1/gh", "8092", "github", "bound"], ["/v1/vault", "8093", "vault", "routed"],
-    ["/v1/social", "8094", "ratatoskr-social", "routed"], ["/v1/ai", "8095", "ratatoskr-ai-archive", "routed"],
-    ["/v1/chatgpt", "8096", "chatgpt receipt", "bound"], ["/v1/claude", "8097", "claude receipt", "bound"],
+    ["/v1/k", "8091", "knowledge", "playbook"], ["/v1/gh", "8092", "github", "playbook"], ["/v1/vault", "8093", "vault", "playbook"],
+    ["/v1/x", "8094", "x", "playbook"], ["/v1/instagram", "8095", "instagram", "playbook"], ["/v1/chatgpt", "8096", "chatgpt", "waits"],
+    ["/v1/claude", "8097", "claude", "waits"], ["/v1/notes", "8099", "notes", "playbook"], ["/v1/sites", "8100", "sites", "playbook"],
+    ["/v1/threads", "8101", "threads", "playbook"],
   ];
   document.getElementById("routes").innerHTML = `<div class="box">${ROUTES_GW.map(([path, port, who, st]) =>
-    `<div class="route"><code>${path}</code><span>:${port} ${who}</span><span class="st ${st}">${st}</span></div>`).join("")}</div>`;
+    `<div class="route"><code>${path}</code><span>:${port} ${who}</span><span class="st ${st}">${ST[st]}</span></div>`).join("")}</div>`;
   const PORTS = [
-    ["8080", "127.0.0.1", "ratatoskr-edge", "platform", "public", "installed", "Public API and Edge gateway"],
-    ["8181", "127.0.0.1", "ratatoskr-ingest", "platform", "public", "installed", "Webhook adapter"],
-    ["8182", "127.0.0.1", "ratatoskr-telegram-webhook", "telegram", "public", "unit", "Telegram Bot API webhook"],
-    ["8091", "127.0.0.1", "ratatoskr-knowledge domain API, /v1/k", "knowledge", "loopback", "bound", "Dedicated listener (RATATOSKR__API__LISTEN_ADDRESS) beside the operator listener 9081; also /v1/capabilities, /internal/search and /internal/user-content/*"],
-    ["8092", "127.0.0.1", "/v1/gh, GitHub catalog API", "github", "loopback", "bound", "Also internal reader routes, which Edge never exposes"],
-    ["8093", "127.0.0.1", "/v1/vault", "vault", "loopback", "routed", "No listener yet, so Edge reports the capability stale, which is truthful"],
-    ["8094", "127.0.0.1", "/v1/social", "ratatoskr-social", "loopback", "routed", "No service binds it yet; Instagram's product API is 9083, host only"],
-    ["8095", "127.0.0.1", "/v1/ai", "ratatoskr-ai-archive", "loopback", "routed", "No service binds it yet; chatgpt and claude serve the archive receipt on 8096 and 8097"],
-    ["8096", "127.0.0.1", "/v1/chatgpt, archive receipt", "chatgpt", "loopback", "bound", "POST /v1/ai-archives/receipt and GET /v1/capabilities (RATATOSKR__RECEIPT__LISTEN_ADDRESS); reached only through Platform archive acceptance"],
-    ["8097", "127.0.0.1", "/v1/claude, archive receipt", "claude", "loopback", "bound", "POST /v1/ai-archives/receipt and GET /v1/capabilities (RATATOSKR__RECEIPT__LISTEN_ADDRESS); reached only through Platform archive acceptance"],
-    ["8098", "127.0.0.1", "ratatoskr-channel-digests-api", "channel-digests", "loopback", "bound", "Owner-scoped read API (/v1/manifests, /v1/subscriptions, /v1/results, /ready) for Platform and Knowledge only"],
-    ["9081", "127.0.0.1", "knowledge operator", "knowledge", "operator", "bound", ""],
-    ["9082", "127.0.0.1", "instagram operator", "instagram", "operator", "bound", ""],
-    ["9083", "127.0.0.1", "instagram product API, /v1/captures", "instagram", "loopback", "bound", "Data exports too"],
-    ["9084", "127.0.0.1", "threads operator", "threads", "operator", "bound", "Threads only; chatgpt and claude moved to 9085 and 9086"],
-    ["9085", "127.0.0.1", "chatgpt operator", "chatgpt", "operator", "bound", "Moved from 9084"],
-    ["9086", "127.0.0.1", "claude operator", "claude", "operator", "bound", "Moved from 9084"],
-    ["9087", "127.0.0.1", "x operator", "x", "operator", "bound", "Moved from 8080, which is Edge's"],
-    ["9088", "127.0.0.1", "extractor operator", "extractor", "operator", "unit", "Moved from 9467, which is the Telegram webhook's"],
-    ["9095", "127.0.0.1", "github operator", "github", "operator", "bound", ""],
-    ["9464", "0.0.0.0", "edge operator", "platform", "operator", "installed", ""],
-    ["9465", "0.0.0.0", "ingest operator", "platform", "operator", "installed", ""],
-    ["9466", "0.0.0.0", "scheduler operator", "platform", "operator", "installed", "The scheduler refuses a public listener"],
-    ["9467", "0.0.0.0", "telegram-webhook operator", "telegram", "operator", "unit", "Host and monitoring bridge only"],
-    ["9468", "0.0.0.0", "telegram-dispatcher operator", "telegram", "operator", "unit", "Host and monitoring bridge only"],
-    ["9469 / 9470", "127.0.0.1", "channel-digests api / worker operator", "channel-digests", "operator", "bound", ""],
-    ["9570", "127.0.0.1", "vault operator", "vault", "operator", "bound", ""],
-    ["4222", "127.0.0.1", "NATS, container ratatoskr-nats", "platform deploy", "host", "installed", "Monitoring on 8222"],
-    ["5432", "127.0.0.1", "PostgreSQL, container shared-postgres", "host", "host", "installed", "Database ratatoskr"],
+    ["8080", "127.0.0.1", "ratatoskr-edge", "platform", "public", "installed", "Public API and gateway"],
+    ["8181", "127.0.0.1", "ratatoskr-ingest", "platform", "public", "installed", "Webhooks"],
+    ["8182", "127.0.0.1", "ratatoskr-telegram-webhook", "telegram", "public", "playbook", "Updates of the Bot API"],
+    ["8183", "127.0.0.1", "ratatoskr-sites-gateway", "sites", "public", "playbook", "Files of each site; /_r/ goes to Edge"],
+    ["8184", "127.0.0.1", "nginx", "web", "public", "playbook", "The web client, and /v1/ of Edge in the same origin (ADR-0014)"],
+    ["8091", "127.0.0.1", "ratatoskr-knowledge", "knowledge", "loopback", "playbook", "/v1/k, and the internal reads for the library routes of Edge"],
+    ["8092", "127.0.0.1", "ratatoskr-github", "github", "loopback", "playbook", "/v1/gh, and the README bytes for Knowledge, which Edge never exposes"],
+    ["8093", "127.0.0.1", "ratatoskr-vault", "vault", "loopback", "playbook", "/v1/vault, read only"],
+    ["8094", "127.0.0.1", "ratatoskr-x", "x", "loopback", "playbook", "/v1/x"],
+    ["8095", "127.0.0.1", "ratatoskr-instagram", "instagram", "loopback", "playbook", "/v1/instagram, and POST /v1/data-exports from Edge"],
+    ["8096", "127.0.0.1", "ratatoskr-chatgpt", "chatgpt", "loopback", "waits", "/v1/chatgpt, and POST /v1/ai-archives/receipt from Edge"],
+    ["8097", "127.0.0.1", "ratatoskr-claude", "claude", "loopback", "waits", "/v1/claude, and POST /v1/ai-archives/receipt from Edge"],
+    ["8098", "127.0.0.1", "ratatoskr-channel-digests-api", "channel-digests", "loopback", "playbook", "Manifests, subscriptions and results, for Edge and Knowledge only"],
+    ["8099", "127.0.0.1", "ratatoskr-notes", "notes", "loopback", "playbook", "/v1/notes"],
+    ["8100", "127.0.0.1", "ratatoskr-sites", "sites", "loopback", "playbook", "/v1/sites, with the delivery API"],
+    ["8101", "127.0.0.1", "ratatoskr-threads", "threads", "loopback", "playbook", "/v1/threads, and POST /v1/data-exports from Edge"],
+    ["9081", "127.0.0.1", "knowledge operator", "knowledge", "operator", "playbook", ""],
+    ["9082", "127.0.0.1", "instagram operator", "instagram", "operator", "playbook", ""],
+    ["9084", "127.0.0.1", "threads operator", "threads", "operator", "playbook", ""],
+    ["9085", "127.0.0.1", "chatgpt operator", "chatgpt", "operator", "waits", ""],
+    ["9086", "127.0.0.1", "claude operator", "claude", "operator", "waits", ""],
+    ["9087", "127.0.0.1", "x operator", "x", "operator", "playbook", ""],
+    ["9088", "127.0.0.1", "extractor operator", "extractor", "operator", "playbook", ""],
+    ["9095", "127.0.0.1", "github operator", "github", "operator", "playbook", ""],
+    ["9464 / 9465 / 9466", "0.0.0.0", "edge / ingest / scheduler operator", "platform", "operator", "installed", "Host and monitoring bridge only"],
+    ["9467 / 9468", "0.0.0.0", "telegram-webhook / telegram-dispatcher operator", "telegram", "operator", "playbook", "Host and monitoring bridge only"],
+    ["9469", "127.0.0.1", "channel-digests api operator", "channel-digests", "operator", "playbook", ""],
+    ["9470", "127.0.0.1", "channel-digests worker operator", "channel-digests", "operator", "waits", ""],
+    ["9471", "127.0.0.1", "notes operator", "notes", "operator", "playbook", ""],
+    ["9472 / 9473", "127.0.0.1", "sites / sites-gateway operator", "sites", "operator", "playbook", ""],
+    ["9570", "127.0.0.1", "vault operator", "vault", "operator", "playbook", ""],
+    ["4222 / 8222", "127.0.0.1", "NATS, container ratatoskr-nats", "platform", "host", "installed", "8222 is the monitoring port of NATS"],
+    ["5432", "127.0.0.1", "PostgreSQL, container shared-postgres", "the host", "host", "installed", "Database ratatoskr"],
   ];
   document.getElementById("ports").innerHTML = PORTS.map(([port, bind, owner, repo, plane, st, note]) =>
-    `<tr><td class="n"><code>${port}</code></td><td><code>${bind}</code></td><td>${esc(owner)}</td><td>${esc(repo)}</td><td>${plane}</td><td><span class="st ${st}">${st}</span></td><td>${esc(note)}</td></tr>`).join("");
+    `<tr><td class="n"><code>${port}</code></td><td><code style="white-space:nowrap">${bind}</code></td><td>${esc(owner)}</td><td>${esc(repo)}</td><td>${plane}</td><td><span class="st ${st}">${ST[st]}</span></td><td>${esc(note)}</td></tr>`).join("");
+
+  const GAPS = [
+    ["Only Platform ever ran on the host. The first deployment of the other services is described, and nobody has run it.", "docs/DEPLOYMENT_TARGET.md › The host is frozen as of 2026-08-21; docs/FIRST_DEPLOYMENT.md › Nobody has run it on the host yet"],
+    ["The browser worker of the extractor has a deploy example and no systemd unit, and the playbook does not install it. Rendering is off by default, so a page that is an empty JavaScript shell fails.", "extractor/deploy/systemd/browser-worker.conf.example; deploy/ansible/group_vars/all/services.json › ratatoskr_services; extractor/docs/specs/render-pipeline.md › rendering_disabled"],
+    ["Only the export agent can upload an export of Claude or ChatGPT, and no notarized build of it exists. The runbook tells the owner to upload both in the web client, which has no such upload.", "platform/docs/specs/ai-archive-acceptance.md › \"Who may use them\"; clients/export-agent/README.md › Not proven yet: a notarized artifact; docs/FIRST_DEPLOYMENT.md › Upload each export in the web client"],
+    ["The web page of the ChatGPT archive shows fixtures, and no deployment offers it. The mobile client has no such page.", "clients/web/docs/specs/social-ai-archive-browsing.md › \"Availability\""],
+    ["The reader link of the browser extension carries the id of the document, and the web reader needs the id of the analysis.", "clients/browser-extension/src/capture/operation-tracker.ts › readerDeepLink; clients/web/src/features/reader/reader-page.tsx › analysisId"],
+    ["No client uses the channel-digest routes, and a scheduled digest sends no message. A digest can be made and nobody sees it.", "platform/crates/public-api/src/channel_digests.rs › set_subscription, request_run; integrations/channel-digests/docs/INTERFACES.md › queues no report"],
+    ["Knowledge publishes the completed analysis of posts and of archive items, and no durable reads these two events. The sources do not learn that the analysis exists.", "knowledge/crates/knowledge/src/event_outbox.rs › AnalysisCompleted, AiArchiveAnalysisCompleted; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
+    ["Account erasure is a contract without a transport. The registry names ten services that erase the data of a user. Platform sends no such command, no durable carries it, and only GitHub has code for it.", "contracts/contracts.toml › identity.account.erasure_requested.v1; github/README.md › the NATS transport of account erasure; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
+    ["No step with a real account or a real export is recorded: X, Threads, GitHub, Obsidian Sync, and the exports of Claude, ChatGPT, Instagram and Threads are proven with stand-ins.", "changesets/x-bookmark-sync-2026-12.yaml › open_risks; changesets/own-posts-2026-12.yaml › open_risks; changesets/github-schedule-2026-12.yaml › open_risks; changesets/ai-archive-import-2026-12.yaml › open_risks; changesets/social-data-export-2026-12.yaml › open_risks; docs/FIRST_DEPLOYMENT.md › No run has used a real Obsidian Sync account"],
+    ["The playbook installs no backup. The dump and the off-host copy are manual steps after the deployment. No backup holds five key files. The backup document puts JetStream and the blobs of Vault and the AI archives out of scope.", "docs/FIRST_DEPLOYMENT.md › \"10. After the smoke test\"; platform/deploy/backup/README.md › \"Scope and recovery copies\""],
+    ["Monitoring sees only a part. The scrape job names the three processes of Platform, so the alert for unacknowledged tombstones has no data, and node-exporter collects no disk or filesystem series.", "platform/deploy/monitoring/promscrape.ratatoskr.yml; platform/deploy/monitoring/ratatoskr-bus-alerts.rules.yml › RatatoskrUnacknowledgedTombstones; docs/DEPLOYMENT_TARGET.md › \"Metrics and alerting\""],
+    ["The site SDK has no published version, so a new site cannot install it.", "clients/site-sdk/README.md › no version is published yet"],
+  ];
+  document.getElementById("gaps").innerHTML = GAPS.map(([text, cite]) => `<li>${esc(text)} <span class="cite">${esc(cite)}</span></li>`).join("");
 
   const bsvg = document.getElementById("backup-svg");
   const hx = h => 40 + (h / 24) * 880;
@@ -1133,7 +1232,7 @@ tr.dim-row { opacity: 0.35; }
     el("line", { class: "axis", x1: hx(h), x2: hx(h), y1: 34, y2: 46 }, bsvg);
     el("text", { class: "tick", x: hx(h), y: 24, "text-anchor": "middle" }, bsvg).textContent = `${String(h).padStart(2, "0")}:00`;
   }
-  [[2.5, 70, "02:30 database dump", "pg_dump to /mnt/nvme/backups/ratatoskr, 14 kept"],
+  [[2.5, 70, "02:30 database dump", "on the NVMe, 14 kept"],
    [3, 100, "03:00 borgmatic", "/mnt/nvme to /mnt/backup, the SATA SSD in the same machine"],
    [4, 130, "04:00 off-host copy", "dump, Borg export and config, age-encrypted to S3, 90 days"],
    [8, 70, "Sundays 08:00 restore drill", "on a separate verifier machine"]].forEach(([h, y, a, b]) => {
@@ -1144,7 +1243,7 @@ tr.dim-row { opacity: 0.35; }
   });
 
   // contracts matrix
-  const CONTRACTS = [["core.event_envelope", "core", "payload", "", "platform", ["extractor", "knowledge", "platform", "x"], ["knowledge", "platform"], "Common envelope for every asynchronous domain event.", "proposed"], ["core.command_envelope", "core", "payload", "", "platform", ["platform"], ["instagram", "threads", "x"], "Canonical envelope for a user-initiated Platform command.", "proposed"], ["identity.account_erasure_requested", "commands", "command", "identity.account.erasure_requested.v1", "platform", ["platform"], ["chatgpt", "claude", "extractor", "github", "instagram", "knowledge", "telegram", "threads", "vault", "x"], "Command: Platform requests one owner erase its Ratatoskr-held account data.", "proposed"], ["identity.account_erasure_acknowledged", "events", "event", "identity.account.erasure_acknowledged.v1", "platform", ["chatgpt", "claude", "extractor", "github", "instagram", "knowledge", "telegram", "threads", "vault", "x"], ["platform"], "Fact: one owner verified local account erasure or reports incomplete provider grant revocation.", "proposed"], ["core.blob_ref", "core", "payload", "", "extractor", ["extractor", "github", "knowledge", "vault"], ["extractor", "knowledge", "vault"], "Content-addressed reference to bytes owned by one service.", "proposed"], ["core.error_envelope", "core", "payload", "", "platform", ["extractor", "knowledge", "platform"], ["platform"], "Machine-actionable error with a stable code, a user-safe message and explicit retryability.", "proposed"], ["content.document", "content", "payload", "", "extractor", ["extractor"], ["knowledge"], "Canonical ordered document blocks and extraction provenance.", "proposed"], ["platform.operation_snapshot", "platform", "payload", "", "platform", ["platform"], ["platform"], "Point-in-time public view of a long-running operation.", "proposed"], ["platform.operation_progressed", "events", "event", "platform.operation.progressed.v1", "platform", ["platform"], ["knowledge"], "Fact: an operation reached the status carried in the payload.", "proposed"], ["platform.operation_reported", "events", "event", "platform.operation.reported.v1", "platform", ["channel-digests", "chatgpt", "claude", "extractor", "instagram", "threads", "x"], ["platform", "x"], "Producer report of operation progress facts known outside Platform.", "proposed"], ["social.capture_requested", "commands", "command", "social.capture.requested.v1", "platform", ["platform"], ["instagram", "threads", "x"], "Explicit browser social-permalink capture request routed by source provenance.", "proposed"], ["social.social_source_snapshot", "social", "payload", "", "x", ["instagram", "threads", "x"], ["knowledge"], "Normalized social source plus the facts of one capture of it.", "proposed"], ["knowledge.social_source_analysis_completed", "events", "event", "knowledge.analysis.completed.v1", "knowledge", ["knowledge"], ["instagram"], "Fact: Knowledge completed analysis of one normalized social-source revision.", "proposed"], ["github.repository_preview_request", "github", "payload", "", "github", ["telegram"], ["github"], "Read-only request for bounded metadata about one canonical GitHub repository URL.", "proposed"], ["github.repository_preview_response", "github", "payload", "", "github", ["github"], ["telegram"], "Stable repository identity, bounded display metadata, and available explicit actions.", "proposed"], ["github.repository_action_request", "github", "payload", "", "github", ["telegram"], ["github"], "Confirmed idempotent request for metadata, tracking, or provider-star behavior.", "proposed"], ["github.repository_action_result", "github", "payload", "", "github", ["github"], ["telegram"], "Truthful aggregate plus metadata, provider-star, and desired-backup component outcomes.", "proposed"], ["operational.public_status_document", "operational", "payload", "", "platform", ["platform"], ["web"], "Anonymous sanitized status of four stable Ratatoskr component groups.", "accepted"], ["operational.operation_inspection_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded redacted deployment-wide operation summaries for an authorized owner.", "accepted"], ["operational.schedule_inspection_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded schedule status projections without command payloads or configuration.", "accepted"], ["operational.audit_event_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded redacted audit history with nullable actor attribution.", "accepted"], ["knowledge.repository_analysis_requested", "events", "event", "knowledge.repository_analysis.requested.v1", "github", ["github"], ["knowledge"], "Request fact: GitHub Catalog requests Knowledge analysis of one immutable repository revision.", "proposed"], ["knowledge.repository_analysis_completed", "events", "event", "knowledge.repository_analysis.completed.v1", "knowledge", ["knowledge"], ["github"], "Fact: Knowledge completed analysis of one immutable GitHub repository revision.", "proposed"], ["knowledge.repository_analysis_failed", "events", "event", "knowledge.repository_analysis.failed.v1", "knowledge", ["knowledge"], ["github"], "Fact: Knowledge reached a terminal, safe-coded failure for one immutable repository analysis request.", "proposed"], ["social.source_captured", "events", "event", "social.source.captured.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: a social source became part of a user's library.", "proposed"], ["social.source_updated", "events", "event", "social.source.updated.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: an existing social source's normalized record changed.", "proposed"], ["social.source_removed", "events", "event", "social.source.removed.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: a user's library stopped holding a social source.", "proposed"], ["ai_archive.archive_snapshot", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "The whole normalized graph of one provider export import.", "proposed"], ["ai_archive.project", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI project node with its parser stamp.", "proposed"], ["ai_archive.conversation", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI conversation graph with parser stamp and content digest.", "proposed"], ["ai_archive.message", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI message node with content parts and parser stamp.", "proposed"], ["ai_archive.archive_imported", "events", "event", "ai_archive.archive.imported.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: one provider export finished importing as immutable evidence.", "proposed"], ["ai_archive.conversation_added", "events", "event", "ai_archive.conversation.added.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a conversation entered a user's AI-archive index.", "proposed"], ["ai_archive.conversation_updated", "events", "event", "ai_archive.conversation.updated.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: an existing conversation's normalized record changed.", "proposed"], ["ai_archive.subject_tombstoned", "events", "event", "ai_archive.subject.tombstoned.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: authoritative deletion evidence made an AI archive subject unavailable.", "proposed"], ["ai_archive.project_added", "events", "event", "ai_archive.project.added.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a normalized AI project entered the search index with immutable import provenance.", "proposed"], ["ai_archive.project_updated", "events", "event", "ai_archive.project.updated.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a normalized AI project changed with immutable import provenance.", "proposed"], ["ai_archive.artifact_added", "events", "event", "ai_archive.artifact.added.v1", "claude", ["chatgpt", "claude"], ["knowledge"], "Fact: a first-class AI Artifact entered the search index with immutable import provenance.", "proposed"], ["ai_archive.artifact_updated", "events", "event", "ai_archive.artifact.updated.v1", "claude", ["chatgpt", "claude"], ["knowledge"], "Fact: a first-class AI Artifact changed with immutable import provenance.", "proposed"], ["knowledge.ai_archive_analysis_completed", "events", "event", "knowledge.ai_archive_analysis.completed.v1", "knowledge", ["knowledge"], ["chatgpt", "claude"], "Fact: Knowledge accepted analysis of one immutable AI archive subject revision.", "proposed"], ["backup.desired_backup_policy", "backup", "payload", "", "github", ["github"], ["vault"], "Versioned statement of which repositories must be preserved and at what depth.", "proposed"], ["vault.backup_policy_acknowledged", "events", "event", "vault.backup_policy.acknowledged.v1", "vault", ["vault"], ["github"], "Fact: Vault answered one desired-backup-policy version with accepted or rejected.", "proposed"], ["platform.notification_raised", "events", "event", "platform.notification.raised.v1", "platform", ["github", "knowledge", "vault", "x"], ["telegram"], "Fact: a producer judged that one of its users should be told something.", "proposed"], ["transfer.upload_session_request", "transfer", "payload", "", "platform", ["export-agent", "mobile"], ["chatgpt", "claude", "extractor"], "Digest-first upload declaration a client sends before any payload byte moves.", "proposed"], ["transfer.upload_finalize_request", "transfer", "payload", "", "platform", ["export-agent", "mobile"], ["chatgpt", "claude", "extractor"], "Client request to verify and seal a fully recorded upload session.", "proposed"], ["transfer.upload_session_opened", "transfer", "payload", "", "platform", ["chatgpt", "claude", "extractor"], ["export-agent", "mobile"], "Receiver answer opening an upload session: opaque token, chunking, expiry.", "proposed"], ["transfer.upload_chunk_receipt", "transfer", "payload", "", "platform", ["chatgpt", "claude", "extractor"], ["export-agent", "mobile"], "Per-chunk acknowledgement; answers idempotently for replayed identical bytes.", "proposed"], ["transfer.upload_status_response", "transfer", "payload", "", "platform", ["chatgpt", "claude", "extractor"], ["export-agent", "mobile"], "Resume view naming exactly which derived chunk indices are recorded.", "proposed"], ["transfer.upload_completion_outcome", "transfer", "payload", "", "platform", ["chatgpt", "claude", "extractor"], ["export-agent", "mobile"], "Terminal finalize answer: stored under a BlobRef, or explicit digest mismatch.", "proposed"], ["channel_digest.subscription_set_requested", "commands", "command", "channel_digest.subscription.set_requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform sets one owner's desired public-channel subscription state.", "proposed"], ["channel_digest.run_requested", "commands", "command", "channel_digest.run.requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform requests one bounded on-demand or scheduled channel-digest run.", "proposed"], ["channel_digest.schedule_occurrence_requested", "commands", "command", "channel_digest.schedule.occurrence_requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform emits one deployment schedule occurrence for digest-service fan-out.", "proposed"], ["knowledge.channel_digest_recap_requested", "commands", "command", "knowledge.channel_digest_recap.requested.v1", "knowledge", ["channel-digests"], ["knowledge"], "Command: the digest service asks Knowledge to recap one verified immutable manifest.", "proposed"], ["knowledge.channel_digest_recap_completed", "events", "event", "knowledge.channel_digest_recap.completed.v1", "knowledge", ["knowledge"], ["channel-digests"], "Fact: Knowledge durably stored one grounded channel recap result.", "proposed"], ["knowledge.channel_digest_recap_failed", "events", "event", "knowledge.channel_digest_recap.failed.v1", "knowledge", ["knowledge"], ["channel-digests"], "Fact: Knowledge terminally failed one channel recap with a safe closed reason.", "proposed"], ["channel_digest.manifest", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["knowledge"], "Immutable source manifest of one digest run, stored and served as canonical bytes whose SHA-256 the recap request carries.", "proposed"], ["channel_digest.subscription_view", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one page of the caller's public-channel subscriptions.", "proposed"], ["channel_digest.result_view", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one digest result with its Knowledge-owned recap, or its minimized failure.", "proposed"], ["channel_digest.result_page", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one page of the caller's digest result summaries, newest first, without recap content.", "proposed"], ["platform.schedule_registration_requested", "commands", "command", "platform.schedule.registration_requested.v1", "platform", ["channel-digests", "github"], ["platform"], "Command: a domain service asks Platform to create or update one of its recurring schedules.", "proposed"], ["knowledge.deletion_acknowledged", "events", "event", "knowledge.deletion.acknowledged.v1", "knowledge", ["knowledge"], ["chatgpt", "claude", "instagram", "threads", "x"], "Fact: Knowledge applied, repeated or refused one deletion tombstone or social removal, naming ids and references only.", "proposed"], ["platform.stream_erasure_requested", "commands", "command", "platform.stream_erasure.requested.v1", "platform", ["chatgpt", "claude"], ["platform"], "Command: a producer asks Platform Edge to erase specific messages it published from the events stream.", "proposed"], ["content.capture_requested", "commands", "command", "content.capture.requested.v1", "extractor", ["platform", "x"], ["extractor"], "Command: capture one document, named by an http(s) url or by stored bytes, and extract it.", "proposed"], ["content.document_extracted", "events", "event", "content.document.extracted.v1", "extractor", ["extractor"], ["knowledge"], "Fact: the extractor finished extracting one document, which travels inline beside its stored IR blob.", "proposed"], ["backup.policy_apply_requested", "commands", "command", "vault.backup_policy.apply_requested.v1", "vault", ["github"], ["vault"], "Command: GitHub asks Vault to apply one version of the desired backup policy.", "proposed"]];
+  const CONTRACTS = [["core.event_envelope", "core", "payload", "", "platform", ["extractor", "knowledge", "platform", "x"], ["platform", "knowledge"], "Common envelope for every asynchronous domain event.", "proposed"], ["core.command_envelope", "core", "payload", "", "platform", ["platform"], ["instagram", "threads", "x"], "Canonical envelope for a user-initiated Platform command.", "proposed"], ["identity.account_erasure_requested", "commands", "command", "identity.account.erasure_requested.v1", "platform", ["platform"], ["chatgpt", "claude", "extractor", "github", "instagram", "knowledge", "telegram", "threads", "vault", "x"], "Command: Platform requests one owner erase its Ratatoskr-held account data.", "proposed"], ["identity.account_erasure_acknowledged", "events", "event", "identity.account.erasure_acknowledged.v1", "platform", ["chatgpt", "claude", "extractor", "github", "instagram", "knowledge", "telegram", "threads", "vault", "x"], ["platform"], "Fact: one owner verified local account erasure or reports incomplete provider grant revocation.", "proposed"], ["core.blob_ref", "core", "payload", "", "extractor", ["extractor", "github", "knowledge", "vault"], ["extractor", "knowledge", "vault"], "Content-addressed reference to bytes owned by one service.", "proposed"], ["core.error_envelope", "core", "payload", "", "platform", ["platform", "extractor", "knowledge"], ["platform"], "Machine-actionable error with a stable code, a user-safe message and explicit retryability.", "proposed"], ["content.document", "content", "payload", "", "extractor", ["extractor"], ["knowledge"], "Canonical ordered document blocks and extraction provenance.", "proposed"], ["platform.operation_snapshot", "platform", "payload", "", "platform", ["platform"], ["platform"], "Point-in-time public view of a long-running operation.", "proposed"], ["platform.operation_progressed", "events", "event", "platform.operation.progressed.v1", "platform", ["platform"], ["knowledge"], "Fact: an operation reached the status carried in the payload.", "proposed"], ["platform.operation_reported", "events", "event", "platform.operation.reported.v1", "platform", ["extractor", "x", "instagram", "threads", "chatgpt", "claude", "channel-digests", "notes", "sites", "knowledge", "github"], ["platform", "x"], "Producer report of operation progress facts known outside Platform.", "proposed"], ["social.capture_requested", "commands", "command", "social.capture.requested.v1", "platform", ["platform"], ["instagram", "threads", "x"], "Explicit capture request for one social permalink, routed to the service that owns the provider.", "proposed"], ["social.social_source_snapshot", "social", "payload", "", "x", ["instagram", "threads", "x"], ["knowledge"], "Normalized social source plus the facts of one capture of it.", "proposed"], ["knowledge.social_source_analysis_completed", "events", "event", "knowledge.analysis.completed.v1", "knowledge", ["knowledge"], ["instagram"], "Fact: Knowledge completed analysis of one normalized social-source revision.", "proposed"], ["github.repository_preview_request", "github", "payload", "", "github", ["telegram"], ["github"], "Read-only request for bounded metadata about one canonical GitHub repository URL.", "proposed"], ["github.repository_preview_response", "github", "payload", "", "github", ["github"], ["telegram"], "Stable repository identity, bounded display metadata, and available explicit actions.", "proposed"], ["github.repository_action_request", "github", "payload", "", "github", ["telegram"], ["github"], "Idempotent request to add, track or star a repository, or to undo a track or a star.", "proposed"], ["github.repository_action_result", "github", "payload", "", "github", ["github"], ["telegram"], "Truthful aggregate plus metadata, provider-star, desired-backup and, for untrack, watch component outcomes.", "proposed"], ["operational.public_status_document", "operational", "payload", "", "platform", ["platform"], ["web"], "Anonymous sanitized status of four stable Ratatoskr component groups.", "accepted"], ["operational.operation_inspection_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded redacted deployment-wide operation summaries for an authorized owner.", "accepted"], ["operational.schedule_inspection_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded schedule status projections without command payloads or configuration.", "accepted"], ["operational.audit_event_page", "operational", "payload", "", "platform", ["platform"], ["web"], "Bounded redacted audit history with nullable actor attribution.", "accepted"], ["knowledge.repository_analysis_requested", "events", "event", "knowledge.repository_analysis.requested.v1", "github", ["github"], ["knowledge"], "Request fact: GitHub Catalog requests Knowledge analysis of one immutable repository revision.", "proposed"], ["knowledge.repository_analysis_completed", "events", "event", "knowledge.repository_analysis.completed.v1", "knowledge", ["knowledge"], ["github"], "Fact: Knowledge completed analysis of one immutable GitHub repository revision.", "proposed"], ["knowledge.repository_analysis_failed", "events", "event", "knowledge.repository_analysis.failed.v1", "knowledge", ["knowledge"], ["github"], "Fact: Knowledge reached a terminal, safe-coded failure for one immutable repository analysis request.", "proposed"], ["social.source_captured", "events", "event", "social.source.captured.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: a social source became part of a user's library.", "proposed"], ["social.source_updated", "events", "event", "social.source.updated.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: an existing social source's normalized record changed.", "proposed"], ["social.source_removed", "events", "event", "social.source.removed.v1", "x", ["instagram", "threads", "x"], ["knowledge"], "Fact: a user's library stopped holding a social source.", "proposed"], ["ai_archive.archive_snapshot", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "The whole normalized graph of one provider export import.", "proposed"], ["ai_archive.project", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI project node with its parser stamp.", "proposed"], ["ai_archive.conversation", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI conversation graph with parser stamp and content digest.", "proposed"], ["ai_archive.message", "ai_archive", "payload", "", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "One normalized AI message node with content parts and parser stamp.", "proposed"], ["ai_archive.archive_imported", "events", "event", "ai_archive.archive.imported.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: one provider export finished importing as immutable evidence.", "proposed"], ["ai_archive.conversation_added", "events", "event", "ai_archive.conversation.added.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a conversation entered a user's AI-archive index.", "proposed"], ["ai_archive.conversation_updated", "events", "event", "ai_archive.conversation.updated.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: an existing conversation's normalized record changed.", "proposed"], ["ai_archive.subject_tombstoned", "events", "event", "ai_archive.subject.tombstoned.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: authoritative deletion evidence made an AI archive subject unavailable.", "proposed"], ["ai_archive.project_added", "events", "event", "ai_archive.project.added.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a normalized AI project entered the search index with immutable import provenance.", "proposed"], ["ai_archive.project_updated", "events", "event", "ai_archive.project.updated.v1", "chatgpt", ["chatgpt", "claude"], ["knowledge"], "Fact: a normalized AI project changed with immutable import provenance.", "proposed"], ["ai_archive.artifact_added", "events", "event", "ai_archive.artifact.added.v1", "claude", ["chatgpt", "claude"], ["knowledge"], "Fact: a first-class AI Artifact entered the search index with immutable import provenance.", "proposed"], ["ai_archive.artifact_updated", "events", "event", "ai_archive.artifact.updated.v1", "claude", ["chatgpt", "claude"], ["knowledge"], "Fact: a first-class AI Artifact changed with immutable import provenance.", "proposed"], ["knowledge.ai_archive_analysis_completed", "events", "event", "knowledge.ai_archive_analysis.completed.v1", "knowledge", ["knowledge"], ["chatgpt", "claude"], "Fact: Knowledge accepted analysis of one immutable AI archive subject revision.", "proposed"], ["backup.desired_backup_policy", "backup", "payload", "", "github", ["github"], ["vault"], "Versioned statement of which repositories must be preserved and at what depth.", "proposed"], ["vault.backup_policy_acknowledged", "events", "event", "vault.backup_policy.acknowledged.v1", "vault", ["vault"], ["github"], "Fact: Vault answered one desired-backup-policy version with accepted or rejected.", "proposed"], ["platform.notification_raised", "events", "event", "platform.notification.raised.v1", "platform", ["knowledge", "github", "vault", "x", "threads", "platform", "sites", "channel-digests"], ["telegram"], "Fact: a producer judged that one of its users should be told something.", "proposed"], ["transfer.upload_session_request", "transfer", "payload", "", "platform", ["mobile", "export-agent"], ["extractor", "chatgpt", "claude"], "Digest-first upload declaration a client sends before any payload byte moves.", "proposed"], ["transfer.upload_finalize_request", "transfer", "payload", "", "platform", ["mobile", "export-agent"], ["extractor", "chatgpt", "claude"], "Client request to verify and seal a fully recorded upload session.", "proposed"], ["transfer.upload_session_opened", "transfer", "payload", "", "platform", ["extractor", "chatgpt", "claude"], ["mobile", "export-agent"], "Receiver answer opening an upload session: opaque token, chunking, expiry.", "proposed"], ["transfer.upload_chunk_receipt", "transfer", "payload", "", "platform", ["extractor", "chatgpt", "claude"], ["mobile", "export-agent"], "Per-chunk acknowledgement; answers idempotently for replayed identical bytes.", "proposed"], ["transfer.upload_status_response", "transfer", "payload", "", "platform", ["extractor", "chatgpt", "claude"], ["mobile", "export-agent"], "Resume view naming exactly which derived chunk indices are recorded.", "proposed"], ["transfer.upload_completion_outcome", "transfer", "payload", "", "platform", ["extractor", "chatgpt", "claude"], ["mobile", "export-agent"], "Terminal finalize answer: stored under a BlobRef, or explicit digest mismatch.", "proposed"], ["channel_digest.subscription_set_requested", "commands", "command", "channel_digest.subscription.set_requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform sets one owner's desired public-channel subscription state.", "proposed"], ["channel_digest.run_requested", "commands", "command", "channel_digest.run.requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform requests one bounded on-demand or scheduled channel-digest run.", "proposed"], ["channel_digest.schedule_occurrence_requested", "commands", "command", "channel_digest.schedule.occurrence_requested.v1", "channel-digests", ["platform"], ["channel-digests"], "Command: Platform emits one deployment schedule occurrence for digest-service fan-out.", "proposed"], ["knowledge.channel_digest_recap_requested", "commands", "command", "knowledge.channel_digest_recap.requested.v1", "knowledge", ["channel-digests"], ["knowledge"], "Command: the digest service asks Knowledge to recap one verified immutable manifest.", "proposed"], ["knowledge.channel_digest_recap_completed", "events", "event", "knowledge.channel_digest_recap.completed.v1", "knowledge", ["knowledge"], ["channel-digests"], "Fact: Knowledge durably stored one grounded channel recap result.", "proposed"], ["knowledge.channel_digest_recap_failed", "events", "event", "knowledge.channel_digest_recap.failed.v1", "knowledge", ["knowledge"], ["channel-digests"], "Fact: Knowledge terminally failed one channel recap with a safe closed reason.", "proposed"], ["channel_digest.manifest", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["knowledge"], "Immutable source manifest of one digest run, stored and served as canonical bytes whose SHA-256 the recap request carries.", "proposed"], ["channel_digest.subscription_view", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one page of the caller's public-channel subscriptions.", "proposed"], ["channel_digest.result_view", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one digest result with its Knowledge-owned recap, or its minimized failure.", "proposed"], ["channel_digest.result_page", "channel_digest", "payload", "", "channel-digests", ["channel-digests"], ["platform"], "Owner read view: one page of the caller's digest result summaries, newest first, without recap content.", "proposed"], ["platform.schedule_registration_requested", "commands", "command", "platform.schedule.registration_requested.v1", "platform", ["channel-digests", "github"], ["platform"], "Command: a domain service asks Platform to create or update one of its recurring schedules.", "proposed"], ["platform.operation_cancel_requested", "commands", "command", "platform.operation.cancel_requested.v1", "platform", ["platform"], ["extractor", "knowledge", "chatgpt", "claude"], "Command: Platform asks the service that runs one operation to stop it.", "proposed"], ["github.sync_requested", "commands", "command", "github.sync.requested.v1", "github", ["platform"], ["github"], "Command: Platform's scheduler asks ratatoskr-github to synchronize the stars of every connected account of one user.", "proposed"], ["knowledge.deletion_acknowledged", "events", "event", "knowledge.deletion.acknowledged.v1", "knowledge", ["knowledge"], ["chatgpt", "claude", "x", "instagram", "threads"], "Fact: Knowledge applied, repeated or refused one deletion tombstone or social removal, naming ids and references only.", "proposed"], ["platform.stream_erasure_requested", "commands", "command", "platform.stream_erasure.requested.v1", "platform", ["chatgpt", "claude"], ["platform"], "Command: a producer asks Platform Edge to erase specific messages it published from the events stream.", "proposed"], ["content.capture_requested", "commands", "command", "content.capture.requested.v1", "extractor", ["platform", "x"], ["extractor"], "Command: capture one document, named by an http(s) url or by stored bytes, and extract it.", "proposed"], ["content.document_extracted", "events", "event", "content.document.extracted.v1", "extractor", ["extractor"], ["knowledge"], "Fact: the extractor finished extracting one document, which travels inline beside its stored IR blob.", "proposed"], ["backup.policy_apply_requested", "commands", "command", "vault.backup_policy.apply_requested.v1", "vault", ["github"], ["vault"], "Command: GitHub asks Vault to apply one version of the desired backup policy.", "proposed"], ["notes.vault_connected", "events", "event", "notes.vault.connected.v1", "notes", ["notes"], ["knowledge"], "Fact: one vault connection became active. Names the connection, the channel and the vault display name only; unknown fields are refused so no vault content can ride along.", "proposed"], ["notes.vault_disconnected", "events", "event", "notes.vault.disconnected.v1", "notes", ["notes"], ["knowledge", "sites"], "Fact: one vault connection was removed. Names the connection, the channel and the vault display name only; unknown fields are refused so no vault content can ride along.", "proposed"], ["notes.file_changed", "events", "event", "notes.file.changed.v1", "notes", ["notes"], ["knowledge", "sites"], "Fact: one file of a connected vault was created, updated, renamed or deleted. Carries the path, the revision and a BlobRef, never the bytes; unknown fields are refused so no vault content can ride along.", "proposed"], ["notes.write_request", "commands", "command", "notes.file.write_requested.v1", "notes", ["platform"], ["notes"], "Command: change one file of a connected vault with exactly one operation on a named base revision. Carries a BlobRef owned by ratatoskr-notes for the content, never the bytes; unknown fields are refused.", "proposed"], ["notes.conflict_raised", "events", "event", "notes.conflict.raised.v1", "notes", ["notes"], ["platform"], "Fact: a write met a revision that its writer did not see, and the current revision did not change. Names the base, current and writer hashes and a merge proposal for text, never the content; unknown fields are refused.", "proposed"], ["notes.conflict_resolved", "events", "event", "notes.conflict.resolved.v1", "notes", ["notes"], ["platform"], "Fact: the channel acknowledged the resolution of a conflict, which is closed. Names the resulting revision hash, never the content; unknown fields are refused.", "proposed"], ["sites.site_manifest", "sites", "payload", "", "sites", ["web"], ["sites"], "Document: ratatoskr-site.toml, the site id, one hostname, the publications, requested capabilities and optional owner-approved GitHub repository identity of one site. The capability set is closed and unknown keys are refused.", "proposed"], ["sites.release", "sites", "payload", "", "sites", ["sites"], ["sites", "site-sdk", "web"], "Document: one immutable release of a site, served anonymously by the Content Delivery API. Names pages by slug and assets by SHA-256, never a vault path; its id is the SHA-256 of its RFC 8785 form; unknown fields are refused.", "proposed"], ["sites.page", "sites", "payload", "", "sites", ["sites"], ["sites", "site-sdk", "web"], "Document: one page of a release, served anonymously by the Content Delivery API. The body is an mdast-compatible tree with callout, wikiLink and embed, and the same body as sanitised HTML; unknown fields are refused.", "proposed"], ["sites.release_build_requested", "commands", "command", "sites.release.build_requested.v1", "sites", ["platform"], ["sites"], "Command: Edge asks ratatoskr-sites to build a release of one site, under the operation of the kind sites.release.build. Names the operation and the site only; unknown fields are refused.", "proposed"], ["sites.release_published", "events", "event", "sites.release.published.v1", "sites", ["sites"], ["platform"], "Fact: a new release of a site became current. Names the site, the release id, the publications, the page count and the instant, never a title, slug, path or content; unknown fields are refused. Platform relays it over SSE from SITE-027.", "proposed"], ["platform.site_approval_changed", "events", "event", "platform.site_approval.changed.v1", "platform", ["platform"], ["sites"], "Fact: the owner approved or withdrew the manifest of one site in identity.site_approvals. Names the site, the manifest SHA-256, the approved capabilities, hostname, state and optional repository binding for SITE-028; unknown fields are refused.", "proposed"], ["sites.bundle_manifest", "sites", "payload", "", "sites", ["site-sdk"], ["sites", "site-sdk"], "Document: ratatoskr-bundle.json, the manifest of a static site bundle. Names the site, the repository, the commit, the entry document and every file with its size, SHA-256 and hashed flag; paths stay inside the bundle and never under _r/; unknown fields are refused.", "proposed"], ["sites.deploy_stored", "sites", "payload", "", "sites", ["sites"], ["site-sdk"], "Response: POST /v1/sites/{site}/deploys stored the bundle of one commit, the deploy id. Names the site, the commit, the file count, the size and whether this request created it; the SITE-028 request body is the immutable artifact request; unknown fields are refused.", "proposed"], ["sites.deploy_activated", "sites", "payload", "", "sites", ["sites"], ["site-sdk"], "Response: POST /v1/sites/{site}/deploys/{commit}/activate made the deploy of one commit current. Names the site and the current and previous commits; the request has no body; unknown fields are refused.", "proposed"], ["sites.site_event", "sites", "payload", "", "platform", ["platform"], ["site-sdk"], "Document: the data of one server-sent event of GET /v1/sites/{site}/events, which Edge streams. A closed type (release.published, draft.changed, edit.completed, edit.conflicted, resync) and a closed payload per type; release.published holds only the release id and the publication time.", "proposed"], ["sites.draft_changed", "events", "event", "sites.draft.changed.v1", "sites", ["sites"], ["platform"], "Fact: a note in the publications of a site changed in the vault. Names the site, the opaque source_ref, the new revision and the slug when the note is published, never content or a vault path; unknown fields are refused. Edge sends it to the owner sessions as draft.changed.", "proposed"], ["sites.deploy_request", "sites", "payload", "", "sites", ["site-sdk"], ["platform", "sites"], "Request: a full source commit, immutable OCI manifest digest and untrusted public Sigstore proof for the existing deploy route. The server derives the registry path from approval and verifies the signature and bytes; no host, repository or tag override.", "proposed"]];
   const svcs = order.filter(id => CONTRACTS.some(c => c[5].includes(id) || c[6].includes(id)));
   const ckState = { kind: "all", svc: null };
   const ckBox = document.getElementById("ckind");
@@ -1156,7 +1255,7 @@ tr.dim-row { opacity: 0.35; }
   });
   document.getElementById("cm-head").innerHTML = `<tr><th>Contract</th>${svcs.map(id => `<th class="svc" scope="col" tabindex="0" data-svc="${id}">${id}</th>`).join("")}</tr>`;
   // Group by bounded context: payloads by registry family, events and commands by their type's context prefix.
-  const GROUPS = [["core", "core envelopes and identifiers"], ["identity", "account erasure"], ["platform", "operations and notifications"], ["operational", "operator inspection (web)"], ["content", "document IR"], ["social", "social sources"], ["knowledge", "knowledge analysis and recaps"], ["github", "github"], ["backup", "backup policy"], ["vault", "vault"], ["ai_archive", "AI archive"], ["channel_digest", "channel digests"], ["transfer", "blob transfer"]];
+  const GROUPS = [["core", "core envelopes and identifiers"], ["identity", "account erasure"], ["platform", "operations and notifications"], ["operational", "operator inspection (web)"], ["content", "documents"], ["social", "social sources"], ["knowledge", "knowledge analysis and recaps"], ["github", "GitHub"], ["backup", "backup policy"], ["vault", "Vault"], ["notes", "notes"], ["sites", "sites"], ["ai_archive", "AI archive"], ["channel_digest", "channel digests"], ["transfer", "blob transfer"]];
   const groupOf = c => (c[2] === "payload" ? c[1] : c[3].split(".")[0]);
   const rank = Object.fromEntries(GROUPS.map(([g], i) => [g, i]));
   const famName = Object.fromEntries(GROUPS);
@@ -1186,18 +1285,18 @@ tr.dim-row { opacity: 0.35; }
   renderCM();
 
   // public API
-  const API = [["GET", "/v1/admin/audit-events", "Inspect the audit trail"], ["GET", "/v1/admin/operations", "Inspect recent operations"], ["GET", "/v1/admin/operations/{operation_id}", "Inspect one operation"], ["GET", "/v1/admin/schedules", "Inspect schedule status"], ["POST", "/v1/ai-archives/{provider}", "Prepare an AI archive import"], ["POST", "/v1/ai-archives/{provider}/{operation_id}/uploads", "Open an AI archive transfer"], ["PUT", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/chunks/{index}", "Store one AI archive chunk"], ["POST", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/finalize", "Finalize an AI archive transfer"], ["GET", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/status", "Read AI archive transfer status"], ["GET", "/v1/capabilities", "What this deployment can do for you"], ["POST", "/v1/captures", "Submit an address for capture"], ["POST", "/v1/captures/blobs", "Submit stored bytes for capture"], ["GET", "/v1/channel-digests/results", "List the caller's digest results"], ["GET", "/v1/channel-digests/results/{result_id}", "Read one digest result"], ["POST", "/v1/channel-digests/runs", "Request a digest of the last 24 hours"], ["GET", "/v1/channel-digests/subscriptions", "List the caller's channel subscriptions"], ["PUT", "/v1/channel-digests/subscriptions/{channel_username}", "Subscribe to or unsubscribe from a public channel"], ["GET", "/v1/devices", "List your active devices"], ["POST", "/v1/devices/pair", "Exchange a pairing code for device credentials"], ["POST", "/v1/devices/pairing-codes", "Mint a single-use pairing code for a new device"], ["DELETE", "/v1/devices/{device_id}", "Delete one of your devices"], ["POST", "/v1/ingest/webhooks/{source_id}", "Push a signal from a registered source"], ["PUT", "/v1/library/items/{analysis_id}/read-state", "Replace one library item's read state"], ["GET", "/v1/library/search", "Search or browse the caller's library"], ["POST", "/v1/oauth/relays/{relay_id}", "Claim a relayed callback"], ["GET", "/v1/oauth/{provider}/callback", "Receive a provider's OAuth redirect"], ["GET", "/v1/operations", "List your operations"], ["GET", "/v1/operations/{operation_id}", "The current state of one operation"], ["POST", "/v1/operations/{operation_id}/cancel", "Ask for an operation to stop"], ["GET", "/v1/operations/{operation_id}/events", "Follow one operation's progress"], ["GET", "/v1/sessions", "List your active sessions"], ["POST", "/v1/sessions/device", "Open a session from a device's root secret"], ["POST", "/v1/sessions/refresh", "Rotate a device session's credentials"], ["POST", "/v1/sessions/revoke-all", "Revoke every one of your sessions"], ["POST", "/v1/sessions/telegram", "Exchange a Telegram identity assertion for a session"], ["DELETE", "/v1/sessions/{session_id}", "Revoke one of your sessions"], ["GET", "/v1/status", "Read public status"]];
+  const API = [["GET", "/v1/admin/audit-events", "Inspect the audit trail"], ["GET", "/v1/admin/operations", "Inspect recent operations"], ["GET", "/v1/admin/operations/{operation_id}", "Inspect one operation"], ["GET", "/v1/admin/schedules", "Inspect schedule status"], ["POST", "/v1/ai-archives/{provider}", "Prepare an AI archive import"], ["POST", "/v1/ai-archives/{provider}/{operation_id}/uploads", "Open an AI archive transfer"], ["PUT", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/chunks/{index}", "Store one AI archive chunk"], ["POST", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/finalize", "Finalize an AI archive transfer"], ["GET", "/v1/ai-archives/{provider}/{operation_id}/uploads/{token}/status", "Read AI archive transfer status"], ["GET", "/v1/capabilities", "What this deployment can do for you"], ["POST", "/v1/captures", "Submit an address for capture"], ["POST", "/v1/captures/blobs", "Submit stored bytes for capture"], ["POST", "/v1/captures/files", "Start to send a file for capture"], ["PUT", "/v1/captures/files/{token}/chunks/{index}", "Send one chunk of a file"], ["POST", "/v1/captures/files/{token}/finalize", "Capture the file that arrived"], ["GET", "/v1/captures/files/{token}/status", "Read which chunks of a file arrived"], ["GET", "/v1/channel-digests/results", "List the caller's digest results"], ["GET", "/v1/channel-digests/results/{result_id}", "Read one digest result"], ["POST", "/v1/channel-digests/runs", "Request a digest of the last 24 hours"], ["GET", "/v1/channel-digests/subscriptions", "List the caller's channel subscriptions"], ["PUT", "/v1/channel-digests/subscriptions/{channel_username}", "Subscribe to or unsubscribe from a public channel"], ["GET", "/v1/chatgpt/conversations", "List the archived conversations"], ["GET", "/v1/chatgpt/conversations/{source_id}", "Read one conversation"], ["GET", "/v1/chatgpt/conversations/{source_id}/messages", "List the messages of a conversation"], ["GET", "/v1/chatgpt/conversations/{source_id}/messages/{message_id}/parts/{index}", "Read one part of a message"], ["GET", "/v1/chatgpt/imports", "List the imports of archives"], ["GET", "/v1/chatgpt/imports/{import_id}", "Read one import"], ["GET", "/v1/chatgpt/projects", "List the archived projects"], ["GET", "/v1/chatgpt/projects/{source_id}", "Read one project"], ["GET", "/v1/claude/artifacts", "List the archived Artifacts"], ["GET", "/v1/claude/artifacts/{artifact_id}", "Read one Artifact"], ["GET", "/v1/claude/artifacts/{artifact_id}/versions", "List the versions of an Artifact"], ["GET", "/v1/claude/artifacts/{artifact_id}/versions/{version_id}", "Read one version of an Artifact"], ["GET", "/v1/claude/conversations", "List the archived conversations"], ["GET", "/v1/claude/conversations/{source_id}", "Read one conversation"], ["GET", "/v1/claude/conversations/{source_id}/messages", "List the messages of a conversation"], ["GET", "/v1/claude/conversations/{source_id}/messages/{message_id}/parts/{index}", "Read one part of a message"], ["GET", "/v1/claude/imports", "List the imports of archives"], ["GET", "/v1/claude/imports/{import_id}", "Read one import"], ["GET", "/v1/claude/projects", "List the archived projects"], ["GET", "/v1/claude/projects/{source_id}", "Read one project"], ["GET", "/v1/devices", "List your active devices"], ["POST", "/v1/devices/pair", "Exchange a pairing code for device credentials"], ["POST", "/v1/devices/pairing-codes", "Mint a single-use pairing code for a new device"], ["DELETE", "/v1/devices/{device_id}", "Delete one of your devices"], ["GET", "/v1/gh/account", "Read the GitHub account"], ["GET", "/v1/gh/lists", "List the user's star lists"], ["GET", "/v1/gh/repositories", "List the user's repositories"], ["POST", "/v1/gh/repositories/actions", "Add, track or star a repository, or undo it"], ["POST", "/v1/gh/repositories/preview", "Look at a repository before an action"], ["GET", "/v1/gh/repositories/{id}", "Read one repository"], ["POST", "/v1/ingest/webhooks/{source_id}", "Push a signal from a registered source"], ["GET", "/v1/instagram/data-exports", "List the data exports"], ["GET", "/v1/instagram/data-exports/{data_export_id}", "Read one data export"], ["GET", "/v1/instagram/posts", "List the archived posts"], ["GET", "/v1/instagram/posts/{source_id}", "Read one post"], ["GET", "/v1/library/collections", "List the collections"], ["POST", "/v1/library/collections", "Create a collection"], ["DELETE", "/v1/library/collections/{collection_id}", "Delete a collection"], ["GET", "/v1/library/collections/{collection_id}", "List the items of a collection"], ["PATCH", "/v1/library/collections/{collection_id}", "Rename a collection"], ["DELETE", "/v1/library/collections/{collection_id}/items/{analysis_id}", "Remove an analysis from a collection"], ["PUT", "/v1/library/collections/{collection_id}/items/{analysis_id}", "Add an analysis to a collection, or move it"], ["GET", "/v1/library/items/{analysis_id}", "Read one analysis"], ["GET", "/v1/library/items/{analysis_id}/document", "Read the document of one analysis"], ["PUT", "/v1/library/items/{analysis_id}/favorite", "Mark one library item as a favorite, or remove the mark"], ["PUT", "/v1/library/items/{analysis_id}/read-state", "Replace one library item's read state"], ["DELETE", "/v1/library/items/{analysis_id}/tags/{tag_id}", "Remove a tag from one analysis"], ["PUT", "/v1/library/items/{analysis_id}/tags/{tag_id}", "Tag one analysis"], ["GET", "/v1/library/search", "Search or browse the caller's library"], ["GET", "/v1/library/sources/{family}/{source_id}/analysis", "Find the analysis of a source"], ["GET", "/v1/library/tags", "List the tags"], ["POST", "/v1/library/tags", "Create a tag"], ["DELETE", "/v1/library/tags/{tag_id}", "Delete a tag"], ["PATCH", "/v1/library/tags/{tag_id}", "Rename a tag"], ["POST", "/v1/notes/conflicts/{conflict_id}/resolution", "Resolve a conflict of a connected vault"], ["POST", "/v1/notes/connections", "Connect an Obsidian vault"], ["PUT", "/v1/notes/connections/{connection_id}/write-mode", "Turn write-back on or off for a connected vault"], ["POST", "/v1/notes/connections/{connection_id}/writes", "Change one file of a connected vault"], ["GET", "/v1/operations", "List your operations"], ["GET", "/v1/operations/{operation_id}", "The current state of one operation"], ["POST", "/v1/operations/{operation_id}/cancel", "Ask for an operation to stop"], ["GET", "/v1/operations/{operation_id}/events", "Follow one operation's progress"], ["GET", "/v1/passkeys", "List your passkeys"], ["POST", "/v1/passkeys", "Store the passkey that the authenticator created"], ["POST", "/v1/passkeys/registrations", "Get the options to create a passkey with"], ["DELETE", "/v1/passkeys/{passkey_id}", "Remove one of your passkeys"], ["GET", "/v1/sessions", "List your active sessions"], ["DELETE", "/v1/sessions/browser", "Sign this browser out"], ["POST", "/v1/sessions/browser", "Exchange a sign-in code for a browser session"], ["POST", "/v1/sessions/browser/codes", "Get a one-time browser sign-in code for a linked Telegram user"], ["POST", "/v1/sessions/browser/refresh", "Extend the browser session and replace its cookie"], ["POST", "/v1/sessions/device", "Open a session from a device's root secret"], ["POST", "/v1/sessions/passkey", "Sign in with a passkey"], ["POST", "/v1/sessions/passkey/challenges", "Get a challenge to sign in with a passkey"], ["POST", "/v1/sessions/refresh", "Rotate a device session's credentials"], ["POST", "/v1/sessions/revoke-all", "Revoke every one of your sessions"], ["POST", "/v1/sessions/revoke-site", "Revoke your sessions on one site"], ["POST", "/v1/sessions/telegram", "Exchange a Telegram identity assertion for a session"], ["DELETE", "/v1/sessions/{session_id}", "Revoke one of your sessions"], ["GET", "/v1/sites", "List the owner's sites"], ["GET", "/v1/sites/{site}/conflicts/{conflict_id}", "Read a conflict of an edit"], ["GET", "/v1/sites/{site}/drafts/pages/{slug}", "Read the source of a published page"], ["GET", "/v1/sites/{site}/drafts/sources/{source_ref}", "Read the source of a note of the site"], ["POST", "/v1/sites/{site}/drafts/sources/{source_ref}/blobs", "Upload the new content of a note"], ["POST", "/v1/sites/{site}/edits", "Change the content of one note"], ["GET", "/v1/sites/{site}/knowledge/search", "Search the owner's knowledge from the site"], ["GET", "/v1/sites/{site}/library", "Read the owner's library from the site"], ["GET", "/v1/sites/{site}/manifest", "Read the active manifest of a site"], ["DELETE", "/v1/sites/{site}/manifest/approval", "Withdraw the approval of a site"], ["POST", "/v1/sites/{site}/manifest/approval", "Approve the active manifest of a site"], ["POST", "/v1/sites/{site}/releases", "Request a release build of a site"], ["POST", "/v1/sites/{site}/sessions", "Redeem a sign-in code on the site"], ["POST", "/v1/sites/{site}/sign-in-codes", "Approve a sign-in of the owner on one site"], ["POST", "/v1/social-exports/{provider}", "Prepare the import of a Data Export"], ["POST", "/v1/social-exports/{provider}/{operation_id}/uploads", "Open the transfer of a Data Export"], ["PUT", "/v1/social-exports/{provider}/{operation_id}/uploads/{token}/chunks/{index}", "Store one chunk of a Data Export"], ["POST", "/v1/social-exports/{provider}/{operation_id}/uploads/{token}/finalize", "Finalize the transfer of a Data Export"], ["GET", "/v1/social-exports/{provider}/{operation_id}/uploads/{token}/status", "Read which chunks of a Data Export arrived"], ["GET", "/v1/status", "Read public status"], ["GET", "/v1/threads/data-exports", "List the data exports"], ["GET", "/v1/threads/data-exports/{data_export_id}", "Read one data export"], ["GET", "/v1/threads/posts", "List the archived posts"], ["GET", "/v1/threads/posts/{source_id}", "Read one post"], ["GET", "/v1/vault/drills", "List the restore drills"], ["GET", "/v1/vault/mirrors", "List the backed up repositories"], ["GET", "/v1/vault/mirrors/{mirror_id}", "Read one backed up repository"], ["GET", "/v1/vault/mirrors/{mirror_id}/snapshots", "List the snapshots of a repository"], ["GET", "/v1/vault/overview", "Read the state of the backups"], ["GET", "/v1/x/posts", "List the archived posts"], ["GET", "/v1/x/posts/{source_id}", "Read one post"]];
   const apiGroups = {};
   for (const [m, path, why] of API) {
     const seg = path.split("/")[2];
-    const g = { sessions: "Sessions", devices: "Devices and pairing", captures: "Capture", operations: "Operations", "ai-archives": "AI archive upload", library: "Library", admin: "Operator inspection", oauth: "Provider OAuth", ingest: "Webhook ingest", "channel-digests": "Channel digests", capabilities: "Deployment", status: "Deployment" }[seg] || seg;
+    const g = { sessions: "Sessions", passkeys: "Passkeys", devices: "Devices and pairing", captures: "Capture", operations: "Operations", "ai-archives": "AI archive upload", "social-exports": "Data Export upload", library: "Library", admin: "Operator inspection", ingest: "Webhook ingest", "channel-digests": "Channel digests", capabilities: "Deployment", status: "Deployment", gh: "GitHub", vault: "Git Vault", chatgpt: "ChatGPT archive", claude: "Claude archive", x: "X", instagram: "Instagram", threads: "Threads", notes: "Notes", sites: "Sites" }[seg] || seg;
     (apiGroups[g] ||= []).push([m, path, why]);
   }
   document.getElementById("api").innerHTML = Object.entries(apiGroups).map(([g, ops]) =>
     `<div class="card"><h3>${g}</h3>${ops.map(([m, path, why]) => `<div class="op"><span class="m">${m}</span><code>${esc(path)}</code><span class="why">${esc(why)}</span></div>`).join("")}</div>`).join("");
 
   // interaction
-  const svg = document.getElementById("map");
+  const svg = document.getElementById("map-svg");
   svg.addEventListener("click", ev => {
     const g = ev.target.closest("[data-id]");
     if (g) select(g.dataset.id);
