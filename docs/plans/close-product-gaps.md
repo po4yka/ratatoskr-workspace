@@ -16,6 +16,7 @@ say what the code does.
 - **PDF and office files in a ChatGPT archive** are not read. The first real export shows how many there are, and the owner
   decides then.
 - **A real account is used only by the owner.** No session calls X, Meta, GitHub or a model with a key of the owner.
+  The one exception is a test key of OpenRouter with a ceiling of 2 USD, and it gets invented texts only.
 
 ## What is left
 

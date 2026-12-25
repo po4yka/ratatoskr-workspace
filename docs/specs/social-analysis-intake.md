@@ -24,7 +24,7 @@ operation itself.
 | What happened | Status | Result or warning |
 |---|---|---|
 | The analysis is accepted, also when it existed before | `succeeded` | `knowledge.analysis`, `analysis:<uuid>` |
-| It waits for a spend budget or an operator | `partially_succeeded` | `knowledge.analysis.deferred` |
+| It waits for a spend budget, an operator or another output bound | `partially_succeeded` | `knowledge.analysis.deferred` |
 | No revision of the post has a text | `partially_succeeded` | `knowledge.analysis.post_without_text` |
 | The post was removed, and the capture is not newer | `partially_succeeded` | `knowledge.analysis.source_removed` |
 | The provider refused the call, or its answer stayed invalid | `partially_succeeded` | `knowledge.analysis.provider_refused`, `knowledge.analysis.answer_invalid` |

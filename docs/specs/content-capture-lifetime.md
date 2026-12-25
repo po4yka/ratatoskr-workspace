@@ -35,9 +35,10 @@ move it: Platform accepts it, the extractor saves the text, and Knowledge ends i
 
 - `knowledge.analysis.deferred` is the only code that promises a later analysis. When that analysis is ready,
   Knowledge raises the notification `analysis_ready` with `analysis_ref` and `operation_ref`.
-- An analysis is deferred when a spend budget is used up, or when the model provider needs an operator. It waits in
-  the database of Knowledge without a limit in time, not on the bus: a budget is tried again at the start of the next
-  UTC day, the provider after at most one hour. The capture has ended already, so no second report comes.
+- An analysis is deferred when a spend budget is used up, when the model provider needs an operator, or when the output
+  bound cut the answer off. It waits in the database of Knowledge without a limit in time, not on the bus: a budget and a
+  cut off answer are tried again at the start of the next UTC day, the provider after at most one hour. The capture has
+  ended already, so no second report comes.
 - A cancel of a capture whose analysis waits ends the wait. Then there is no model call, no notification and no
   second report.
 - A cancel stops the capture that it names. Another capture that waits for the same analysis goes on.

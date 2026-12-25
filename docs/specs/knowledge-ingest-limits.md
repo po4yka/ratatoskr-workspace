@@ -29,8 +29,11 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/config.rs`,
   database of Knowledge, not on the bus: its message is acknowledged after the envelope is stored. It is tried again after
   5 minutes, doubling up to 1 hour, and at the start of the process, for as long as the failure lasts.
 - A refusal of a spend budget waits in the same way, until the start of the next UTC day.
-- No document, note, repository, social fact or conversation is lost to a rejected key, an empty balance, a withdrawn model or a
-  used budget. A recap of a channel digest is the exception: its run has a deadline, so it fails at once.
+- An answer that the output bound cut off (`output_truncated`) waits until the start of the next UTC day, or until the next
+  start of the process, which reads the bound and the reasoning effort again. An answer cut off far below the bound is
+  transient.
+- No document, note, repository, social fact or conversation is lost to a rejected key, an empty balance, a withdrawn model, a
+  used budget or a cut off answer. A recap of a channel digest is the exception: its run has a deadline, so it fails at once.
 - A newer revision of the same source removes the one that waits. A deletion of the source removes it too.
 - `ratatoskr_knowledge_deferred_deliveries` and `ratatoskr_knowledge_deferred_oldest_seconds` show how many wait, and for how long.
 - The embeddings and the channel-recap adapters use the same classes.
@@ -44,7 +47,8 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/failure_permanence.rs`,
 GitHub asks with the event `evt.knowledge.repository_analysis.requested.v1`.
 
 - The request waits in the database, as above, without a `knowledge.repository_analysis.failed.v1` fact, when the provider failed
-  in a way that an operator can fix, or when the spend budget refuses the call. After the wait one completed fact is published.
+  in a way that an operator can fix, when the spend budget refuses the call, or when the output bound cut the answer off.
+  After the wait one completed fact is published.
 - A newer request for the same repository ends the one that waits: Knowledge publishes its `failed` fact with the retryable
   `dependency_unavailable`.
 - A transient provider failure, a timeout, a held run, an invalid response or an unavailable README (a 503, for example) is
