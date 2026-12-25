@@ -14,6 +14,9 @@ repositories:
   - path: repos/social/x
     role: takes the text of the extension before it asks the paid API of X
     pull_requests: []
+  - path: repos/knowledge
+    role: orders the facts of one post by the event id, and not by the clock of the browser
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/45"]
   - path: repos/platform
     role: takes the text next to the provenance of a capture for Instagram and Threads, and passes it on
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/51"]

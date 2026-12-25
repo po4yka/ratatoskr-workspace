@@ -62,10 +62,10 @@ Tests: `ratatoskr-knowledge/crates/knowledge/tests/deferred.rs`,
 
 ## Which delivery is current
 
-- A delivery replaces the analysis head of its source when its `observed_at` is later, or when it is equal and its event identifier is
-  greater. Event identifiers are UUIDv7, so they are ordered by time.
-- A strictly older delivery, or an equal one with a smaller identifier, stays historical. A redelivery of a claimed event is a
-  duplicate.
+- For a post, the delivery with the greatest event identifier is current, and one with a text comes before one without. For an
+  archived conversation, the later `imported_at` decides, and the greater event identifier when both are equal. Event identifiers
+  are UUIDv7, so they are ordered by time. `captured_at` orders nothing, because it can come from the clock of a browser.
+- An older delivery stays historical. A redelivery of a claimed event is a duplicate.
 - An analysis revision is keyed by the content digest. A changed digest is analysed again, and an unchanged one keeps its analysis.
 - A survivor that is announced again after a privacy deletion with the original `imported_at` thus replaces the stale head, and
   text that only the deleted export held is not found any more.

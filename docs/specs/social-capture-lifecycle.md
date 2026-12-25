@@ -15,7 +15,7 @@ routing of Platform and the browser extension.
   another acquisition carries none, and a text of white space only counts as none.
 - A text belongs to the user who sent it. No other user of the archive sees it, and no log line holds it.
 - A capture without a text never removes a text that the archive knows. Another text for the same post is a new
-  revision, and the text with the newest `captured_at` is the current one.
+  revision. The current text is the one of the command that Platform accepted last, by the `issued_at` of its envelope.
 - A link that the user sent (`sent_link`: the bot, a phone, the web client) is a complete capture without a text. The
   text can come later, when the user captures the post with the extension.
 
@@ -116,8 +116,8 @@ Tests: `crates/threads-archive/tests/nats_browser_capture.rs` in `ratatoskr-thre
 
 - The content digest depends on the post and its text, not on the time, the operation or the way it came. So the same
   text gives no second analysis, and another text gives a new one.
-- `captured_at` of a fact of a capture is the newer of the capture time and the time of its current text. Knowledge takes
-  the version with the later time as the current one.
+- `captured_at` is the time that the device of the user stated. It is evidence, and no service orders by it. Knowledge takes the
+  fact with the greatest `event_id` as the current one ([rule](knowledge-ingest-limits.md#which-delivery-is-current)).
 - A completion links to a capture only when its digest is the digest of the current snapshot.
 
 Specs: `docs/specs/social-source-publishing.md` in `ratatoskr-instagram` and in `ratatoskr-threads`.
