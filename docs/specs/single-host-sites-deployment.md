@@ -42,7 +42,6 @@ Tests: `harness/crates/workspace-core/tests/sites_ingress.rs`, `integration/test
 
 ## The freeze
 
-These allocations are recorded, not applied. While `docs/DEPLOYMENT_TARGET.md` states the freeze, nothing installs the
-unit, edits the `cloudflared` configuration, creates a directory or creates a DNS record on the host. A run against
-the production inventory stops in preflight with a message that names the document, and changes nothing. The case
-`freeze_guard` in `verify.yml` covers it.
+While `docs/DEPLOYMENT_TARGET.md` states the freeze, nothing installs the unit, edits the `cloudflared` configuration,
+creates a directory or creates a DNS record on the host. A run against the production inventory stops in preflight
+with a message that names the document, and changes nothing. The case `freeze_guard` in `verify.yml` covers it.

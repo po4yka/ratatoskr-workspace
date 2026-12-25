@@ -8,9 +8,9 @@ deployment. A second run changes nothing. It does what the deploy guides of `rat
 service first starts. The decision is ADR-0009, and the behaviour is in
 `docs/specs/host-provisioning.md` and `docs/specs/release-artifacts.md`.
 
-> **The host is frozen.** While `docs/DEPLOYMENT_TARGET.md` says so, the playbook refuses the real
-> host before its first change. Only the Molecule stand-in below is exempt. The owner lifts the
-> freeze by editing that document. No command-line flag lifts it.
+> **The freeze.** While the top of `docs/DEPLOYMENT_TARGET.md` says that the host is frozen, the
+> playbook refuses the real host before its first change. Only the Molecule stand-in below is exempt.
+> The owner lifts the freeze by editing that document. No command-line flag lifts it.
 
 ## What it installs, and from where
 
@@ -214,7 +214,7 @@ must fail. `integration/fixtures/site028-real-proof/README.md` records the sourc
 
 SITE-028 server enforcement and service configuration are published with the coordinated child
 commits. Its changeset records exact snapshot pins, local acceptance and hosted CI as separate
-gates. The frozen production host remains excluded by preflight.
+gates.
 
 ## Testing it
 

@@ -283,7 +283,7 @@ pages, no real Bot API (a loopback stand-in answers `getMe`) and no host monitor
 replaces it). Its `shared-postgres` is the pgvector image, not the host's `imresamu/postgis`, so the
 gate does not say whether the host's cluster offers the `vector` extension. The playbook asks that
 cluster before its first change. The ufw case reads
-the recorded rule, not live netfilter. The freeze means none of it has run on the host.
+the recorded rule, not live netfilter. None of it has run on the host.
 
 ## What each repository has
 

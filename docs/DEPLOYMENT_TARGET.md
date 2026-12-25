@@ -279,7 +279,7 @@ than the templates and `template_postgis`. The safety gate that permits sharing 
 The source pins define these consumers in Platform's stream table. Edge provisions the durables;
 the owning service consumes them under its deployed NATS identity. The harness tests `bus_acl` and
 `bus_durables` compare the filters, ownership and vendored service fragments. This source evidence
-does not show that a durable exists on the frozen host.
+does not show that a durable exists on the host.
 
 | Durable | Consumer | Filters |
 |---|---|---|
