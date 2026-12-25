@@ -1,5 +1,5 @@
 id: real-host-2026-12
-state: implementing
+state: complete
 goal: The playbook brings the one host to a running deployment as that host is, and the database gets an encrypted copy off the host each night.
 repositories:
   - path: repos/platform
@@ -25,6 +25,10 @@ evidence:
     byte for byte, and the server took the rule of the bucket. Without a bucket the unit fails and leaves nothing on the disk.
   restore: >-
     The restore commands of docs/FIRST_DEPLOYMENT.md ran against an encrypted dump of the pinned schema of Platform.
+  playbook: >-
+    Molecule passed on Debian 13 in CI on 2026-12-25 (pull request 52 of this repository). The first run had 429 successful tasks and
+    no failed one, the second run changed nothing, and the verification had 158 successful tasks. It ignored one error, which the case
+    role_file_failure makes on purpose.
   not_covered: >-
     A real bucket, the bind mount, the tunnel, and the steps that set the installation of September aside. The host is untouched.
 open_risks:

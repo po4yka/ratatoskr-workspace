@@ -1,5 +1,5 @@
 id: host-backup-and-digest-notices-2026-12
-state: implementing
+state: complete
 goal: The files of the services leave the host encrypted each night and come back from the bucket, and the owner hears in Telegram how a scheduled digest ended.
 repositories:
   - path: repos/platform
@@ -42,8 +42,10 @@ evidence:
   other_flows: Flows F0 (157 assertions) and F3 (75 assertions) passed on the same commits.
   files_copy: >-
     In a Debian 13 container with systemd 257 the unit sent one file of each of eight services to a local S3 server. A run that was
-    killed left nothing behind, and the next one sent the file. The case files_backup of Molecule runs the unit that the playbook
-    installs.
+    killed left nothing behind, and the next one sent the file.
+  playbook: >-
+    Molecule passed on Debian 13 in CI on 2026-12-25 (pull request 53 of this repository). Its case files_backup ran the unit that the
+    playbook installs, against the local S3 server. A second run of the playbook changed nothing.
   files_restore: >-
     The tests of Platform bring the files back and refuse a changed pack. Its CI restores the dump with the command of the runbook on
     PostgreSQL 17, with owners and grants.
