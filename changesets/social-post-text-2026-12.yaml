@@ -1,0 +1,35 @@
+id: social-post-text-2026-12
+state: implementing
+goal: A user on the page of an Instagram or Threads post saves it with its text from the browser extension, and gets its analysis like that of any other capture.
+repositories:
+  - path: repos/contracts
+    role: an optional text in social.capture.requested.v1, the text of the post as the browser of the user showed it
+    pull_requests: []
+  - path: repos/social/instagram
+    role: keeps the text of a capture, asks Meta nothing for it, and hands the operation over to Knowledge
+    pull_requests: []
+  - path: repos/social/threads
+    role: the same for Threads
+    pull_requests: []
+  - path: repos/platform
+    role: takes the text next to the provenance of a capture for Instagram and Threads, and passes it on
+    pull_requests: []
+  - path: repos/clients/browser-extension
+    role: reads the text of the open post when the user opens the popup, shows it, and sends it with the save
+    pull_requests: []
+dependency_order:
+  - knowledge, which already ends an operation that a social service hands over
+  - contracts
+  - instagram and threads, which accept a command with and without a text
+  - platform
+  - browser-extension
+compatibility:
+  strategy: The member is optional at every step. A service that does not know it saves the link as before, and an Edge that does not know it ignores it.
+  source_of_text: The owner decided on 2026-12-25 that the text comes from the extension on a click. Meta offers no interface that gives it, and its oEmbed answer may only be shown.
+  scope: Only the plain text of the one post whose permalink is open. No comments, no HTML, no images, no page of another kind. A link without a text stays a saved link.
+  consent: The extension reads the page only when the user opens the popup on such a post, shows the text before it is sent, and sends nothing without the save. It needs the permission scripting next to activeTab, and no host permission.
+rollback: In the opposite order. The extension sends links again, and stored texts stay readable.
+evidence: {}
+open_risks:
+  - Instagram and Threads can change their pages at any time, and then the extension finds no text. The user can select the text instead.
+  - No test reads a real page of either provider, because a real page is personal content. The owner has to try it signed in.
