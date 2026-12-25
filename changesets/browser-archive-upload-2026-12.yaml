@@ -20,7 +20,8 @@ repositories:
       - https://github.com/po4yka/ratatoskr-platform/pull/65
   - path: repos/clients/web
     role: digests a file of up to 10 GiB in pieces and offers the upload on the imports page of both archives
-    pull_requests: []
+    pull_requests:
+      - https://github.com/po4yka/ratatoskr-web/pull/44
 dependency_order:
   - contracts
   - the two receivers, in any order
