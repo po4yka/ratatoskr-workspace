@@ -31,6 +31,17 @@ repository that ships deploy files takes part.
 
 Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 
+## The cluster before the first change
+
+The first tasks on the host only read. A run ends before its first change, and names each problem, when the
+`shared-postgres` container:
+
+- is not running or accepts no connection;
+- runs another major version than 17;
+- does not offer the extension `vector`, which the role file of Knowledge creates;
+- holds a database `ratatoskr` and the host has no record that this playbook made it. Edge applies its schema only when
+  it finds none, so the schema of an earlier installation would stay.
+
 ## Order
 
 1. Platform's `01-database-and-roles.sql`.

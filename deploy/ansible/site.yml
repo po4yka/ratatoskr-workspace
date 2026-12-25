@@ -19,6 +19,11 @@
   become: true
   any_errors_fatal: true
   tasks:
+    - name: The cluster, before the first change
+      ansible.builtin.include_role:
+        name: postgres
+        tasks_from: before
+
     - name: Users, groups, directories, the target and the firewall rule
       ansible.builtin.include_role:
         name: host

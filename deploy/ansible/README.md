@@ -98,8 +98,12 @@ cd deploy/ansible
 RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault-pass
 ```
 
-PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook checks
-that it is running, and it does not create it. The monitoring role edits three things in the stack
+[The first deployment](../../docs/FIRST_DEPLOYMENT.md) has the steps around the playbook: the look at
+the host, the backup, the bot, the smoke test and the way back.
+
+PostgreSQL is the `shared-postgres` container that already runs on the host. The playbook does not
+create it. Before the first change it checks that the container runs PostgreSQL 17 with pgvector, and
+that it holds no database `ratatoskr` of an earlier installation. The monitoring role edits three things in the stack
 at `ratatoskr_monitoring_dir`: Platform's scrape job, Platform's bus alert rule file, and
 `extra_hosts` on the `victoriametrics` service. It skips them when that stack is absent.
 
@@ -154,6 +158,7 @@ and runs the verify cases in `molecule/default/verify.yml`:
   release, and its rule in the tunnel;
 - no restart on a rerun;
 - the freeze guard;
+- a cluster without pgvector, and a database that the playbook did not make;
 - a pin that disagrees with the lock;
 - a tampered artifact cache;
 - no secret in a verbose run's output;
@@ -171,3 +176,4 @@ The workspace CI job `molecule` runs the same scenario on a native arm64 runner.
   channel-digests are readable by its group only until those peers are enrolled.
 - It does not install Platform's backup units (`deploy/backup/`). Their own README covers them.
 - It does not create the tunnel, its credentials or a DNS record.
+- It does not register the webhook of the Telegram bot and adds no tunnel rule for it.

@@ -1,21 +1,5 @@
 # PostgreSQL is the shared-postgres container that already runs on the host (DEPLOYMENT_TARGET.md).
-# The playbook checks that it is there and runs Platform's SQL through it; it does not create it.
-
-- name: The shared-postgres container is running
-  ansible.builtin.command:
-    argv: [docker, inspect, -f, "{{ '{{' }}.State.Running{{ '}}' }}", "{{ ratatoskr_postgres_container }}"]
-  register: ratatoskr_pg_running
-  changed_when: false
-  failed_when: ratatoskr_pg_running.rc != 0 or ratatoskr_pg_running.stdout | trim != 'true'
-
-- name: It accepts connections
-  ansible.builtin.command:
-    argv: [docker, exec, "{{ ratatoskr_postgres_container }}", pg_isready, -U, postgres]
-  register: ratatoskr_pg_ready
-  until: ratatoskr_pg_ready.rc == 0
-  retries: 30
-  delay: 2
-  changed_when: false
+# before.yml checked it; the playbook runs Platform's SQL through it and does not create it.
 
 - name: Platform's SQL files, unchanged from the pinned commit
   ansible.builtin.copy:

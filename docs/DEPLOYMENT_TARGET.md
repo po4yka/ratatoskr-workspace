@@ -220,10 +220,14 @@ that permits it: that cluster has exactly one superuser and one login role and h
 tenant's databases, so a database owned by a Ratatoskr role is as isolated as a separate instance
 would be, and a second `shared_buffers`, WAL writer and checkpointer on four cores is avoided.
 
-Two properties of that cluster are now contracts:
+Three properties of that cluster are now contracts:
 
 - **Major version 17.** Development and CI must pin the same major, or the only verification the SQL
   gets is against a version the deployment does not run.
+- **The image has pgvector.** Knowledge needs the extension `vector`. Of the tags of
+  `imresamu/postgis`, only those with `bundle0` in the name have it. Nobody has looked yet which tag the
+  host runs. The playbook asks before its first change, and [the first deployment](FIRST_DEPLOYMENT.md#4-the-cluster)
+  says how to add the package.
 - **Collation is stated, never inherited.** The cluster's existing databases use the libc provider
   (`datlocprovider=c`, glibc 2.36). Ratatoskr's database is **not** created that way: it is created
   explicitly with `template template0 locale_provider icu icu_locale 'und-x-icu'`, which the same

@@ -1247,6 +1247,38 @@
           'RATATOSKR__PROVIDER__OPENROUTER__OUTPUT_MICRO_USD_PER_MTOKEN=220000']
         fail_msg: "{{ models.stdout }}"
 
+    # --- cluster_before -----------------------------------------------------------------------------
+    - name: "cluster_before: a cluster whose image has no pgvector"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}", "{{ vector_control }}.away"]
+      vars: &vector_control
+        vector_control: /usr/share/postgresql/17/extension/vector.control
+      changed_when: true
+
+    # Another state directory has no record of the SQL file that made the database.
+    - name: "cluster_before: and a database that this playbook did not make"
+      ansible.builtin.shell:
+        cmd: "{{ playbook }} -e ratatoskr_state_dir=/var/lib/ratatoskr-other > {{ scratch }}/cluster.log 2>&1"
+      register: cluster
+      failed_when: false
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "cluster_before: pgvector is back"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, mv, "{{ vector_control }}.away", "{{ vector_control }}"]
+      vars: *vector_control
+      changed_when: true
+
+    - name: "cluster_before: refused before any change, naming both"
+      ansible.builtin.assert:
+        that:
+          - cluster.rc != 0
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('has no extension vector')
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is search('an earlier installation')
+          - lookup('ansible.builtin.file', scratch ~ '/cluster.log') is not search('changed=[1-9]')
+
     # --- pins_match_lock ----------------------------------------------------------------------------
     - name: "pins_match_lock: a lock whose extractor commit is not the submodule's"
       ansible.builtin.shell:
