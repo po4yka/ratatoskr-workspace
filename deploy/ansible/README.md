@@ -84,9 +84,10 @@ curl -s https://openrouter.ai/api/v1/models/<model>/endpoints \
   | jq '[.data.endpoints[].pricing | {input: (.prompt | tonumber * 1e12 | round), output: (.completion | tonumber * 1e12 | round)}]'
 ```
 
-`reasoning_effort` says how long the model reasons before it answers. The reasoning counts against the
-limit of the answer, and many models do it unless the request says otherwise. OpenRouter lists the
-values that a model takes:
+`reasoning_effort` says how long the model reasons before it answers, and is `low` when the vault file
+does not name it. The reasoning is paid as output and counts against the limit of the answer. Do not
+set `none` for a model that always reasons: OpenRouter answers 400, and Knowledge rejects each text for
+good. OpenRouter lists the values that a model takes:
 
 ```bash
 curl -s https://openrouter.ai/api/v1/models | jq '.data[] | select(.id == "<model>") | .reasoning'
