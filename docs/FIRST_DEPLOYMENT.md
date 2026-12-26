@@ -41,7 +41,7 @@ the host.
 
 ## 2. Look at the host
 
-On the host. Nothing here changes it. The owner looked at it on 2026-12-25, and this page is written for what was there:
+On the host. Nothing here changes it. The owner looked at it on 2026-12-25 and 2026-12-26, and this page is written for what was there:
 Debian 13, the NVMe disk at `/srv`, and an installation of Ratatoskr of 27 September 2026.
 
 ```bash
@@ -56,12 +56,15 @@ sudo ss -ltnp; findmnt /srv; df -h / /srv; free -m
 - The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a service of September holds them.
 - When something differs, correct the document or the host first.
 
-The host also has a copy job of the owner, `raspi-backup.timer`. This shows what it copies, and whether it would copy the
-directory of the database while the database writes to it:
+The host also has a copy job of the owner, `raspi-backup.timer`, which does not belong to Ratatoskr. This shows what it copies:
 
 ```bash
-systemctl cat raspi-backup.service raspi-backup.timer --no-pager
+systemctl cat raspi-backup.service raspi-backup.timer --no-pager; sudo cat /usr/local/sbin/raspi-backup
 ```
+
+It dumps the database of the container `ratatoskr-postgres`, then copies the data of another service, and stops at the first
+error. It does not read the directories of Ratatoskr below `/srv`. Section 4 gives that container another name, so the job
+changes first.
 
 ## 3. Copy the installation of September
 
@@ -83,7 +86,23 @@ The last lines must say `PostgreSQL database cluster dump complete`.
 On the host. Nothing is deleted: the units, the programs, the configuration and the data move into one directory, and the
 two containers stay, stopped and with other names. The playbook refuses a host where one of them is still in its place.
 
-Stop it, and keep it from starting at the next boot:
+Take the old database out of the copy job of the owner. Otherwise the job fails each night from now on, and the data of the
+other service has no copy either. The new database has its own copy (section 10):
+
+```bash
+sudo cp -p /usr/local/sbin/raspi-backup /srv/ratatoskr-2026-09/raspi-backup && sudo sed -i '/^\/usr\/bin\/docker exec ratatoskr-postgres /d' /usr/local/sbin/raspi-backup && sudo diff /srv/ratatoskr-2026-09/raspi-backup /usr/local/sbin/raspi-backup
+```
+
+It must print one deleted line. Then run the job once, and look at its result:
+
+```bash
+sudo systemctl start raspi-backup.service; systemctl show raspi-backup.service -p Result -p ExecMainStatus; sudo ls -lt /var/backups/raspi | head -4
+```
+
+It must print `Result=success`, and the newest copy must not end in `.tmp`. A file that changes while the job reads it also
+fails the job, with `file changed as we read it` in its journal, and has nothing to do with this change.
+
+Stop the installation, and keep it from starting at the next boot:
 
 ```bash
 sudo systemctl disable --now $(systemctl list-unit-files 'ratatoskr-*.service' --no-legend | awk '{print $1}')
@@ -109,7 +128,8 @@ sudo mkdir /srv/ratatoskr-data /mnt/nvme && echo '/srv/ratatoskr-data /mnt/nvme 
 sudo systemctl daemon-reload && sudo mount /mnt/nvme && findmnt -no SOURCE /mnt/nvme && systemctl list-units --all --no-legend 'ratatoskr*'
 ```
 
-It must print `/dev/nvme0n1p1[/ratatoskr-data]` and no unit.
+It must print `/dev/nvme0n1p1[/ratatoskr-data]` and no unit. A unit that stopped with an error can stay in the list as
+`not-found failed`: `sudo systemctl reset-failed 'ratatoskr*'` takes it out.
 
 ## 5. Run the playbook
 
@@ -339,7 +359,8 @@ The way back is to stop everything. Nothing that existed before is lost.
 To try again, correct the cause and start at section 5.
 
 The installation of September comes back when its files return from `/srv/ratatoskr-2026-09` to the places of section 4, the
-two containers get their names again, and `ratatoskr-infra.service` and the other units are enabled. First move
+two containers get their names again, and `ratatoskr-infra.service` and the other units are enabled. The old
+`raspi-backup` goes back to `/usr/local/sbin`. First move
 `/etc/ratatoskr`, `/usr/local/bin/ratatoskr-*` and the new units away in the same manner, and stop the new containers
 `shared-postgres` and `ratatoskr-nats`.
 
