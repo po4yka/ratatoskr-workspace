@@ -98,7 +98,7 @@ id = "knowledge"
 path = "repos/knowledge"
 remote = "https://github.com/po4yka/ratatoskr-knowledge.git"
 default_branch = "main"
-commit = "45c1e9466ff4fe8d1811e6ef7c8f356313ab570a"
+commit = "d4637e8a3507a14e4146c63fb422e74a32ba460a"
 digests = [
   { path = "schemas/article-analysis.v1.schema.json", kind = "file", sha256 = "503d5e81bdd331dba3429372462165e7fc8c34482959f252638da99b5bc43233" },
 ]
@@ -141,9 +141,9 @@ id = "platform"
 path = "repos/platform"
 remote = "https://github.com/po4yka/ratatoskr-platform.git"
 default_branch = "main"
-commit = "bd4cc48b8499abc20a28ccd5c3228fda1117c87c"
+commit = "11a28f4afd229440fbc781b8f9fb4b0282622f2a"
 digests = [
-  { path = "openapi/openapi.json", kind = "file", sha256 = "778fc85880ab46b7b71406a39d36ef5fb72b2a637580eacd26584dceebbfab93" },
+  { path = "openapi/openapi.json", kind = "file", sha256 = "37be9bb30ce46c13c0617e424d6e4a11f738f4103dbbaa5907c84b0c43dd63f9" },
 ]
 
 [[repositories]]
@@ -173,7 +173,7 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "f65f1ddcdcf52238e0b23c5f9d05ea4b7fc69610"
+commit = "a8216cb71ed29d2ff300b76b1d4787c3f9f4ac8c"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "39335deab0372f922d694fd537db6075ddb6e0c4ad2610c4a72c6d5f53620226" },
 ]

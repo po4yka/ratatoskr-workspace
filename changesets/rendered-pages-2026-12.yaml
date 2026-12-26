@@ -14,6 +14,7 @@ compatibility:
 rollback: Take ratatoskr_render_pages out of the vault file and run the playbook. The worker can then stay, or its unit is disabled by hand.
 evidence:
   tested: >-
+    The leg of the rendered pages in flow F8 of integration/native on 2026-12-26, with a real Chromium on x86_64 and extractor 2b219e9.
     The browser_worker cases of deploy/ansible/molecule/default/verify.yml. The pages themselves are tested in the CI of ratatoskr-extractor
     with the Chromium of Debian 13 on linux/arm64.
   not_covered: >-
