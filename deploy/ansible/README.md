@@ -251,7 +251,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
   started by the run that finds the owner's user;
 - the browser worker: Chromium runs in its sandbox, the worker waits for work, and its user reaches
   only the bus. No page is rendered, and the kernel of the runner has pages of 4 KiB;
-- the reader of feeds, which refuses a request without the secret;
+- the reader of feeds, which refuses a request without the secret, and Edge, which offers feeds and
+  questions to a signed-in user;
 - the monitoring lines, and one scrape of `ratatoskr-readiness`;
 - the provisioning order;
 - a role file that fails;

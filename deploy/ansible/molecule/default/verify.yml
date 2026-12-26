@@ -1686,7 +1686,10 @@
           - >-
             insert into identity.users values ('01977777-7777-7777-8777-777777777777', 'active', now(), now());
             insert into identity.identities values ('01977777-7777-7777-8777-777777777778',
-            '01977777-7777-7777-8777-777777777777', 'telegram', '700100200', now(), null)
+            '01977777-7777-7777-8777-777777777777', 'telegram', '700100200', now(), null);
+            insert into identity.sessions (session_id, user_id, kind, audience, issued_at, expires_at, token_hash)
+            values ('01977777-7777-7777-8777-777777777779', '01977777-7777-7777-8777-777777777777', 'browser', 'edge',
+            now(), now() + interval '6 hours', sha256('molecule-session'))
       changed_when: true
 
     # The same run turns rendering on, and finds other kernel rules than the pinned ones.
@@ -1737,6 +1740,19 @@
       register: worker_after
       changed_when: false
       failed_when: worker_after.stdout_lines != ['0', 'restarted', 'RATATOSKR__RENDER__ENABLED=true']
+
+    # --- capabilities, with a session of that user --------------------------------------------------
+    # Edge names these only when the other service answers: the extractor accepts the secret of the
+    # feed reader, and Knowledge takes questions.
+    - name: "capabilities: feeds and questions are offered"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/v1/capabilities
+        headers: {Authorization: Bearer molecule-session}
+        return_content: true
+      register: capabilities
+      until: capabilities.content is search('"feeds.manage"') and capabilities.content is search('"library.ask"')
+      retries: 45
+      delay: 2
 
     # --- waits_for_operator, after the run that met the user of the owner ---------------------------
     - name: "waits_for_operator: what that run configured and started"

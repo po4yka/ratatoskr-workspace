@@ -89,6 +89,15 @@ The web client comes after the services: its page reads the API of Edge
 
 Tests: `browser_worker` in `deploy/ansible/molecule/default/verify.yml`.
 
+## Feeds and questions
+
+- The extractor and Edge get one secret for the feed reader, which the host makes. All feeds of a user together begin at most 20
+  captures on a day.
+- Knowledge takes questions. No time is set after which one is deleted, so only the user deletes them.
+
+Tests: `feed_reader` and `capabilities` in `deploy/ansible/molecule/default/verify.yml`, and
+`harness/crates/workspace-core/tests/shared_secrets.rs`.
+
 ## Services that wait for the owner
 
 Two things exist only after the owner acted: the owner's user, which Edge makes at the first message to the bot, and

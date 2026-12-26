@@ -44,7 +44,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "extractor",
         "repos/extractor",
-        "40481f74fae5e9f67087e1a0ec8eea8d34c5119e",
+        "2b219e9e5cd548f819c59401c5807921c9b9e5ac",
     ),
     (
         "github",
@@ -59,7 +59,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "knowledge",
         "repos/knowledge",
-        "c39b0cdef5a5e11ed084d331a0273a253ba15601",
+        "45c1e9466ff4fe8d1811e6ef7c8f356313ab570a",
     ),
     (
         "mobile",
@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "8635129af75e4149e57d9dd2129e230543225d76",
+        "bd4cc48b8499abc20a28ccd5c3228fda1117c87c",
     ),
     (
         "site-sdk",

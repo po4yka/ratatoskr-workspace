@@ -1,9 +1,10 @@
-//! Shared secrets (XR-021 CONTRACTS R3-18 rule 3): four pairs of keys must carry one value, and a pair that is spelled differently on its two sides is a service that answers 401 forever.
+//! Shared secrets (XR-021 CONTRACTS R3-18 rule 3): five pairs of keys must carry one value, and a pair that is spelled differently on its two sides is a service that answers 401 forever.
 //!
 //! - Edge `RATATOSKR__CHANNEL_DIGESTS__SERVICE_SECRET` and the channel-digests API `RATATOSKR__AUTH__SERVICE_SECRET`.
 //! - Knowledge `RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET` and the same API key.
 //! - The channel-digests API `RATATOSKR__KNOWLEDGE__RESULT_READER_SERVICE_SECRET` and Knowledge `RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET`.
 //! - Knowledge `RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET` and GitHub `RATATOSKR__INTERNAL__READER_SERVICE_SECRET`.
+//! - Edge `RATATOSKR__FEEDS__READER__SERVICE_SECRET` and the extractor `RATATOSKR__API__FEED_READER_SERVICE_SECRET`. Feeds are optional, so both examples state these two as comments.
 //!
 //! What this check can and cannot see. It requires that each key of every pair is set on an active line of the owning repository's deploy example, so a key renamed on one side only fails here. It CANNOT compare values: every example holds the placeholder `CHANGE-ME`, and a real value never enters a repository. For the host it compares where the values come from: the inventory of `deploy/ansible/` gives both sides of a pair the content of one file. Another deployment is checked only at run time (a 401 between the services) and by the manual native smoke, which renders one random value into both sides of each pair.
 
@@ -68,12 +69,26 @@ const KNOWLEDGE_TO_GITHUB: (Side, Side) = (
         "RATATOSKR__INTERNAL__READER_SERVICE_SECRET",
     ),
 );
+const EDGE_TO_EXTRACTOR: (Side, Side) = (
+    (
+        "platform",
+        "deploy/systemd/edge.conf.example",
+        "RATATOSKR__FEEDS__READER__SERVICE_SECRET",
+    ),
+    (
+        "extractor",
+        "deploy/systemd/extractor.conf.example",
+        "RATATOSKR__API__FEED_READER_SERVICE_SECRET",
+    ),
+);
 const PAIRS: [(Side, Side); 4] = [
     EDGE_TO_DIGESTS,
     KNOWLEDGE_TO_DIGESTS,
     DIGESTS_TO_KNOWLEDGE,
     KNOWLEDGE_TO_GITHUB,
 ];
+/// The pairs of an optional part, whose keys the examples state as comments.
+const OPTIONAL_PAIRS: [(Side, Side); 1] = [EDGE_TO_EXTRACTOR];
 
 /// The enrolment of `deploy/ansible/`: what the playbook writes into the configuration of a service.
 #[derive(Debug, Deserialize)]
@@ -157,11 +172,28 @@ fn paired_secret_keys_exist_on_both_sides() {
 }
 
 #[test]
+fn paired_keys_of_an_optional_part_are_stated_on_both_sides() {
+    let uncommented = |repository: &str, relative: &str| {
+        read_example(repository, relative)
+            .lines()
+            .map(|line| line.trim_start_matches(['#', ' ']))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let problems = missing_keys(&uncommented, &OPTIONAL_PAIRS);
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
 fn the_host_gives_both_sides_of_a_pair_the_same_file() {
     let path = workspace_root().join("deploy/ansible/group_vars/all/services.json");
     let text = fs::read_to_string(&path).expect("services.json is readable");
     let mut inventory = serde_json::from_str::<Inventory>(&text).expect("services.json is valid");
-    let problems = unequal_sources(&inventory, &PAIRS);
+    let problems = [
+        unequal_sources(&inventory, &PAIRS),
+        unequal_sources(&inventory, &OPTIONAL_PAIRS),
+    ]
+    .concat();
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 
     for service in &mut inventory.services {

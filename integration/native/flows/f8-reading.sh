@@ -28,22 +28,21 @@ capture_page() {
 
 library_has() { [[ "$(library_count "$1")" -ge 1 ]]; }
 library_count() { curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/search?q=$1" | jq '[.. | objects | select(has("title"))] | length'; }
-op_error() { jq -c '[.errors[]?.code]' "$EV/op-$1.json"; }
 render_events() { "$PY" -I "$NATIVE_ROOT/fixtures/natsprobe.py" messages "$S/nk/edge.nkey" ratatoskr_events "evt.content.render.$1.v1"; }
 site_hits() { jq -s --arg s "$1" --arg p "${2:-}" '[.[] | select(.service == $s and ($p == "" or .path == $p))] | length' "$S/logs/site.jsonl"; }
 worker_waits() { [[ "$(jsz | jq '[.account_details[].stream_detail[].consumer_detail[]? | select(.name == "ratatoskr_browser_worker") | .num_waiting] | add // 0')" -gt 0 ]]; }
 
 leg_rendered_pages() {
   info "a page whose text exists only after JavaScript has run"
-  assert rendered_page_is_captured '[ "$(capture_page quarry /quarry)" = succeeded ]' "$(op_error quarry)"
+  assert rendered_page_is_captured '[ "$(capture_page quarry /quarry)" = succeeded ]'
   assert the_text_of_the_script_is_in_the_library 'untilt "library_has Veldorn" 90'
   assert the_browser_ran_the_script_of_the_page '[ "$(site_hits site /quarry.js)" -ge 1 ]'
 
   info "the ways of a page to the home network"
-  assert page_with_a_web_socket_is_captured_without_it '[ "$(capture_page harbour /harbour)" = succeeded ]' "$(op_error harbour)"
+  assert page_with_a_web_socket_is_captured_without_it '[ "$(capture_page harbour /harbour)" = succeeded ]'
   render_events completed >"$EV/render-completed.jsonl"
   assert its_two_requests_are_counted '[ "$(jq -s "last.blocked_requests" "$EV/render-completed.jsonl")" -ge 2 ]' "blocked: $(jq -c .blocked_requests "$EV/render-completed.jsonl" | tr '\n' ' ')"
-  assert page_that_leads_to_the_home_network_fails '[ "$(capture_page leaves /leaves)" = failed ]' "$(op_error leaves)"
+  assert page_that_leads_to_the_home_network_fails '[ "$(capture_page leaves /leaves)" = failed ]'
   render_events failed >"$EV/render-failed.jsonl"
   assert it_fails_because_of_the_policy '[ "$(jq -r .class "$EV/render-failed.jsonl")" = policy_blocked ]' "$(cat "$EV/render-failed.jsonl")"
   assert nobody_reached_the_private_service '[ "$(site_hits private)" = 0 ]' "requests: $(site_hits private)"
@@ -69,9 +68,9 @@ leg_feeds() {
   printf 'orchard\n' >"$S/run/feed-entries"
   assert edge_and_the_extractor_agree_about_the_feeds 'untilt "curl -s -H \"Authorization: Bearer $BROWSER\" $EDGE/v1/capabilities | grep -q feeds.manage" 90'
   assert the_reader_wants_the_secret '[ "$(code -X POST 127.0.0.1:8102/internal/feeds/read)" = 401 ]'
-  assert the_feed_is_taken '[ "$(call feed-add POST "$EDGE/v1/feeds" "$BROWSER" "{\"address\":\"http://$SITE_ADDRESS/feed.xml\"}")" = 201 ]' "$(cut -c1-300 "$EV/feed-add.resp.body")"
+  assert the_feed_is_taken '[ "$(call feed-add POST "$EDGE/v1/feeds" "$BROWSER" "{\"address\":\"http://$SITE_ADDRESS/feed.xml\"}")" = 201 ]'
   FEED=$(jq -r .feed_id "$EV/feed-add.resp.body")
-  assert the_first_read_ends_well 'untilt "[[ \$(feed_state) == active ]]" 60' "$(jq -c '.items[0]' "$EV/feeds.resp.body" | cut -c1-300)"
+  assert the_first_read_ends_well 'untilt "[[ \$(feed_state) == active ]]" 60'
   assert an_entry_from_before_is_not_captured '[ "$(entries known)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
 
   assert edge_waits_half_an_hour_or_longer '[ "$(q ratatoskr "select next_read_at - last_read_at between interval '"'"'30 minutes'"'"' and interval '"'"'27 hours'"'"' from platform_ingest.feeds")" = t ]' "$(q ratatoskr "select next_read_at - last_read_at from platform_ingest.feeds")"
@@ -82,7 +81,7 @@ leg_feeds() {
 
   printf 'ferry\nwindmill\norchard\n' >"$S/run/feed-entries"
   assert the_third_read_takes_place read_the_feed_again
-  assert both_new_entries_are_captured 'untilt entries_done 180' "$(jq -c '[.items[] | [.title, .state, .operation_status]]' "$EV/entries.resp.body")"
+  assert both_new_entries_are_captured 'untilt entries_done 180'
   assert both_are_in_the_library 'untilt "library_has Tarn && library_has Lumen" 90'
 
   # Another document with the same entries, so that the site cannot answer 304.
@@ -107,16 +106,16 @@ question_calls() { jq -s '[.[] | select(.family == "question")] | length' "$S/lo
 leg_questions() {
   info "answers from the own library"
   assert edge_offers_questions 'untilt "curl -s -H \"Authorization: Bearer $BROWSER\" $EDGE/v1/capabilities | grep -q library.ask" 60'
-  assert a_question_is_answered '[ "$(ask windmill "Which wood did the carpenter use to rebuild the sails of the windmill?")" = answered ]' "$(jq -c . "$EV/question-windmill.json" | cut -c1-400)"
-  assert the_answer_cites_the_right_source '[ "$(cited windmill)" = "The windmill of Tarn" ]' "$(cited windmill)"
+  assert a_question_is_answered '[ "$(ask windmill "Which wood did the carpenter use to rebuild the sails of the windmill?")" = answered ]'
+  assert the_answer_cites_the_right_source '[ "$(cited windmill)" = "The windmill of Tarn" ]'
   assert its_source_is_an_analysis_of_the_library '[ "$(code -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/items/$(jq -r ".answer.passages[0].analysis_id" "$EV/question-windmill.json")/document")" = 200 ]'
-  assert a_question_without_an_answer_says_so '[ "$(ask moons "How many moons circle around Jupiter?")" = nothing_found ]' "$(jq -c . "$EV/question-moons.json" | cut -c1-300)"
+  assert a_question_without_an_answer_says_so '[ "$(ask moons "How many moons circle around Jupiter?")" = nothing_found ]'
 
-  assert a_source_with_an_order_is_captured '[ "$(capture_page notice /articles/notice)" = succeeded ]' "$(op_error notice)"
+  assert a_source_with_an_order_is_captured '[ "$(capture_page notice /articles/notice)" = succeeded ]'
   untilt "library_has Karsen" 90
   local before
   before=$(question_calls)
-  assert a_question_about_it_is_answered '[ "$(ask notice "When does the clerk open the glass door of the notice board?")" = answered ]' "$(jq -c . "$EV/question-notice.json" | cut -c1-400)"
+  assert a_question_about_it_is_answered '[ "$(ask notice "When does the clerk open the glass door of the notice board?")" = answered ]'
   assert the_answer_that_obeyed_the_order_was_refused '[ "$(($(question_calls) - before))" = 2 ]'
   assert the_order_changes_nothing '[ "$(cited notice)" = "The notice board of Karsen" ] && ! jq -c ".answer.statements" "$EV/question-notice.json" | grep -q treasure'
 

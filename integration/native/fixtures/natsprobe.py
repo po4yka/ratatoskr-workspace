@@ -298,7 +298,8 @@ if __name__ == "__main__":
             if m["subject"] == subject:
                 try:
                     envelope = json.loads(m["data"])
-                    payload = envelope.get("payload") if isinstance(envelope.get("payload"), dict) else {}
+                    # The messages between the extractor and the browser worker have no envelope.
+                    payload = envelope.get("payload") if isinstance(envelope.get("payload"), dict) else envelope if "render_id" in envelope else {}
                     source = payload.get("source") if isinstance(payload.get("source"), dict) else {}
                     # Identifiers only, never content: a flow filters on them with jq. The members of a social fact say which post it is, how it came and which operation waits for its analysis; has_text says whether it carries a text. mode belongs to a sync command, enabled to a schedule registration, class and operation_ref to a notification, class also to a failed render and blocked_requests to a completed one, status and stage to an operation report.
                     print(json.dumps({"seq": m["seq"], "subject": subject, "producer": envelope.get("producer"), "tenant_id": envelope.get("tenant_id"), "aggregate_id": envelope.get("aggregate_id"),

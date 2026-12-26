@@ -42,9 +42,10 @@ const REQUIRED_PORTS: &[u16] = &[
 
 /// Keys that name the address of another service's listener. They must be allocated but they do
 /// not claim a port: the owning service binds it.
-const UPSTREAM_ADDRESS_KEY_PREFIXES: [&str; 2] = [
+const UPSTREAM_ADDRESS_KEY_PREFIXES: [&str; 3] = [
     "RATATOSKR__GATEWAY__ROUTES__",
     "RATATOSKR__CHANNEL_DIGESTS__LISTENER",
+    "RATATOSKR__FEEDS__READER__LISTENER",
 ];
 
 #[derive(Debug)]
