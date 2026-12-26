@@ -414,3 +414,36 @@ for run in 1 2 3 4 5; do sudo systemd-run --quiet --wait --pipe --collect --uid=
 To turn it on, write `ratatoskr_render_pages: true` into the vault file and run the playbook (section 5). It restarts only the
 extractor. Then send the bot a link to a page that needs JavaScript. A crash can come later than these short runs, so look
 at the restarts again during the first days. To turn it off, take the line out and run the playbook.
+
+## 14. From the first installation to feeds and questions
+
+The version after the first one adds feeds, questions to the own library, the costs of the models and rendered pages.
+The schemas of Platform and Knowledge change with it, so the database and the bus are made new. Do this only after the smoke
+test of section 9 has passed with the first version.
+
+| What | After it |
+|---|---|
+| The user, sessions, passkeys and the devices of the clients | Gone. `/start`, `/login` and a new passkey make them again. The user gets another UUID |
+| Every capture, document, analysis, reading state, notification and operation | Gone. Send the links again |
+| The archives of ChatGPT and Claude, and the exports of Instagram and Threads | Gone from the library. Upload each export again: the own computer or the provider still has it |
+| The connections of GitHub, X, Threads and each Obsidian vault, and what was read through them | Gone. Connect each one again (section 8). The notes themselves stay at Obsidian, and the posts at X and Threads |
+| Channel digests and their subscriptions | Gone. The subscriptions come again from the Telegram account |
+| What the bus holds | Gone |
+| The day's use of the limits of the models | Starts at zero, because it was counted in the database |
+| The files below `/mnt/nvme/ratatoskr`, with the mirrors and snapshots of Vault | Stay on the disk. Nothing in the new database knows them |
+| `/etc/ratatoskr` with every password, seed and key, also the five files of section 10 | Stays. The playbook makes no existing one again. Do not delete it |
+| The Telegram session of channel digests in `/var/lib/ratatoskr-channel-digests` | Stays, so no new sign-in |
+| The bot, its webhook, the tunnel and the vault file | Stay |
+
+1. Make a copy of the database, with the first two commands of section 10. It is the only way back to the old data.
+2. Disconnect each Obsidian vault in the web client, and then run the three commands of section 12 on the host.
+3. Check out the new approved commit, and do sections 5, 7 and 8. The vault file needs no new value. The second run of section 7 is
+   needed again, because the UUID of the user is another one.
+4. Do rows 1 to 6 of the smoke test in section 9.
+5. In the web client, subscribe to one feed, ask one question whose answer is in the library, and open the page of the costs.
+   The feed reads its first entries within a minute, and captures only what appears later.
+
+Rendered pages stay off. Section 13 has the check, and turns them on in a later run.
+
+To go back, check out the earlier commit, repeat the three commands of section 12 with other names for the two copies, and run
+the playbook.

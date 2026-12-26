@@ -1,0 +1,22 @@
+id: model-usage-2026-12
+state: in_progress
+goal: The owner sees what the models cost and how much of each limit is used.
+repositories:
+  - path: repos/knowledge
+    role: reports the calls, the costs and the limits from its ledger
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/54"]
+  - path: repos/platform
+    role: gives the report to the owner alone
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/73"]
+dependency_order:
+  - knowledge
+  - platform, which answers 502 while Knowledge has no such route
+  - the web client
+compatibility:
+  strategy: One new route on each side. The report reads rows that Knowledge already writes.
+rollback: The earlier pins. The ledger does not change.
+evidence:
+  tested: Planned as the leg of the costs in flow F8 of integration/native. It has not run yet.
+  not_covered: The bill of the provider. The report shows the counted tokens times the configured prices.
+open_risks:
+  - The report is an estimate, and its limits are only as true as the prices in the vault file.

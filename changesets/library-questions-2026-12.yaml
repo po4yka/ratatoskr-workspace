@@ -1,0 +1,24 @@
+id: library-questions-2026-12
+state: in_progress
+goal: The user asks the own library a question and gets an answer whose statements name their sources.
+repositories:
+  - path: repos/knowledge
+    role: finds the passages, asks the model, checks the answer and keeps the history
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/55", "https://github.com/po4yka/ratatoskr-knowledge/pull/56", "https://github.com/po4yka/ratatoskr-knowledge/pull/57", "https://github.com/po4yka/ratatoskr-knowledge/pull/59", "https://github.com/po4yka/ratatoskr-knowledge/pull/60"]
+  - path: repos/platform
+    role: offers the public routes, and stores nothing about a question
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/76"]
+dependency_order:
+  - knowledge, whose routes exist and take a question only when RATATOSKR__QUESTIONS__ENABLED is true
+  - platform, which offers library.ask only when Knowledge names it
+  - the web client and the bot, which look at that capability
+compatibility:
+  strategy: New routes only. No message changes.
+  storage: Knowledge's schema has new tables, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 14).
+rollback: Set RATATOSKR__QUESTIONS__ENABLED to false. No question is taken then, and the stored ones can still be read and deleted.
+evidence:
+  tested: Planned as the leg of the questions in flow F8 of integration/native. It has not run yet.
+  not_covered: How good an answer of the real model is. The model of F8 is a fake. The live check of Knowledge measured it once, on 2026-12-26.
+open_risks:
+  - The checks do not prove that a source says what a statement claims. The answer shows its sources, so that a reader can look.
+  - A question uses the limit of new work, so many questions leave less for new sources on that day.

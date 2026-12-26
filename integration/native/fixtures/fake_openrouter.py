@@ -28,7 +28,7 @@ def answer_question(lines):
     score, _, best = max(scored, default=(0, 0, None), key=lambda entry: entry[:2])
     if score < 3:
         return {"statements": []}
-    return {"statements": [{"text": best["text"].split(". ")[0][:300], "passages": [best["passage"]]}]}
+    return {"statements": [{"text": re.match(r".*?[.!?](?=\s|$)|.*", best["text"], re.S).group(0), "passages": [best["passage"]]}]}
 
 
 def json_lines(text):
