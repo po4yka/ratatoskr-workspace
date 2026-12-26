@@ -1072,6 +1072,34 @@
           ansible.builtin.fail:
             msg: "{{ worker_says.stdout_lines }}"
 
+    # The command of docs/FIRST_DEPLOYMENT.md, section 13.
+    - name: "browser_worker: its user may create the namespaces that Chromium needs"
+      ansible.builtin.command:
+        argv:
+          - systemd-run
+          - --quiet
+          - --wait
+          - --pipe
+          - --collect
+          - --uid=ratatoskr-browser-worker
+          - --property=NoNewPrivileges=yes
+          - --property=CapabilityBoundingSet=
+          - --property=PrivateDevices=yes
+          - --property=RestrictNamespaces=user pid net
+          - --property=SystemCallFilter=@system-service chroot
+          - --property=SystemCallErrorNumber=EPERM
+          - /usr/bin/unshare
+          - --user
+          - --map-root-user
+          - --pid
+          - --net
+          - --fork
+          - /usr/bin/echo
+          - allowed
+      register: worker_namespaces
+      changed_when: false
+      failed_when: worker_namespaces.stdout != 'allowed'
+
     - name: "browser_worker: its processes, its restarts, and the firewall service of Debian, which stays off"
       ansible.builtin.shell:
         cmd: |

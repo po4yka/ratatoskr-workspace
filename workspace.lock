@@ -173,7 +173,7 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "b230200494a57f203c86fd41793bf50126fa8b92"
+commit = "e4f9f588234ef6199d41cd4c29e5b09ab7594db6"
 digests = [
   { path = "Cargo.lock", kind = "file", sha256 = "1db85541d4a2e58d322ec247a8ff08a93fa01e1a8a14dab7937a641031c3669e" },
 ]
@@ -203,9 +203,9 @@ id = "web"
 path = "repos/clients/web"
 remote = "https://github.com/po4yka/ratatoskr-web.git"
 default_branch = "main"
-commit = "0176e299404e7b0cf0e0fbb515f983d39b824196"
+commit = "133402932a039e5602886ab72257741665047d84"
 digests = [
-  { path = "openapi/openapi.lock.json", kind = "file", sha256 = "1e197ffae7ac52f074d825513586d63c7da76a3ea0cad0f7d522ed49a07ca47a" },
+  { path = "openapi/openapi.lock.json", kind = "file", sha256 = "e42b01de8c43069381f577a4008df832394fd94ed82af852083743fcc12ca168" },
   { path = "package-lock.json", kind = "file", sha256 = "d6eae73a5b84097c94f0b59bdfc0ce4b69b4090615408f3fd61b241d6af59031" },
 ]
 

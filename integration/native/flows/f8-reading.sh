@@ -65,7 +65,8 @@ read_the_feed_again() {
   local before
   before=$(reads)
   q ratatoskr "update platform_ingest.feeds set next_read_at = now() where feed_id = '$FEED'"
-  untilt "[[ \$(reads) -gt $before ]]" 30 && untilt '[ "$(q ratatoskr "select next_read_at > now() from platform_ingest.feeds")" = t ]' 30
+  feed_was_read() { [[ "$(reads)" -gt "$before" && "$(q ratatoskr "select next_read_at > now() from platform_ingest.feeds where feed_id = '$FEED'")" == t ]]; }
+  untilt feed_was_read 60
 }
 
 leg_feeds() {
@@ -212,6 +213,25 @@ leg_model_usage() {
   assert the_costs_are_counted_against_the_limit_of_new_work '[ "$(jq "[.limits[] | select(.limit == \"new_work\") | .day.used_cost_micro_usd] | add" "$EV/usage.resp.body")" = "$(jq "[.days[].cost_micro_usd] | add" "$EV/usage.resp.body")" ] && [ "$(jq "[.days[].cost_micro_usd] | add" "$EV/usage.resp.body")" -gt 0 ]'
 }
 
+lantern_waits() { entries captured >/dev/null; jq -e '.items[] | select(.title == "The lantern tower of Ildra" and .operation_status == "partially_succeeded")' "$EV/entries.resp.body" >/dev/null; }
+entry_message_suppressed() { [[ "$(q ratatoskr "select string_agg(outcome, ',') from telegram.notification_decisions where class = 'analysis_ready'")" == suppressed ]]; }
+# An analysis that had to wait brings a message of its own, but not for the entry of a feed, because the message of the day names it.
+leg_deferred_entry() {
+  info "an entry of a feed whose analysis had to wait"
+  local seq
+  seq=$(bot_seq)
+  printf '402 90\n' >"$S/run/fake-status"
+  printf 'lantern\norchard\nwindmill\nferry\n' >"$S/run/feed-entries"
+  assert a_read_brings_one_more_entry read_the_feed_again
+  assert its_capture_ends_without_the_analysis 'untilt lantern_waits 60'
+  # Knowledge asks the model again 5 minutes after the refusal.
+  assert the_analysis_comes_later 'untilt "library_has Ildra" 420'
+  assert the_bot_suppresses_the_message_of_the_entry 'untilt entry_message_suppressed 60' "$(q ratatoskr "select string_agg(class || ' ' || outcome, ', ') from telegram.notification_decisions")"
+  sleep 5
+  assert the_bot_said_nothing_about_it '[ "$(bot_replies "$seq" | wc -l)" = 0 ]'
+  rm -f "$S/run/fake-status"
+}
+
 flow_run() {
   infra_fresh || { assert infra_up 'false' "PostgreSQL or NATS did not start"; return; }
   edge_up "$("$S/bin/ratatoskr-telegram-webhook" assertion-key generate "$S/keys/telegram-signing-key")" || { assert edge_started 'false' "Edge did not become ready"; return; }
@@ -245,4 +265,5 @@ flow_run() {
   leg_ask_in_the_bot
   leg_feed_import
   leg_model_usage
+  leg_deferred_entry
 }

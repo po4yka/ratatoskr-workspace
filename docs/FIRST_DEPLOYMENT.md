@@ -396,7 +396,20 @@ deployment works.
 
 A page that is empty without JavaScript is read by the browser worker. The playbook installs and starts it, and the extractor
 does not use it until the owner turns that on. The host has a kernel with pages of 16 KiB, on which Chromium before
-version 134 crashed, and no test in CI has such a kernel. So look first, on the host:
+version 134 crashed, and no test in CI has such a kernel. So look first, on the host. The sandbox of Chromium needs
+user namespaces, which some kernels deny to a user without privileges. This asks as the user of the worker, under the limits
+that its unit sets for them, and changes nothing:
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=ratatoskr-browser-worker -p NoNewPrivileges=yes -p CapabilityBoundingSet= -p PrivateDevices=yes -p "RestrictNamespaces=user pid net" -p "SystemCallFilter=@system-service chroot" -p SystemCallErrorNumber=EPERM /usr/bin/unshare --user --map-root-user --pid --net --fork /usr/bin/echo allowed
+```
+
+- **Good:** `allowed`.
+- **Not allowed:** `unshare: … Operation not permitted`. Chromium cannot start then, and the worker restarts every 10 seconds. Leave
+  rendering off. The playbook does not change such a setting of the kernel. This shows which one the host has:
+  `sudo sysctl -a 2>/dev/null | grep -E 'userns|max_user_namespaces'`.
+
+Then look at the worker and at Chromium itself:
 
 ```bash
 getconf PAGESIZE; dpkg-query -W chromium; systemctl show -p NRestarts ratatoskr-browser-worker; tail -n 1 /mnt/nvme/ratatoskr/logs/browser-worker.log

@@ -76,9 +76,10 @@ jobs:
           "$RUNNER_TEMP/venv/bin/ansible-galaxy" collection install community.docker:==5.4.2 ansible.posix:==2.2.2
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
-      # Ubuntu denies unprivileged user namespaces, which the sandbox of Chromium needs. Debian, which
-      # the host runs, allows them, and the container shares the kernel of this runner.
-      - name: Allow user namespaces, as Debian does
+      # The sandbox of Chromium needs user namespaces, which the kernel of this runner denies to a user
+      # without privileges. The container has the same kernel. This says nothing about the kernel of the
+      # host: docs/FIRST_DEPLOYMENT.md, section 13, has the check for it.
+      - name: Allow user namespaces on this runner
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Converge, idempotence and verify
