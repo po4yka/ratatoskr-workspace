@@ -31,6 +31,13 @@ def answer_question(lines):
     return {"statements": [{"text": re.match(r".*?[.!?](?=\s|$)|.*", best["text"], re.S).group(0), "passages": [best["passage"]]}]}
 
 
+def ended(text, limit):
+    """At most `limit` characters that end as a sentence does, because Knowledge refuses a text of the model that breaks off."""
+    text = text.strip()
+    cut = text[:limit - 1]
+    return text if len(text) <= limit and text.endswith((".", "!", "?")) else cut.rstrip(" .,:;([{") + "."
+
+
 def json_lines(text):
     lines = []
     for line in text.splitlines():
@@ -60,24 +67,24 @@ def answer(user: str, whole: str):
         lines = [line.strip() for line in (readme.group(1) if readme else "").splitlines() if line.strip()]
         full_name = re.search(r"^full_name: (.*)$", user, re.M)
         excerpt = (lines[0] if lines else (full_name.group(1) if full_name else "repository"))[:200]
-        return {"summary": "Scripted repository summary: " + excerpt, "topics": ["scripted"], "evidence_excerpt": excerpt, "readme_evidence": "present" if lines else "absent"}, "repository"
+        return {"summary": "Scripted repository summary: " + ended(excerpt, 200), "topics": ["scripted"], "evidence_excerpt": excerpt, "readme_evidence": "present" if lines else "absent"}, "repository"
     if "family: social" in user:
         post = re.search(r"^post_text: (.*)$", user, re.M)
         text = (post.group(1) if post else "").strip()
         excerpt = (text or "social post")[:200]
-        return {"summary": "Scripted social summary: " + excerpt, "topics": ["scripted"], "evidence_excerpt": excerpt, "confidence": "grounded" if text else "limited"}, "social"
+        return {"summary": "Scripted social summary: " + ended(excerpt, 200), "topics": ["scripted"], "evidence_excerpt": excerpt, "confidence": "grounded" if text else "limited"}, "social"
     if "family: ai_archive_project" in user:
         title = re.search(r"^title: (.*)$", user, re.M)
         text = title.group(1) if title else "project"
-        return {"summary": "Scripted project summary: " + text, "topics": ["scripted"], "evidence_excerpt": text}, "ai_archive_project"
+        return {"summary": "Scripted project summary: " + ended(text, 200), "topics": ["scripted"], "evidence_excerpt": text}, "ai_archive_project"
     if "family: ai_archive" in user:
         ids = re.findall(r"^message_id: (.*)$", user, re.M)
         text = re.search(r"^text: (.*)$", user, re.M)
-        return {"summary": "Scripted conversation summary: " + (text.group(1) if text else "no text")[:300], "summary_message_ids": ids[:1], "decisions": []}, "ai_archive"
+        return {"summary": "Scripted conversation summary: " + ended(text.group(1) if text else "no text", 300), "summary_message_ids": ids[:1], "decisions": []}, "ai_archive"
     block = re.search(r'^block (\d+) paragraph: (".*")$', user, re.M)
     if block:
         paragraph = json.loads(block.group(2))
-        return {"summary": paragraph[:2000], "key_points": [{"text": paragraph[:500], "source_block_indexes": [int(block.group(1))]}]}, "article"
+        return {"summary": ended(paragraph, 2000), "key_points": [{"text": ended(paragraph, 500), "source_block_indexes": [int(block.group(1))]}]}, "article"
     return None, "unknown"
 
 
