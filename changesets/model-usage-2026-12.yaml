@@ -1,5 +1,5 @@
 id: model-usage-2026-12
-state: in_progress
+state: complete
 goal: The owner sees what the models cost and how much of each limit is used.
 repositories:
   - path: repos/knowledge
@@ -22,7 +22,7 @@ compatibility:
   strategy: One new route on each side. The report reads rows that Knowledge already writes.
 rollback: The earlier pins. The ledger does not change.
 evidence:
-  tested: Flow F8 of integration/native, the leg of the costs, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram b230200.
+  tested: Flow F8 of integration/native, the leg of the costs, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram e4f9f58.
   not_covered: The bill of the provider. The report shows the counted tokens times the configured prices.
 open_risks:
   - The report is an estimate, and its limits are only as true as the prices in the vault file.
