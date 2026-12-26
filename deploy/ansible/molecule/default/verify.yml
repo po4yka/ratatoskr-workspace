@@ -163,6 +163,7 @@
         - ratatoskr-ingest
         - ratatoskr-scheduler
         - ratatoskr-extractor
+        - ratatoskr-browser-worker
         - ratatoskr-telegram-webhook
         - ratatoskr-telegram-dispatcher
         - ratatoskr-nats
@@ -194,6 +195,7 @@
         - {path: /mnt/nvme/ratatoskr/logs, owner: root, group: ratatoskr, mode: "0770"}
         - {path: /mnt/nvme/ratatoskr/nats, owner: ratatoskr-nats, group: ratatoskr-nats, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor, owner: ratatoskr-extractor, group: ratatoskr-extractor, mode: "0700"}
+        - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker, owner: ratatoskr-browser-worker, group: ratatoskr-extractor, mode: "2750"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-blobs, mode: "2750"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-sites, owner: ratatoskr-sites, group: ratatoskr-sites, mode: "0700"}
         - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-platform, owner: ratatoskr-edge, group: ratatoskr-platform-blobs, mode: "2750"}
@@ -1040,9 +1042,112 @@
       ansible.builtin.uri:
         url: "http://127.0.0.1:{{ item.operator_port }}{{ item.ready_path | default('/health/ready') }}"
         status_code: 200
-      loop: "{{ services | rejectattr('name', 'in', waiting) | list }}"
+      loop: "{{ services | selectattr('operator_port', 'defined') | rejectattr('name', 'in', waiting) | list }}"
       loop_control:
         label: "{{ item.name }}"
+
+    # --- browser_worker -----------------------------------------------------------------------------
+    # The worker runs Chromium with its sandbox and waits for work, while the extractor sends none. No
+    # page is rendered here, and the kernel of this container has pages of 4 KiB.
+    - name: "browser_worker: Chromium runs, and the worker waits for work on the bus"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8222/jsz?streams=true&consumers=true
+      register: worker_bus
+      until: worker_bus.json | default({}) | ratatoskr_waiting_requests('ratatoskr_browser_worker') > 0
+      retries: 15
+      delay: 2
+
+    - name: "browser_worker: its processes, its restarts, and the firewall service of Debian, which stays off"
+      ansible.builtin.shell:
+        cmd: |
+          ps -o args= -u ratatoskr-browser-worker | grep -c '^/usr/lib/chromium/chromium.* --type=zygote' | sed 's/^[1-9].*/chromium/'
+          ps -o args= -u ratatoskr-browser-worker | grep -c no-sandbox
+          systemctl show -p NRestarts --value ratatoskr-browser-worker.service
+          systemctl is-enabled nftables.service
+          systemctl is-active nftables.service
+      register: worker_process
+      changed_when: false
+      failed_when: worker_process.stdout_lines != ['chromium', '0', '0', 'disabled', 'inactive']
+
+    - name: "browser_worker: its files, and what the extractor knows of it"
+      ansible.builtin.shell:
+        cmd: |
+          stat -c '%n %U:%G %a' /etc/ratatoskr/browser-worker.nft /etc/ratatoskr/browser-worker.conf /etc/ratatoskr/extractor-browser-worker.nkey
+          grep -h '^RATATOSKR__RENDER__ENABLED=' /etc/ratatoskr/extractor.conf
+          sed -n 's/^BROWSER_BLOBS_ROOT=//p' /etc/ratatoskr/browser-worker.conf
+          sed -n 's/^RATATOSKR__RENDER__WORKER_BLOBS_ROOT=//p' /etc/ratatoskr/extractor.conf
+      register: worker_files
+      changed_when: false
+
+    - name: "browser_worker: rendering is off, and both name the same directory"
+      ansible.builtin.assert:
+        that: >-
+          worker_files.stdout_lines == [
+          '/etc/ratatoskr/browser-worker.nft root:root 644',
+          '/etc/ratatoskr/browser-worker.conf root:ratatoskr-browser-worker 640',
+          '/etc/ratatoskr/extractor-browser-worker.nkey root:ratatoskr-browser-worker 640',
+          'RATATOSKR__RENDER__ENABLED=false',
+          '/mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker',
+          '/mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker']
+        fail_msg: "{{ worker_files.stdout }}"
+
+    # PostgreSQL and the reader of the feeds are on loopback, where the user reaches only the bus.
+    - name: "browser_worker: the kernel lets its user reach the bus, and no other service of the host"
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - "{{ item }}"
+          - --
+          - python3
+          - -c
+          - |
+            import socket
+            def reached(port):
+                try:
+                    socket.create_connection(("127.0.0.1", port), 3).close()
+                    return True
+                except OSError:
+                    return False
+            print(*[port for port in (4222, 5432, 8080, 8102) if reached(port)])
+      register: worker_reach
+      changed_when: false
+      failed_when: worker_reach.stdout != ('4222' if item == 'ratatoskr-browser-worker' else '4222 5432 8080 8102')
+      loop: [ratatoskr-browser-worker, ratatoskr-extractor]
+
+    - name: "browser_worker: the extractor reads what the worker wrote, and no other service can"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          root=/mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker
+          runuser -u ratatoskr-browser-worker -- sh -c "umask 0027; mkdir $root/probe && printf page > $root/probe/page"
+          for user in ratatoskr-extractor ratatoskr-knowledge ratatoskr-edge; do
+            runuser -u "$user" -- cat $root/probe/page 2>/dev/null || printf ' no'
+          done
+          rm -r $root/probe
+      register: worker_blob
+      changed_when: false
+      failed_when: worker_blob.stdout != 'page no no'
+
+    # --- feed_reader --------------------------------------------------------------------------------
+    # The reader answers whoever has the secret. The address is one of this host, so nothing is fetched.
+    - name: "feed_reader: it wants the secret, and reads no address of the host"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          ask() { curl -sS -w ' %{http_code}\n' -H 'content-type: application/json' -d '{"url": "http://127.0.0.1/feed"}' "$@" http://127.0.0.1:8102/internal/feeds/read; }
+          ask
+          sed 's/^/Authorization: Bearer /' /etc/ratatoskr/secrets/feed-reader-service-secret | ask -H @-
+      register: feed_reader
+      changed_when: false
+
+    - name: "feed_reader: refused without the secret, and with it the address is"
+      ansible.builtin.assert:
+        that:
+          - feed_reader.stdout_lines[0] is search('unauthorized.* 401$')
+          - feed_reader.stdout_lines[1] is search('failed.* 200$')
+          - feed_reader.stdout_lines[1] is search('address_denied|url_invalid')
+        fail_msg: "{{ feed_reader.stdout }}"
 
     # --- waits_for_operator -------------------------------------------------------------------------
     # Three services act for the owner, whose user Edge makes at the first message to the bot. Until
@@ -1220,13 +1325,15 @@
         return_content: true
       register: readiness
 
-    - name: "readiness_program: every service that runs is ready, and one that waits is not named"
+    - name: "readiness_program: every service that runs is ready, and one that waits or has no listener is not named"
       ansible.builtin.assert:
         that:
-          - readiness.content is search('ratatoskr_service_ready{service="' ~ item.name ~ '"} 1\n') or item.name in waiting
-          - (item.name in waiting) == (readiness.content is not search('service="' ~ item.name ~ '"'))
+          - readiness.content is search('ratatoskr_service_ready{service="' ~ item.name ~ '"} 1\n') or unnamed
+          - unnamed == (readiness.content is not search('service="' ~ item.name ~ '"'))
         fail_msg: "{{ readiness.content }}"
         quiet: true
+      vars:
+        unnamed: "{{ item.name in waiting or item.operator_port is not defined }}"
       loop: "{{ services }}"
       loop_control:
         label: "{{ item.name }}"
@@ -1260,6 +1367,8 @@
           - first['sql:02-grants'] | int < first['start:scheduler'] | int
           - first['sql:02-grants'] | int < first['sql:role-ratatoskr_extractor'] | int
           - first['sql:role-ratatoskr_extractor'] | int < first['start:extractor'] | int
+          - first['ready:edge'] | int < first['start:browser-worker'] | int
+          - first['ready:browser-worker'] | int < first['start:extractor'] | int
           - first['sql:role-ratatoskr_telegram'] | int < first['start:telegram-webhook'] | int
           - first['ready:telegram-webhook'] | int < first['start:telegram-dispatcher'] | int
         fail_msg: "{{ provision_log.content | b64decode }}"
@@ -1414,6 +1523,15 @@
         state: touch
         mode: "0644"
 
+    - name: "host_before: a listener in the ports of the browser worker, and no name server with an IPv4 address"
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          systemd-run --quiet --collect --unit=test-listener python3 -m http.server --bind 127.0.0.1 40123
+          cp /etc/resolv.conf /root/resolv.conf
+          echo 'nameserver fd00::53' > /etc/resolv.conf
+      changed_when: false
+
     # Another path of the compose file is the record of another playbook run, so the cluster is foreign.
     - name: "host_before: the playbook against it"
       ansible.builtin.shell:
@@ -1431,6 +1549,12 @@
         state: absent
       loop: [/usr/local/bin/findmnt, /etc/systemd/system/ratatoskr-other.service]
 
+    # Docker mounts the file, so its content goes back and not the file.
+    - name: "host_before: with its name servers"
+      ansible.builtin.shell:
+        cmd: cat /root/resolv.conf > /etc/resolv.conf && rm /root/resolv.conf && systemctl stop test-listener.service
+      changed_when: false
+
     - name: "host_before: refused before any change, naming each problem and nothing of this playbook"
       ansible.builtin.assert:
         that:
@@ -1440,6 +1564,10 @@
           - >-
             lookup('ansible.builtin.file', scratch ~ '/host.log') is search('did not make the
             cluster in /mnt/nvme/shared-postgres/data, the container shared-postgres, the unit ratatoskr-other.service \\(')
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/host.log') is search('/etc/resolv.conf has no name server with an IPv4 address')
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/host.log') is search('and there is python3 on 127.0.0.1:40123;')
           - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('changed=[1-9]')
 
     # --- cluster ------------------------------------------------------------------------------------
@@ -1561,9 +1689,18 @@
             '01977777-7777-7777-8777-777777777777', 'telegram', '700100200', now(), null)
       changed_when: true
 
+    # The same run turns rendering on, and finds other kernel rules than the pinned ones.
+    - name: "browser_worker: a changed file of the kernel rules, and the start of the worker"
+      ansible.builtin.shell:
+        cmd: |
+          echo '# changed' >> /etc/ratatoskr/browser-worker.nft
+          systemctl show -p ExecMainStartTimestampMonotonic --value ratatoskr-browser-worker.service
+      register: worker_before
+      changed_when: false
+
     - name: "no_secret_in_output: a verbose run that generates it"
       ansible.builtin.shell:
-        cmd: "{{ playbook }} -vvv > {{ scratch }}/secrets.log 2>&1"
+        cmd: "{{ playbook }} -e ratatoskr_render_pages=true -vvv > {{ scratch }}/secrets.log 2>&1"
       delegate_to: localhost
       become: false
       changed_when: false
@@ -1589,6 +1726,17 @@
         fail_msg: a secret of the host appears in the playbook's output
         quiet: true
       no_log: true
+
+    # --- browser_worker, after the run that turned rendering on -------------------------------------
+    - name: "browser_worker: the rules are the pinned ones, the worker started again, and the extractor asks for pages"
+      ansible.builtin.shell:
+        cmd: |
+          grep -c '# changed' /etc/ratatoskr/browser-worker.nft
+          [ "$(systemctl show -p ExecMainStartTimestampMonotonic --value ratatoskr-browser-worker.service)" -gt {{ worker_before.stdout }} ] && echo restarted
+          grep '^RATATOSKR__RENDER__ENABLED=' /etc/ratatoskr/extractor.conf
+      register: worker_after
+      changed_when: false
+      failed_when: worker_after.stdout_lines != ['0', 'restarted', 'RATATOSKR__RENDER__ENABLED=true']
 
     # --- waits_for_operator, after the run that met the user of the owner ---------------------------
     - name: "waits_for_operator: what that run configured and started"
@@ -1667,6 +1815,6 @@
       until: again.status == 200
       retries: 60
       delay: 2
-      loop: "{{ services | rejectattr('name', 'equalto', 'channel-digests-worker') | list }}"
+      loop: "{{ services | selectattr('operator_port', 'defined') | rejectattr('name', 'equalto', 'channel-digests-worker') | list }}"
       loop_control:
         label: "{{ item.name }}"

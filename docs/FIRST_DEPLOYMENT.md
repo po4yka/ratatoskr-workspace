@@ -54,6 +54,8 @@ sudo ss -ltnp; findmnt /srv; df -h / /srv; free -m
 ```
 
 - `/srv` is on `/dev/nvme0n1p1`.
+- Nothing listens on `127.0.0.1` or on every address at a port from 32768 to 60999. The browser worker may reach these, so the
+  playbook refuses the host. `cat /etc/resolv.conf` shows a name server with an IPv4 address.
 - The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a service of September holds them.
 - When something differs, correct the document or the host first.
 
@@ -264,7 +266,7 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: eighteen of Ratatoskr, or nineteen with the worker of channel digests, and nginx. The last run of the playbook ended only after each of them had said that it is ready |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. The last run of the playbook ended only after each of them had said that it is ready |
 | 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
@@ -389,3 +391,26 @@ sudo sh -c 'rm /var/lib/ratatoskr-deploy/sql/*.sha256'
 The last command makes the playbook run every SQL file again. Nothing removes the files under
 `/mnt/nvme/ratatoskr/blobs`; they only stay behind. Drop `ratatoskr_before` and `nats-before` when the new
 deployment works.
+
+## 13. Rendered pages
+
+A page that is empty without JavaScript is read by the browser worker. The playbook installs and starts it, and the extractor
+does not use it until the owner turns that on. The host has a kernel with pages of 16 KiB, on which Chromium before
+version 134 crashed, and no test in CI has such a kernel. So look first, on the host:
+
+```bash
+getconf PAGESIZE; dpkg-query -W chromium; systemctl show -p NRestarts ratatoskr-browser-worker; tail -n 1 /mnt/nvme/ratatoskr/logs/browser-worker.log
+```
+
+```bash
+for run in 1 2 3 4 5; do sudo systemd-run --quiet --wait --pipe --collect --uid=ratatoskr-browser-worker -p PrivateTmp=yes -p NoNewPrivileges=yes -p MemoryMax=1536M -p "RestrictNamespaces=user pid net" -p "SystemCallFilter=@system-service chroot" -p SystemCallErrorNumber=EPERM --setenv=HOME=/tmp /usr/bin/timeout 60 /usr/lib/chromium/chromium --headless --user-data-dir=/tmp/check --no-first-run --disable-gpu --dump-dom https://quotes.toscrape.com/js/ 2>/dev/null | grep -o 'class="quote"' | wc -l; done
+```
+
+- **Good:** `16384`, version 134 or later, no restart, `the worker waits for render jobs`, and `10` five times. That page is a
+  public one for such tests, and it has its ten quotes only after JavaScript has run.
+- **A `0`** is a crash or no network. The same command without `2>/dev/null` says which. Leave rendering off, and never add
+  `--no-sandbox`. Everything else works without the worker.
+
+To turn it on, write `ratatoskr_render_pages: true` into the vault file and run the playbook (section 5). It restarts only the
+extractor. Then send the bot a link to a page that needs JavaScript. A crash can come later than these short runs, so look
+at the restarts again during the first days. To turn it off, take the line out and run the playbook.

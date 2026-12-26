@@ -40,7 +40,7 @@ service first starts. The decision is ADR-0009, and the behaviour is in
 | nkey seeds (all fifteen identities) | `nk -gen user -pubout` on the host, `/etc/ratatoskr/<identity>.nkey` | no; only the public keys go into `ratatoskr.conf` |
 | Telegram signing key | `ratatoskr-telegram-webhook assertion-key generate` on the host | no; only its public key goes into `edge.conf` |
 | Telegram webhook secret | generated on the host | no |
-| Secrets that two services share: channel-digests with Edge and Knowledge, its recap results with Knowledge, the README endpoint of GitHub with Knowledge | generated on the host, `/etc/ratatoskr/secrets/`, readable by root only | no |
+| Secrets that two services share: channel-digests with Edge and Knowledge, its recap results with Knowledge, the README endpoint of GitHub with Knowledge, the feed reader of the extractor with Edge | generated on the host, `/etc/ratatoskr/secrets/`, readable by root only | no |
 | Key of the Obsidian passwords that notes stores | 32 random bytes made on the host, `/etc/ratatoskr/notes-secrets.key` | no; [keep a copy](../../docs/FIRST_DEPLOYMENT.md#10-after-the-smoke-test) |
 | Keys of the stored tokens of GitHub, X and Threads, and the signing seed of Vault | generated on the host, `/etc/ratatoskr/secrets/github-credentials-key`, `/etc/ratatoskr/secrets/x-token-encryption-key`, `/etc/ratatoskr/threads-token.key` and `/etc/ratatoskr/secrets/vault-manifest-signing-seed` | no; keep a copy of them too |
 | Telegram bot token, owner user id | the operator's vault file | copied once, with `no_log` |
@@ -153,6 +153,9 @@ upload and the read-back of one snapshot, which is 10 GiB at about 2 MB/s; a slo
 higher `RATATOSKR__REPLICAS__TARGETS__OFFSITE__REQUEST_TIMEOUT_SECONDS`. A crash can leave the parts
 of an unfinished upload, so give its bucket a rule that removes them after one day.
 
+`ratatoskr_render_pages: true` lets the extractor ask the browser worker for pages that are empty without
+JavaScript. Leave it out until [Chromium is checked on the host](../../docs/FIRST_DEPLOYMENT.md#13-rendered-pages).
+
 After a change of the embeddings provider or model, run
 `ratatoskr-knowledge-service reindex-embeddings` once on the host.
 
@@ -202,6 +205,8 @@ workflow. Then:
 - Set the group of its nkey seed in `ratatoskr_nats_identities` of the same file.
 - Add its user to `ratatoskr_users` in `group_vars/all/host.yml`, and each directory that its unit
   names to `ratatoskr_directories`.
+- Name each other file that the unit reads in `files`. A service without an operator listener has
+  `ready_consumer` in the place of `operator_port`: the durable from which it takes its work.
 - Add a secret that the host makes to `ratatoskr_generated_secrets`, and one that the owner supplies
   to `ratatoskr_operator_files`.
 
@@ -244,6 +249,9 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - every started service ready, and the key of notes as that service reads it;
 - the three services that wait for the owner: installed and not started, and ChatGPT and Claude
   started by the run that finds the owner's user;
+- the browser worker: Chromium runs in its sandbox, the worker waits for work, and its user reaches
+  only the bus. No page is rendered, and the kernel of the runner has pages of 4 KiB;
+- the reader of feeds, which refuses a request without the secret;
 - the monitoring lines, and one scrape of `ratatoskr-readiness`;
 - the provisioning order;
 - a role file that fails;

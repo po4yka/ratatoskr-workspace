@@ -33,7 +33,7 @@
     path: "/etc/ratatoskr/secrets/postgres/{{ item }}.password"
     encoding: urlsafe
     bytes: 24
-  loop: "{{ ratatoskr_services | map(attribute='database_role') | unique }}"
+  loop: "{{ ratatoskr_services | map(attribute='database_role', default='') | select | unique }}"
   no_log: true
 
 - name: Configuration files, rendered on the host
@@ -46,7 +46,7 @@
     settings: >-
       {{ item.settings | dict2items | rejectattr('value', 'equalto', '') | items2dict
          | combine(ratatoskr_config_overrides[item.name] | default({})) }}
-    database_role: "{{ item.database_role }}"
+    database_role: "{{ item.database_role | default('') }}"
   when: item.name not in ratatoskr_waiting.unconfigured
   loop: "{{ ratatoskr_services }}"
   loop_control:

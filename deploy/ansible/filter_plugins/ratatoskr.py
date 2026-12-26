@@ -1,7 +1,7 @@
 # ratatoskr_lock reads workspace.lock, the generated snapshot of the pinned commits, for the
 # controller-side preflight. tomllib is in the standard library from Python 3.11, which the
 # controller needs. ratatoskr_waiting says which services wait for the operator, and ratatoskr_probes
-# where the readiness of the others is asked.
+# where the readiness of the others is asked. ratatoskr_waiting_requests reads the monitoring of NATS.
 
 import tomllib
 
@@ -49,7 +49,10 @@ def ratatoskr_waiting(services, files):
 
 
 def ratatoskr_probes(services, waiting):
-    """Name, port and path of the readiness check of each service that waits for nothing."""
+    """Name, port and path of the readiness check of each service that waits for nothing.
+
+    The browser worker has no operator listener, so nothing can ask it.
+    """
     return [
         {
             "name": service["name"],
@@ -57,8 +60,19 @@ def ratatoskr_probes(services, waiting):
             "path": service.get("ready_path", "/health/ready"),
         }
         for service in services
-        if service["name"] not in waiting
+        if service["name"] not in waiting and "operator_port" in service
     ]
+
+
+def ratatoskr_waiting_requests(jetstream, consumer):
+    """How many requests for work the durable `consumer` has, in the answer of /jsz of NATS."""
+    return sum(
+        detail.get("num_waiting", 0)
+        for account in jetstream.get("account_details") or []
+        for stream in account.get("stream_detail") or []
+        for detail in stream.get("consumer_detail") or []
+        if detail["name"] == consumer
+    )
 
 
 class FilterModule:
@@ -67,4 +81,5 @@ class FilterModule:
             "ratatoskr_lock": ratatoskr_lock,
             "ratatoskr_probes": ratatoskr_probes,
             "ratatoskr_waiting": ratatoskr_waiting,
+            "ratatoskr_waiting_requests": ratatoskr_waiting_requests,
         }

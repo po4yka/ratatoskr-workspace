@@ -67,6 +67,8 @@ ratatoskr_users:
   - {name: ratatoskr-ingest, groups: [ratatoskr]}
   - {name: ratatoskr-scheduler, groups: [ratatoskr]}
   - {name: ratatoskr-extractor, groups: [ratatoskr, ratatoskr-telegram-blobs, ratatoskr-platform-blobs]}
+  # Runs Chromium. Only its unit gives it the shared group, for the start.
+  - {name: ratatoskr-browser-worker, groups: []}
   - {name: ratatoskr-telegram-webhook, groups: [ratatoskr, ratatoskr-telegram-secrets, ratatoskr-telegram-blobs]}
   - {name: ratatoskr-telegram-dispatcher, groups: [ratatoskr, ratatoskr-telegram-secrets]}
   - {name: ratatoskr-nats, groups: []}
@@ -97,6 +99,15 @@ ratatoskr_users:
 
 # Debian packages that a service runs: Vault mirrors repositories with Git over HTTPS.
 ratatoskr_packages: [ca-certificates, git]
+# What the browser worker runs, without the desktop programs that Chromium recommends. Its unit loads
+# its own table with `nft`. Nothing here may start nftables.service: /etc/nftables.conf flushes every
+# rule of the host, those of Docker too.
+ratatoskr_browser_packages: [chromium, nftables]
+
+# Whether the extractor asks the browser worker for pages that are empty without JavaScript. The vault
+# file turns it on after the owner has checked Chromium on the host, whose kernel has pages of 16 KiB
+# (docs/FIRST_DEPLOYMENT.md). The worker is installed and started in both cases, for that check.
+ratatoskr_render_pages: false
 
 # The one layout the three deploy guides agree on once reconciled (DPL-022): the shared `ratatoskr`
 # group owns the configuration and log directories, and each data directory belongs to one service.
@@ -116,6 +127,8 @@ ratatoskr_directories:
   - {path: /mnt/nvme/ratatoskr/nats, owner: ratatoskr-nats, group: ratatoskr-nats, mode: "0700"}
   - {path: /mnt/nvme/ratatoskr/blobs, owner: root, group: root, mode: "0755"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor, owner: ratatoskr-extractor, group: ratatoskr-extractor, mode: "0700"}
+  # Rendered pages. The browser worker writes them, and the extractor reads them through its group.
+  - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker, owner: ratatoskr-browser-worker, group: ratatoskr-extractor, mode: "2750"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-telegram, owner: ratatoskr-telegram-webhook, group: ratatoskr-telegram-blobs, mode: "2750"}
   - {path: /mnt/nvme/ratatoskr/blobs/ratatoskr-notes, owner: ratatoskr-notes, group: ratatoskr-notes-blobs, mode: "2750"}
   # The Knowledge blob root, in ReadWritePaths= of ratatoskr-knowledge.service with no `-`.
@@ -200,6 +213,8 @@ ratatoskr_generated_secrets:
   - {path: /etc/ratatoskr/secrets/channel-digests-service-secret, owner: root, group: root, mode: "0600"}
   - {path: /etc/ratatoskr/secrets/channel-digests-result-reader-secret, owner: root, group: root, mode: "0600"}
   - {path: /etc/ratatoskr/secrets/github-readme-service-secret, owner: root, group: root, mode: "0600"}
+  # The secret of the feed reader of the extractor, which its caller Edge sends.
+  - {path: /etc/ratatoskr/secrets/feed-reader-service-secret, owner: root, group: root, mode: "0600"}
   # The keys of the stored tokens of GitHub, X and Threads. Without its key a token is lost, and the
   # owner connects the account again.
   - {path: /etc/ratatoskr/secrets/github-credentials-key, owner: root, group: root, mode: "0600"}
