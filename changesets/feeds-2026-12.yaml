@@ -1,5 +1,5 @@
 id: feeds-2026-12
-state: in_progress
+state: complete
 goal: The new entries of an RSS or Atom feed come into the library by themselves.
 repositories:
   - path: repos/extractor
@@ -27,7 +27,7 @@ compatibility:
   storage: Platform's schema has new tables, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 14).
 rollback: Take the two settings of the reader out of the configuration of Edge. No feed is read then, and the captures stay.
 evidence:
-  tested: Flow F8 of integration/native, the leg of the feeds, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram b230200.
+  tested: Flow F8 of integration/native, the leg of the feeds, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram e4f9f58.
   not_covered: A feed on the internet. The site of F8 is a fixture.
 open_risks:
   - Each entry costs an analysis. RATATOSKR__FEEDS__DAILY_CAPTURES bounds them at 20 a day.

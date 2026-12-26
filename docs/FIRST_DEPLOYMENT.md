@@ -54,8 +54,8 @@ sudo ss -ltnp; findmnt /srv; df -h / /srv; free -m
 ```
 
 - `/srv` is on `/dev/nvme0n1p1`.
-- Nothing listens on `127.0.0.1` or on every address at a port from 32768 to 60999. The browser worker may reach these, so the
-  playbook refuses the host. `cat /etc/resolv.conf` shows a name server with an IPv4 address.
+- Nothing but `containerd` listens on `127.0.0.1` or on every address at a port from 32768 to 60999. The browser worker may reach these,
+  so the playbook refuses the host for every other program. It lets `containerd` be (`specs/host-provisioning.md`), so do not change or restart it. `cat /etc/resolv.conf` shows a name server with an IPv4 address.
 - The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a service of September holds them.
 - When something differs, correct the document or the host first.
 
@@ -151,6 +151,7 @@ cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault
 - A run that stops can start again. It does only what is missing.
 - It ends with the routes of the tunnel, and with the names of three services that wait for the owner: `chatgpt`, `claude`
   and `channel-digests-worker`. Section 7 starts them.
+- It can also say that `browser-worker` does not run. Nothing needs it while rendering is off, so go on. Section 13 finds the reason.
 - Run it a second time. It must end with `changed=0`.
 
 ## 6. Connect the tunnel and the bot
@@ -197,6 +198,27 @@ cd deploy/ansible && RATATOSKR_HOST=<host> ansible-playbook site.yml --ask-vault
 `ratatoskr-chatgpt` and `ratatoskr-claude` run after it. The archives that they import belong to an account that is made
 from the UUID of this user. When Platform's database is made new, the user gets another UUID, and an archive uploaded
 then goes to a new empty account.
+
+Give this user the right of the owner of the installation. The page of the model costs, the pages under "Operations" and the
+management of sites refuse everyone else, and the playbook does not give the right. On the host:
+
+```bash
+sudo sh -c 'docker exec -i shared-postgres psql -XAtq -U postgres -d ratatoskr -v ON_ERROR_STOP=1 -v id="$(sed -n s/^RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID=//p /etc/ratatoskr/telegram-webhook.conf)"' <<'SQL'
+with owner as (
+  select user_id from identity.identities join identity.users using (user_id)
+  where provider = 'telegram' and external_id = :'id' and status = 'active'
+), given as (
+  insert into identity.grants (grant_id, user_id, capability, granted_at)
+  select gen_random_uuid(), user_id, 'platform.owner', now() from owner
+  on conflict do nothing returning user_id
+)
+select case when not exists (select from owner) then 'no user yet, send /start to the bot first'
+            when exists (select from given) then 'the owner has the right now'
+            else 'the owner had the right already' end;
+SQL
+```
+
+It prints `the owner has the right now`. It changes nothing when it runs again.
 
 **Channel digests**, when the vault file has the API id and hash. The run wrote the configuration of the worker, and it
 waits only for the Telegram session. The sign-in asks for the phone number, the code and the two-step password. On the
@@ -266,7 +288,7 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. The last run of the playbook ended only after each of them had said that it is ready |
+| 1 | `systemctl list-units --type=service 'ratatoskr-*' nginx.service --no-pager` on the host | Every unit is `active running`: nineteen of Ratatoskr, or twenty with the worker of channel digests, and nginx. The last run of the playbook ended only after each of them had said that it is ready. Only `ratatoskr-browser-worker` may be missing (section 5) |
 | 2 | Open `https://<hostname of the web client>/v1/status` | `operational` for the whole and for each component |
 | 3 | Send a link to an article to the bot | A summary comes back |
 | 4 | Send `/login` to the bot and sign in to the web client with the code | The library has the same summary |
@@ -276,6 +298,9 @@ analysis has a daily limit of its own, so a large archive takes days or longer.
 | 8 | Star a small repository at GitHub, and look at the web client an hour later | The repository is in the catalog, and Vault has a snapshot of it |
 | 9 | Upload one export of Claude, and one of ChatGPT | The conversations appear, and their analyses follow within the limit for archives |
 | 10 | Send another link, and `sudo reboot` the host at once | Every service is active again, and the operation ends without help, as done or as failed |
+| 11 | Subscribe to one feed in the web client | It is read within a minute. Its present entries are listed and not captured. A later entry comes into the library by itself, and all feeds together begin at most 20 captures a day |
+| 12 | Ask a question whose answer is in the library, in the web client or with `/ask` in the bot | The answer names the right source |
+| 13 | Open the page of the model costs, in the menu "Operations" | It shows the calls of the rows before. Without that menu, the right of section 7 is missing |
 
 The bot is silent when its route or the registration is wrong. This says why, on the host:
 
@@ -419,7 +444,8 @@ getconf PAGESIZE; dpkg-query -W chromium; systemctl show -p NRestarts ratatoskr-
 for run in 1 2 3 4 5; do sudo systemd-run --quiet --wait --pipe --collect --uid=ratatoskr-browser-worker -p PrivateTmp=yes -p NoNewPrivileges=yes -p MemoryMax=1536M -p "RestrictNamespaces=user pid net" -p "SystemCallFilter=@system-service chroot" -p SystemCallErrorNumber=EPERM --setenv=HOME=/tmp /usr/bin/timeout 60 /usr/lib/chromium/chromium --headless --user-data-dir=/tmp/check --no-first-run --disable-gpu --dump-dom https://quotes.toscrape.com/js/ 2>/dev/null | grep -o 'class="quote"' | wc -l; done
 ```
 
-- **Good:** `16384`, version 134 or later, no restart, `the worker waits for render jobs`, and `10` five times. That page is a
+- **Good:** `16384`, version 134 or later (`1:156…+rpt1` is the package of Raspberry Pi, which the host prefers; Molecule tests
+  the one of Debian), no restart, `the worker waits for render jobs`, and `10` five times. That page is a
   public one for such tests, and it has its ten quotes only after JavaScript has run.
 - **A `0`** is a crash or no network. The same command without `2>/dev/null` says which. Leave rendering off, and never add
   `--no-sandbox`. Everything else works without the worker.
@@ -430,13 +456,16 @@ at the restarts again during the first days. To turn it off, take the line out a
 
 ## 14. From the first installation to feeds and questions
 
-The version after the first one adds feeds, questions to the own library, the costs of the models and rendered pages.
+**Skip this section on a host that never ran an earlier version:** sections 1 to 13 install all of this at once. The database
+of September 2026 does not count, because section 4 sets it aside. This section is for a host that runs commit `98252c2` or an earlier one.
+
+This version adds feeds, questions to the own library, the costs of the models and rendered pages.
 The schemas of Platform and Knowledge change with it, so the database and the bus are made new. Do this only after the smoke
-test of section 9 has passed with the first version.
+test of section 9 has passed with the earlier version.
 
 | What | After it |
 |---|---|
-| The user, sessions, passkeys and the devices of the clients | Gone. `/start`, `/login` and a new passkey make them again. The user gets another UUID |
+| The user, sessions, passkeys and the devices of the clients | Gone. `/start`, `/login` and a new passkey make them again. The user gets another UUID, and needs the right of the owner again (section 7) |
 | Every capture, document, analysis, reading state, notification and operation | Gone. Send the links again |
 | The archives of ChatGPT and Claude, and the exports of Instagram and Threads | Gone from the library. Upload each export again: the own computer or the provider still has it |
 | The connections of GitHub, X, Threads and each Obsidian vault, and what was read through them | Gone. Connect each one again (section 8). The notes themselves stay at Obsidian, and the posts at X and Threads |
@@ -453,9 +482,7 @@ test of section 9 has passed with the first version.
 2. Disconnect each Obsidian vault in the web client, and then run the three commands of section 12 on the host.
 3. Check out the new approved commit, and do sections 5, 7 and 8. The vault file needs no new value. The second run of section 7 is
    needed again, because the UUID of the user is another one.
-4. Do rows 1 to 6 of the smoke test in section 9.
-5. In the web client, subscribe to one feed, ask one question whose answer is in the library, and open the page of the costs.
-   The feed reads its first entries within a minute, and captures only what appears later.
+4. Do rows 1 to 6 and 11 to 13 of the smoke test in section 9.
 
 Rendered pages stay off. Section 13 has the check, and turns them on in a later run.
 

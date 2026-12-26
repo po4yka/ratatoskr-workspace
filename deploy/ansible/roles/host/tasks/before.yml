@@ -40,6 +40,8 @@
 
 # The kernel rules of the browser worker let it reach these ports of 127.0.0.1, because Chromium and
 # the proxy of the worker get theirs from the kernel. On a later run these two listen there themselves.
+# containerd is left out. The streaming server of its CRI plugin takes a port there at each start. It
+# answers only with a token that a client of its root-only socket asked for (host-provisioning.md).
 - name: What listens on a port of loopback that the browser worker may reach
   ansible.builtin.shell:
     cmd: |
@@ -49,6 +51,7 @@
         awk -v own="uid:$own" '
           $4 !~ /^(127\.0\.0\.1|0\.0\.0\.0|\*):/ { next }
           { for (i = 5; i <= NF; i++) if ($i == own) next }
+          { rest = $0; gsub(/\("containerd",pid=[0-9]+,fd=[0-9]+\),?/, "", rest); if (rest ~ /users:\(\)/) next }
           { name = "a process"
             if (match($0, /\(\("[^"]*"/)) name = substr($0, RSTART + 3, RLENGTH - 4)
             print name " on " $4 }' | sort -u

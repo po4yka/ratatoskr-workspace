@@ -226,7 +226,7 @@ leg_deferred_entry() {
   assert its_capture_ends_without_the_analysis 'untilt lantern_waits 60'
   # Knowledge asks the model again 5 minutes after the refusal.
   assert the_analysis_comes_later 'untilt "library_has Ildra" 420'
-  assert the_bot_suppresses_the_message_of_the_entry 'untilt entry_message_suppressed 60' "$(q ratatoskr "select string_agg(class || ' ' || outcome, ', ') from telegram.notification_decisions")"
+  assert the_bot_suppresses_the_message_of_the_entry 'untilt entry_message_suppressed 60'
   sleep 5
   assert the_bot_said_nothing_about_it '[ "$(bot_replies "$seq" | wc -l)" = 0 ]'
   rm -f "$S/run/fake-status"

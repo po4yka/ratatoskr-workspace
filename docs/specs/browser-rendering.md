@@ -53,7 +53,8 @@ Tests: `services/browser-worker/tests/transport.rs`, `services/browser-worker/te
   requests.
 - The worker has no IPv6. A site that has only IPv6 addresses cannot be rendered.
 - On the host, kernel rules for the user of the worker repeat the barrier for a process that ignores the proxy. Of
-  loopback it reaches the bus, the resolver and the ports 32768 to 60999, from which Chromium and the proxy get theirs. The unit
+  loopback it reaches the bus, the resolver and the ports 32768 to 60999, from which Chromium and the proxy get theirs. There it can also
+  reach the streaming server of `containerd`, which refuses it ([host-provisioning](host-provisioning.md)). The unit
   does not start without these rules, and limits the memory and the number of processes.
 - The two time budgets and the DOM byte limit always end the job. It never hangs.
 

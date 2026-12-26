@@ -1,5 +1,5 @@
 id: rendered-pages-2026-12
-state: in_progress
+state: complete
 goal: A page that is empty without JavaScript is read by the browser worker, which runs on the host.
 repositories:
   - path: repos/extractor
@@ -16,7 +16,7 @@ rollback: Take ratatoskr_render_pages out of the vault file and run the playbook
 evidence:
   tested: >-
     The leg of the rendered pages in flow F8 of integration/native on 2026-12-26, with a real Chromium on x86_64 and extractor 2b219e9.
-    The browser_worker cases of deploy/ansible/molecule/default/verify.yml. The pages themselves are tested in the CI of ratatoskr-extractor
+    The browser_worker cases of deploy/ansible/molecule/default/verify.yml, which passed on 139b340. No page is rendered there. The pages themselves are tested in the CI of ratatoskr-extractor
     with the Chromium of Debian 13 on linux/arm64.
   not_covered: >-
     No test runs Chromium on a kernel with pages of 16 KiB, which the host has. docs/FIRST_DEPLOYMENT.md, section 13, has the check of the owner.
