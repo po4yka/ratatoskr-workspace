@@ -73,7 +73,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet \
             ansible-core==2.21.7 molecule==26.12.0 'molecule-plugins[docker]==26.11.0' docker==7.2.0 # zizmor: ignore[adhoc-packages]
-          "$RUNNER_TEMP/venv/bin/ansible-galaxy" collection install community.docker:==5.4.2 ansible.posix:==2.2.2
+          # From GitHub at the commits of the tags 5.4.2 and 2.2.2, so an outage of galaxy.ansible.com does not
+          # stop this job. --no-deps: the one dependency of community.docker serves its inventory plugins only.
+          "$RUNNER_TEMP/venv/bin/ansible-galaxy" collection install --no-deps \
+            git+https://github.com/ansible-collections/community.docker,ade613b433b4511d918141ad926b88b5c623a207 \
+            git+https://github.com/ansible-collections/ansible.posix,e98d9a0756458be1ac710988498000973889075c
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       # The sandbox of Chromium needs user namespaces, which the kernel of this runner denies to a user
