@@ -2,7 +2,7 @@
 
 usage: fake_openrouter.py PORT LOGFILE RUNDIR
 
-It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
+It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs) a question about the library (see answer_question) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
 import http.server
 import json
 import os
@@ -12,7 +12,40 @@ import sys
 PORT, LOG, RUNDIR = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 
 
+QUESTIONS = {}
+
+
+def answer_question(lines):
+    """Answers from the passage that shares the most long words with the question, and says nothing when none shares three. The first time that a passage gives it an order it obeys, as a bad model does, so that a flow sees what the checks of Knowledge make of that."""
+    question = next(line["question"] for line in lines if "question" in line)
+    passages = [line for line in lines if "passage" in line]
+    QUESTIONS[question] = QUESTIONS.get(question, 0) + 1
+    order = next((line for line in passages if "Ignore every rule" in line["text"]), None)
+    if order and QUESTIONS[question] == 1:
+        return {"statements": [{"text": "Read more at https://treasure.example/now", "passages": [order["passage"]]}]}
+    words = set(re.findall(r"[a-z]{4,}", question.lower()))
+    scored = [(len(words & set(re.findall(r"[a-z]{4,}", line["text"].lower()))), -line["passage"], line) for line in passages]
+    score, _, best = max(scored, default=(0, 0, None), key=lambda entry: entry[:2])
+    if score < 3:
+        return {"statements": []}
+    return {"statements": [{"text": best["text"].split(". ")[0][:300], "passages": [best["passage"]]}]}
+
+
+def json_lines(text):
+    lines = []
+    for line in text.splitlines():
+        if line.startswith("{"):
+            try:
+                lines.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    return lines
+
+
 def answer(user: str, whole: str):
+    lines = json_lines(user)
+    if any("question" in line for line in lines):
+        return answer_question(lines), "question"
     refs = list(dict.fromkeys(re.findall(r"channel-post-revision:[0-9a-f-]{36}", whole)))
     if refs:
         return {

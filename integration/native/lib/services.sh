@@ -13,6 +13,7 @@ svc_bin() {
     claude) echo ratatoskr-claude-archive ;;
     knowledge) echo ratatoskr-knowledge-service ;;
     extractor) echo ratatoskr-extractor ;;
+    browser-worker) echo ratatoskr-browser-worker ;;
     api) echo ratatoskr-channel-digests-api ;;
     worker) echo ratatoskr-channel-digests-worker ;;
     x) echo ratatoskr-x ;;
@@ -128,6 +129,8 @@ conf_edge() {
   else
     rules+=("--remove RATATOSKR__IDENTITY__ASSERTION_KEY")
   fi
+  # A flow that reads feeds gives Edge the secret of the feed reader of the extractor.
+  [[ -n "${EDGE_READS_FEEDS:-}" ]] && rules+=("--uncomment RATATOSKR__FEEDS__READER__LISTENER=127.0.0.1:8102" "--uncomment RATATOSKR__FEEDS__READER__SERVICE_SECRET=$(secret feeds)")
   render_conf platform edge.conf.example edge "${rules[@]}"
 }
 
@@ -154,15 +157,23 @@ conf_claude() {
     ${TOMBSTONE_RESEND_SECONDS:+"--set RATATOSKR__TOMBSTONE__RESEND_AFTER_SECONDS=$TOMBSTONE_RESEND_SECONDS"}
 }
 
+# Rules after the first four are those of the flow.
 conf_extractor() {
   render_conf extractor extractor.conf.example extractor \
     "--set RATATOSKR__BLOBS__ROOT=$S/blobs/extractor" \
     "--set RATATOSKR__BLOBS__TELEGRAM_ROOT=$S/blobs/telegram" \
     "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_extractor)" \
-    "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey extractor)"
+    "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey extractor)" "$@"
 }
 
-# Knowledge. $1 is the recap switch (true or false). The OpenRouter base URL is the documented seam and points at the loopback fake.
+conf_browser_worker() {
+  render_conf extractor browser-worker.conf.example browser-worker \
+    "--set BROWSER_NKEY_SEED_PATH=$(nkey extractor-browser-worker)" \
+    "--set BROWSER_BLOBS_ROOT=$S/blobs/browser-worker" \
+    "--set BROWSER_CHROME_BIN=$(chrome_bin)"
+}
+
+# Knowledge. $1 is the recap switch (true or false), and the rules after it are those of the flow. The OpenRouter base URL is the documented seam and points at the loopback fake.
 conf_knowledge() {
   render_conf knowledge knowledge.conf.example knowledge \
     "--set RATATOSKR__STORAGE__DATABASE_URL=$(db_url ratatoskr_knowledge)" \
@@ -174,7 +185,7 @@ conf_knowledge() {
     "--set RATATOSKR__CHANNEL_RECAP__BUS_CREDENTIALS_FILE=$(nkey knowledge)" \
     "--set RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET=$(secret digest)" \
     "--set RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET=$(secret reader)" \
-    "--add RATATOSKR__PROVIDER__OPENROUTER__BASE_URL=http://127.0.0.1:$FAKE_OPENROUTER_PORT/api/v1"
+    "--add RATATOSKR__PROVIDER__OPENROUTER__BASE_URL=http://127.0.0.1:$FAKE_OPENROUTER_PORT/api/v1" "${@:2}"
 }
 
 conf_api() {

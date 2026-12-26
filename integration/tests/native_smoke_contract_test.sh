@@ -32,18 +32,18 @@ py_select || fail "no python on this machine serves HTTP and imports cryptograph
 
 # --- the flow list --------------------------------------------------------------------------------------------
 listing=$("$run" --list)
-for flow in F0 F1 F2 F3 F4 F5 F6 F7; do
+for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8; do
   rg --quiet "^$flow  " <<<"$listing" || fail "--list does not print flow $flow"
 done
-[[ "$(rg -c '^  binaries: ' <<<"$listing")" == 8 ]] || fail "--list does not print the binaries of every flow"
-[[ "$(rg -c '^  ports free: ' <<<"$listing")" == 8 ]] || fail "--list does not print the ports of every flow"
+[[ "$(rg -c '^  binaries: ' <<<"$listing")" == 9 ]] || fail "--list does not print the binaries of every flow"
+[[ "$(rg -c '^  ports free: ' <<<"$listing")" == 9 ]] || fail "--list does not print the ports of every flow"
 rg --quiet 'Common prerequisites: nats-server 2.10' <<<"$listing" || fail "--list does not print the prerequisites"
-for flow in F0 F1 F2 F3 F4 F5 F6 F7; do
+for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8; do
   rg --quiet "^\\| $flow \\| " "$native/README.md" || fail "the flow table of the README has no row for $flow"
 done
 
 # --- --dry-run: exit 0 when satisfied, exit 3 with one explicit line per missing prerequisite --------------------
-for flow in f0 f1 f2 f3 f4 f5 f6 f7; do
+for flow in f0 f1 f2 f3 f4 f5 f6 f7 f8; do
   status=0
   output=$(RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run "$flow" 2>&1) || status=$?
   case $status in

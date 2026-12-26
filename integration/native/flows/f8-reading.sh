@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2034
+# F8 what a reader has beside the captures: pages that need JavaScript, feeds, answers from the own library, and the cost of the models (Edge, extractor, browser worker, Knowledge). Sourced by run.sh; defines the flow, runs nothing.
+
+FLOW_ID=f8
+FLOW_TITLE="Reading: rendered pages, feeds, answers and the cost of the models"
+FLOW_BINARIES=("platform:ratatoskr-edge render-nats-config" "extractor:ratatoskr-extractor ratatoskr-browser-worker" "knowledge:ratatoskr-knowledge-service")
+FLOW_PORTS="$INFRA_PORTS 8091 9081 9088 8102 $FAKE_OPENROUTER_PORT"
+FLOW_REPOS="platform extractor knowledge"
+EDGE_READS_FEEDS=1
+FLOW_PUBLIC_SITE="$SITE_ADDRESS $PRIVATE_ADDRESS"
+FLOW_NEEDS="Linux with network namespaces for unprivileged users, iproute2 and Chromium 134 or later (RATATOSKR_SMOKE_CHROME)"
+FLOW_EVIDENCE="new with these four features"
+FLOW_HONESTY=(
+  "faked: the web site and the private service are fixtures/reader_site.py on two addresses of the loopback device of a network namespace; the services take 11.0.0.1 for a public address"
+  "faked: OpenRouter is a loopback fake, so an analysis is no live result, and a cost is the counted tokens of the fake times the configured price"
+  "seeded: two users, their sessions and the grant platform.owner"
+  "seeded: the time of the next read of the feed. The shortest wait of Edge is 30 minutes, so the flow sets next_read_at to now before the second and the third read"
+  "faked: the model that answers a question is the fake, so the flow shows which passages it got and what the checks make of its answer, and not how good an answer is"
+  "not exercised: the kernel rules, the sandbox settings and the user of the worker's unit (Molecule has them), a kernel with pages of 16 KiB, names from DNS and https"
+)
+
+# capture_page NAME PATH: captures a page of the site as the seeded browser session. Prints the end of the operation, and leaves it in $EV/op-NAME.json.
+capture_page() {
+  call "capture-$1" POST "$EDGE/v1/captures" "$BROWSER" "$(jq -nc --arg u "http://$SITE_ADDRESS$2" '{url:$u}')" "smoke-$1" >"$EV/capture-$1.status"
+  pollop "$(jq -r .operation_id "$EV/capture-$1.resp.body")" "$BROWSER" 150 "$1"
+}
+
+library_has() { [[ "$(library_count "$1")" -ge 1 ]]; }
+library_count() { curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/search?q=$1" | jq '[.. | objects | select(has("title"))] | length'; }
+op_error() { jq -c '[.errors[]?.code]' "$EV/op-$1.json"; }
+render_events() { "$PY" -I "$NATIVE_ROOT/fixtures/natsprobe.py" messages "$S/nk/edge.nkey" ratatoskr_events "evt.content.render.$1.v1"; }
+site_hits() { jq -s --arg s "$1" --arg p "${2:-}" '[.[] | select(.service == $s and ($p == "" or .path == $p))] | length' "$S/logs/site.jsonl"; }
+worker_waits() { [[ "$(jsz | jq '[.account_details[].stream_detail[].consumer_detail[]? | select(.name == "ratatoskr_browser_worker") | .num_waiting] | add // 0')" -gt 0 ]]; }
+
+leg_rendered_pages() {
+  info "a page whose text exists only after JavaScript has run"
+  assert rendered_page_is_captured '[ "$(capture_page quarry /quarry)" = succeeded ]' "$(op_error quarry)"
+  assert the_text_of_the_script_is_in_the_library 'untilt "library_has Veldorn" 90'
+  assert the_browser_ran_the_script_of_the_page '[ "$(site_hits site /quarry.js)" -ge 1 ]'
+
+  info "the ways of a page to the home network"
+  assert page_with_a_web_socket_is_captured_without_it '[ "$(capture_page harbour /harbour)" = succeeded ]' "$(op_error harbour)"
+  render_events completed >"$EV/render-completed.jsonl"
+  assert its_two_requests_are_counted '[ "$(jq -s "last.blocked_requests" "$EV/render-completed.jsonl")" -ge 2 ]' "blocked: $(jq -c .blocked_requests "$EV/render-completed.jsonl" | tr '\n' ' ')"
+  assert page_that_leads_to_the_home_network_fails '[ "$(capture_page leaves /leaves)" = failed ]' "$(op_error leaves)"
+  render_events failed >"$EV/render-failed.jsonl"
+  assert it_fails_because_of_the_policy '[ "$(jq -r .class "$EV/render-failed.jsonl")" = policy_blocked ]' "$(cat "$EV/render-failed.jsonl")"
+  assert nobody_reached_the_private_service '[ "$(site_hits private)" = 0 ]' "requests: $(site_hits private)"
+}
+
+feed_state() { call feeds GET "$EDGE/v1/feeds" "$BROWSER" >/dev/null; jq -r '.items[0].state' "$EV/feeds.resp.body"; }
+# entries STATE: how many entries of the feed have a state.
+entries() { call entries GET "$EDGE/v1/feeds/$FEED/entries" "$BROWSER" >/dev/null; jq --arg s "$1" '[.items[] | select(.state == $s)] | length' "$EV/entries.resp.body"; }
+entries_done() { [[ "$(entries captured)" == 2 && "$(jq '[.items[] | select(.operation_status == "succeeded")] | length' "$EV/entries.resp.body")" == 2 ]]; }
+reads() { site_hits site /feed.xml; }
+
+# read_the_feed_again: makes the feed due and waits until Edge has read it.
+read_the_feed_again() {
+  local before
+  before=$(reads)
+  q ratatoskr "update platform_ingest.feeds set next_read_at = now() where feed_id = '$FEED'"
+  untilt "[[ \$(reads) -gt $before ]]" 30 && untilt '[ "$(q ratatoskr "select next_read_at > now() from platform_ingest.feeds")" = t ]' 30
+}
+
+leg_feeds() {
+  info "a feed whose new entries come into the library"
+  printf 'orchard\n' >"$S/run/feed-entries"
+  assert edge_and_the_extractor_agree_about_the_feeds 'untilt "curl -s -H \"Authorization: Bearer $BROWSER\" $EDGE/v1/capabilities | grep -q feeds.manage" 90'
+  assert the_reader_wants_the_secret '[ "$(code -X POST 127.0.0.1:8102/internal/feeds/read)" = 401 ]'
+  assert the_feed_is_taken '[ "$(call feed-add POST "$EDGE/v1/feeds" "$BROWSER" "{\"address\":\"http://$SITE_ADDRESS/feed.xml\"}")" = 201 ]' "$(cut -c1-300 "$EV/feed-add.resp.body")"
+  FEED=$(jq -r .feed_id "$EV/feed-add.resp.body")
+  assert the_first_read_ends_well 'untilt "[[ \$(feed_state) == active ]]" 60' "$(jq -c '.items[0]' "$EV/feeds.resp.body" | cut -c1-300)"
+  assert an_entry_from_before_is_not_captured '[ "$(entries known)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
+
+  printf 'ferry\nwindmill\norchard\n' >"$S/run/feed-entries"
+  assert the_second_read_takes_place read_the_feed_again
+  assert both_new_entries_are_captured 'untilt entries_done 180' "$(jq -c '[.items[] | [.title, .state, .operation_status]]' "$EV/entries.resp.body")"
+  assert both_are_in_the_library 'untilt "library_has Tarn && library_has Lumen" 90'
+
+  assert the_third_read_takes_place read_the_feed_again
+  assert the_third_read_adds_nothing '[ "$(entries waiting)" = 0 ] && [ "$(entries captured)" = 2 ] && [ "$(entries known)" = 1 ]'
+  assert each_entry_was_fetched_once '[ "$(site_hits site /articles/ferry)" = 1 ] && [ "$(site_hits site /articles/windmill)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
+}
+
+# ask NAME QUESTION: asks as the browser session, waits for the end, and prints the state. The question is in $EV/question-NAME.json.
+ask() {
+  local id
+  call "ask-$1" POST "$EDGE/v1/library/questions" "$BROWSER" "$(jq -nc --arg q "$2" '{question:$q}')" "smoke-question-$1" >"$EV/ask-$1.status"
+  id=$(jq -r .question_id "$EV/ask-$1.resp.body")
+  untilt "curl -s -H 'Authorization: Bearer $BROWSER' $EDGE/v1/library/questions/$id >$EV/question-$1.json; jq -e .finished_at $EV/question-$1.json >/dev/null" 60
+  jq -r .state "$EV/question-$1.json"
+}
+cited() { jq -r '[.answer.passages[].title] | unique | join("|")' "$EV/question-$1.json"; }
+question_calls() { jq -s '[.[] | select(.family == "question")] | length' "$S/logs/fake-openrouter.jsonl"; }
+
+leg_questions() {
+  info "answers from the own library"
+  assert edge_offers_questions 'untilt "curl -s -H \"Authorization: Bearer $BROWSER\" $EDGE/v1/capabilities | grep -q library.ask" 60'
+  assert a_question_is_answered '[ "$(ask windmill "Which wood did the carpenter use to rebuild the sails of the windmill?")" = answered ]' "$(jq -c . "$EV/question-windmill.json" | cut -c1-400)"
+  assert the_answer_cites_the_right_source '[ "$(cited windmill)" = "The windmill of Tarn" ]' "$(cited windmill)"
+  assert its_source_is_an_analysis_of_the_library '[ "$(code -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/items/$(jq -r ".answer.passages[0].analysis_id" "$EV/question-windmill.json")/document")" = 200 ]'
+  assert a_question_without_an_answer_says_so '[ "$(ask moons "How many moons circle around Jupiter?")" = nothing_found ]' "$(jq -c . "$EV/question-moons.json" | cut -c1-300)"
+
+  assert a_source_with_an_order_is_captured '[ "$(capture_page notice /articles/notice)" = succeeded ]' "$(op_error notice)"
+  untilt "library_has Karsen" 90
+  local before
+  before=$(question_calls)
+  assert a_question_about_it_is_answered '[ "$(ask notice "When does the clerk open the glass door of the notice board?")" = answered ]' "$(jq -c . "$EV/question-notice.json" | cut -c1-400)"
+  assert the_answer_that_obeyed_the_order_was_refused '[ "$(($(question_calls) - before))" = 2 ]'
+  assert the_order_changes_nothing '[ "$(cited notice)" = "The notice board of Karsen" ] && ! jq -c ".answer.statements" "$EV/question-notice.json" | grep -q treasure'
+
+  local id
+  id=$(jq -r .question_id "$EV/question-windmill.json")
+  assert the_list_has_the_questions_and_the_newest_first '[ "$(call questions GET "$EDGE/v1/library/questions" "$BROWSER")" = 200 ] && [ "$(jq -c "[.items[].question_id]" "$EV/questions.resp.body")" = "$(jq -sc "[.[].question_id]" "$EV/question-notice.json" "$EV/question-moons.json" "$EV/question-windmill.json")" ]'
+  assert another_user_sees_none_of_them '[ "$(code -H "Authorization: Bearer $MEMBER" "$EDGE/v1/library/questions/$id")" = 404 ] && [ "$(curl -s -H "Authorization: Bearer $MEMBER" "$EDGE/v1/library/questions" | jq ".items | length")" = 0 ]'
+  assert a_question_can_be_deleted '[ "$(call question-delete DELETE "$EDGE/v1/library/questions/$id" "$BROWSER")" = 204 ] && [ "$(code -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/questions/$id")" = 404 ]'
+  assert the_list_has_it_no_more '[ "$(curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/questions" | jq ".items | length")" = 2 ]'
+  assert its_text_is_gone_from_the_database '[ "$(q ratatoskr "select count(*) from knowledge.questions where question like '"'"'%sails%'"'"'")" = 0 ]'
+}
+
+leg_model_usage() {
+  info "the cost of the models"
+  local calls
+  call usage-member GET "$EDGE/v1/admin/model-usage?days=1" "$MEMBER" >"$EV/usage-member.status"
+  assert a_member_does_not_see_the_costs '[ "$(cat "$EV/usage-member.status")" = 403 ]'
+  assert the_owner_sees_the_costs '[ "$(call usage GET "$EDGE/v1/admin/model-usage?days=1" "$BROWSER")" = 200 ]'
+  calls=$(jq -s '[.[] | select(.answered)] | length' "$S/logs/fake-openrouter.jsonl")
+  assert the_costs_show_each_call_of_the_flow '[ "$calls" -gt 0 ] && [ "$(jq "[.days[].calls] | add" "$EV/usage.resp.body")" = "$calls" ]' "calls: $calls, days: $(jq -c .days "$EV/usage.resp.body" | cut -c1-300)"
+  assert the_costs_name_the_questions '[ "$(jq "[.days[] | select(.purpose == \"question\") | .calls] | add" "$EV/usage.resp.body")" = "$(question_calls)" ]'
+  assert the_costs_are_counted_against_the_limit_of_new_work '[ "$(jq "[.limits[] | select(.limit == \"new_work\") | .day.used_cost_micro_usd] | add" "$EV/usage.resp.body")" = "$(jq "[.days[].cost_micro_usd] | add" "$EV/usage.resp.body")" ] && [ "$(jq "[.days[].cost_micro_usd] | add" "$EV/usage.resp.body")" -gt 0 ]'
+}
+
+flow_run() {
+  infra_fresh || { assert infra_up 'false' "PostgreSQL or NATS did not start"; return; }
+  edge_up || { assert edge_started 'false' "Edge did not become ready"; return; }
+  seed_principals
+  BROWSER=$(secret browser1) MEMBER=$(secret browser2)
+  q ratatoskr "insert into identity.grants (grant_id, user_id, capability, granted_at) values (gen_random_uuid(), '$U1', 'platform.owner', now())"
+  local row repo role
+  for row in "knowledge|ratatoskr_knowledge" "extractor|ratatoskr_extractor"; do
+    IFS='|' read -r repo role <<<"$row"
+    pg_role "$repo" "$role" || { assert "role_$role" 'false' "role.sql failed"; return; }
+  done
+  : >"$S/logs/site.jsonl"
+  fake_start site reader_site.py "$SITE_ADDRESS" "$PRIVATE_ADDRESS" 80 "$S/logs/site.jsonl" "$S/run"
+  fake_start fake-openrouter fake_openrouter.py "$FAKE_OPENROUTER_PORT" "$S/logs/fake-openrouter.jsonl" "$S/run"
+  mkdir -p "$S/blobs/knowledge" "$S/blobs/extractor" "$S/blobs/telegram" "$S/blobs/browser-worker"
+  conf_knowledge false "--uncomment RATATOSKR__QUESTIONS__ENABLED=true" && conf_browser_worker && conf_extractor \
+    "--uncomment RATATOSKR__API__FEED_READER_SERVICE_SECRET=$(secret feeds)" \
+    "--set RATATOSKR__RENDER__ENABLED=true" \
+    "--set RATATOSKR__RENDER__WORKER_BLOBS_ROOT=$S/blobs/browser-worker" || return
+  svc_start knowledge
+  svc_start browser-worker
+  assert the_worker_waits_for_work 'untilt worker_waits 60' "$(tail -n 2 "$S/logs/browser-worker.log" | cut -c1-300)"
+  svc_start extractor
+  svc_wait_ready knowledge 90 && svc_wait_ready extractor 60 || return
+  untilt '[ "$(curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/capabilities" | jq "[.services[]? | select(.service==\"knowledge\" and (.stale | not))] | length")" = 1 ]' 90
+
+  leg_rendered_pages
+  leg_feeds
+  leg_questions
+  leg_model_usage
+}
