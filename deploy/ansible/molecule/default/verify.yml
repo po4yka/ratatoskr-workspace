@@ -1576,6 +1576,13 @@
       changed_when: false
 
     # Another path of the compose file is the record of another playbook run, so the cluster is foreign.
+    # The converge ran beside this one (prepare.yml).
+    - name: "host_before: containerd listens in the same ports"
+      ansible.builtin.command: ss -Hltnp sport = :40124
+      register: containerd_listener
+      failed_when: "'((\"containerd\",' not in containerd_listener.stdout"
+      changed_when: false
+
     - name: "host_before: the playbook against it"
       ansible.builtin.shell:
         cmd: >-
@@ -1611,6 +1618,7 @@
             lookup('ansible.builtin.file', scratch ~ '/host.log') is search('/etc/resolv.conf has no name server with an IPv4 address')
           - >-
             lookup('ansible.builtin.file', scratch ~ '/host.log') is search('and there is python3 on 127.0.0.1:40123;')
+          - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('containerd on')
           - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('changed=[1-9]')
 
     # --- cluster ------------------------------------------------------------------------------------
@@ -1712,6 +1720,19 @@
         - /etc/ratatoskr/secrets/postgres/ratatoskr_github.password
         - "{{ state }}/sql/password-ratatoskr_github.sha256"
 
+    # The command of the page itself, so the page is what is tested.
+    - name: "owner_grant: the command of docs/FIRST_DEPLOYMENT.md, before the owner wrote to the bot"
+      ansible.builtin.shell:
+        cmd: "{{ grant_command }}"
+        executable: /bin/bash
+      vars: &owner_grant
+        grant_command: >-
+          {{ lookup('ansible.builtin.file', workspace ~ '/docs/FIRST_DEPLOYMENT.md')
+             | regex_search('```bash\n([^`]*platform\.owner[^`]*)```', '\1') | first }}
+      register: grant_early
+      failed_when: grant_early.stdout != 'no user yet, send /start to the bot first'
+      changed_when: false
+
     - name: "waits_for_operator: the user that Edge makes when the owner writes to the bot"
       ansible.builtin.command:
         argv:
@@ -1783,6 +1804,27 @@
       register: worker_after
       changed_when: false
       failed_when: worker_after.stdout_lines != ['0', 'restarted', 'RATATOSKR__RENDER__ENABLED=true']
+
+    # --- owner_grant, for that user -----------------------------------------------------------------
+    - name: "owner_grant: Edge refuses the operations to a user without the right"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/v1/admin/operations
+        headers: {Authorization: Bearer molecule-session}
+        status_code: 403
+
+    - name: "owner_grant: the command twice"
+      ansible.builtin.shell:
+        cmd: "{{ grant_command }}{{ grant_command }}"
+        executable: /bin/bash
+      vars: *owner_grant
+      register: grant_given
+      failed_when: grant_given.stdout_lines != ['the owner has the right now', 'the owner had the right already']
+      changed_when: true
+
+    - name: "owner_grant: and Edge answers"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/v1/admin/operations
+        headers: {Authorization: Bearer molecule-session}
 
     # --- capabilities, with a session of that user --------------------------------------------------
     # Edge names these only when the other service answers: the extractor accepts the secret of the

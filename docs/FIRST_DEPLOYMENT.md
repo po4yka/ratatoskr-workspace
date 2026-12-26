@@ -54,8 +54,8 @@ sudo ss -ltnp; findmnt /srv; df -h / /srv; free -m
 ```
 
 - `/srv` is on `/dev/nvme0n1p1`.
-- Nothing listens on `127.0.0.1` or on every address at a port from 32768 to 60999. The browser worker may reach these, so the
-  playbook refuses the host. `cat /etc/resolv.conf` shows a name server with an IPv4 address.
+- Nothing but `containerd` listens on `127.0.0.1` or on every address at a port from 32768 to 60999. The browser worker may reach these,
+  so the playbook refuses the host for every other program. It lets `containerd` be (`specs/host-provisioning.md`), so do not change or restart it. `cat /etc/resolv.conf` shows a name server with an IPv4 address.
 - The ports of the table in `DEPLOYMENT_TARGET.md` are free, or a service of September holds them.
 - When something differs, correct the document or the host first.
 
@@ -200,13 +200,25 @@ from the UUID of this user. When Platform's database is made new, the user gets 
 then goes to a new empty account.
 
 Give this user the right of the owner of the installation. The page of the model costs, the pages under "Operations" and the
-management of sites refuse everyone else, and nothing else gives the right. On the host:
+management of sites refuse everyone else, and the playbook does not give the right. On the host:
 
 ```bash
-sudo docker exec shared-postgres psql -U postgres -d ratatoskr -Xc "insert into identity.grants (grant_id, user_id, capability, granted_at) select gen_random_uuid(), user_id, 'platform.owner', now() from identity.identities where provider = 'telegram' on conflict do nothing"
+sudo sh -c 'docker exec -i shared-postgres psql -XAtq -U postgres -d ratatoskr -v ON_ERROR_STOP=1 -v id="$(sed -n s/^RATATOSKR__ACCESS__OWNER_TELEGRAM_USER_ID=//p /etc/ratatoskr/telegram-webhook.conf)"' <<'SQL'
+with owner as (
+  select user_id from identity.identities join identity.users using (user_id)
+  where provider = 'telegram' and external_id = :'id' and status = 'active'
+), given as (
+  insert into identity.grants (grant_id, user_id, capability, granted_at)
+  select gen_random_uuid(), user_id, 'platform.owner', now() from owner
+  on conflict do nothing returning user_id
+)
+select case when not exists (select from owner) then 'no user yet, send /start to the bot first'
+            when exists (select from given) then 'the owner has the right now'
+            else 'the owner had the right already' end;
+SQL
 ```
 
-It must print `INSERT 0 1`, and `INSERT 0 0` when it runs again.
+It prints `the owner has the right now`. It changes nothing when it runs again.
 
 **Channel digests**, when the vault file has the API id and hash. The run wrote the configuration of the worker, and it
 waits only for the Telegram session. The sign-in asks for the phone number, the code and the two-step password. On the
@@ -432,7 +444,8 @@ getconf PAGESIZE; dpkg-query -W chromium; systemctl show -p NRestarts ratatoskr-
 for run in 1 2 3 4 5; do sudo systemd-run --quiet --wait --pipe --collect --uid=ratatoskr-browser-worker -p PrivateTmp=yes -p NoNewPrivileges=yes -p MemoryMax=1536M -p "RestrictNamespaces=user pid net" -p "SystemCallFilter=@system-service chroot" -p SystemCallErrorNumber=EPERM --setenv=HOME=/tmp /usr/bin/timeout 60 /usr/lib/chromium/chromium --headless --user-data-dir=/tmp/check --no-first-run --disable-gpu --dump-dom https://quotes.toscrape.com/js/ 2>/dev/null | grep -o 'class="quote"' | wc -l; done
 ```
 
-- **Good:** `16384`, version 134 or later, no restart, `the worker waits for render jobs`, and `10` five times. That page is a
+- **Good:** `16384`, version 134 or later (`1:156…+rpt1` is the package of Raspberry Pi, which the host prefers; Molecule tests
+  the one of Debian), no restart, `the worker waits for render jobs`, and `10` five times. That page is a
   public one for such tests, and it has its ten quotes only after JavaScript has run.
 - **A `0`** is a crash or no network. The same command without `2>/dev/null` says which. Leave rendering off, and never add
   `--no-sandbox`. Everything else works without the worker.

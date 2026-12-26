@@ -50,8 +50,17 @@ The first tasks on the host only read. A run ends before its first change, and n
   that file, or a unit `ratatoskr-*.service` that no pinned repository ships. Edge applies its schema only when it finds
   none, so the database of another installation would stay.
 - `/etc/resolv.conf` has no name server with an IPv4 address. The extractor and the browser worker have no IPv6 sockets.
-- A program other than the browser worker listens on `127.0.0.1` at a port from 32768 to 60999. The kernel rules of
-  the worker leave these ports open to it, because Chromium gets its own there.
+- A program other than the browser worker and `containerd` listens on `127.0.0.1` at a port from 32768 to 60999. The
+  kernel rules of the worker leave these ports open to it, because Chromium gets its own there.
+
+`containerd` is allowed by the name of its process. Its CRI plugin runs a streaming server for Kubernetes on `127.0.0.1`, and
+the kernel gives it another port at each start (`stream_server_address` and `stream_server_port` in containerd's
+[docs/cri/config.md](https://github.com/containerd/containerd/blob/v2.2.0/docs/cri/config.md)). The server has the paths `exec`,
+`attach` and `portforward`, and each needs a random token that works once and for one minute. Without a valid one it answers 404
+([server.go](https://github.com/containerd/containerd/blob/v2.2.0/internal/cri/streamingserver/server.go),
+[request_cache.go](https://github.com/containerd/containerd/blob/v2.2.0/internal/cri/streamingserver/request_cache.go)). Only a client
+of containerd's socket, which belongs to root, gets a token, and without Kubernetes nobody asks. The package `containerd.io` of Docker turns
+the plugin off, so not every host has this listener. The playbook never changes or restarts `containerd`.
 
 ## The cluster
 

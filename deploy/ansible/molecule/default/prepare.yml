@@ -57,6 +57,17 @@
         state: started
         daemon_reload: true
 
+    # The host's containerd has its CRI plugin on, and the streaming server of that plugin listens on
+    # 127.0.0.1 at a port from the kernel. The package of Docker, which this container has, turns the
+    # plugin off. The converge must go on beside such a listener.
+    - name: A program named containerd that listens where the browser worker may connect
+      ansible.builtin.shell:
+        cmd: >-
+          mkdir -p /opt/containerd-fixture && ln -s /usr/bin/python3 /opt/containerd-fixture/containerd
+          && systemd-run --quiet --unit=containerd-fixture --working-directory=/opt/containerd-fixture
+          /opt/containerd-fixture/containerd -m http.server --bind 127.0.0.1 40124
+        creates: /opt/containerd-fixture
+
     - name: A monitoring stack fixture, shaped like the host's
       ansible.builtin.file:
         path: /opt/monitoring-fixture
