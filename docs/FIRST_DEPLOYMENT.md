@@ -36,7 +36,8 @@ the host.
 - **The exports.** Meta, Anthropic and OpenAI prepare an export for hours or days, so ask for them now. At Meta, set the
   language of the Instagram and Threads account to English first, and choose "Saved" and the format JSON: the services
   know the labels of the English export.
-- **The tools:** Python 3.11 or later, `ansible-core`, `oras`, and `gh` with a login. Section 10 also needs Docker, `age` and
+- **The tools:** Python 3.11 or later, `ansible-core` in the version that `.github/workflows/ci.yml` installs, `oras`, and `gh`
+  with a login. `ssh <host>` from the same computer must work without a question. Section 10 also needs Docker, `age` and
   the AWS CLI.
 
 ## 2. Look at the host
@@ -128,8 +129,8 @@ sudo mkdir /srv/ratatoskr-data /mnt/nvme && echo '/srv/ratatoskr-data /mnt/nvme 
 sudo systemctl daemon-reload && sudo mount /mnt/nvme && findmnt -no SOURCE /mnt/nvme && systemctl list-units --all --no-legend 'ratatoskr*'
 ```
 
-It must print `/dev/nvme0n1p1[/ratatoskr-data]` and no unit. A unit that stopped with an error can stay in the list as
-`not-found failed`: `sudo systemctl reset-failed 'ratatoskr*'` takes it out.
+It must print `/dev/nvme0n1p1[/ratatoskr-data]`, and no unit that is `loaded`. `ratatoskr-infra.service not-found` can stay,
+because `raspi-backup.service` names it in `After=`, and it does nothing.
 
 ## 5. Run the playbook
 
