@@ -4,11 +4,11 @@
 > Owner: `ratatoskr-workspace`  
 > Last reviewed: 2026-12-25 (the owner read the host: system, disks, ports, tunnel, containers and units)
 
-> **The host is frozen as of 2026-08-21.** Nothing is deployed to it, nothing on it is changed, and
-> the drift between it and `main` is not tracked. The machine remains in scope for exactly one
-> purpose: it is the performance budget every service must fit. Read the table below as a
-> constraint on code being written, not as an environment to operate. The freeze lifts only when
-> the owner says so.
+> **The host is open for the first deployment.** Only the owner changes it, with the
+> playbook of a commit that the owner approved, as [FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md) describes. No
+> session in the cloud reaches it. The table below is also the performance budget that every service must fit.
+> To stop deployments, write the sentence of `ratatoskr_freeze_statement`
+> (`deploy/ansible/group_vars/all/host.yml`) here again, and the playbook refuses the host.
 
 Ratatoskr runs on **one machine**, and there will not be a second one. This document is the
 canonical description of that machine and the contracts that depend on it: the storage layout, the
@@ -488,8 +488,8 @@ in place; the playbook stops when no prebuilt is recorded for the host. Only roo
 `/usr/bin/ob` links to the `cli.js` of the package. The Molecule verify case `notes_sync_unit`
 checks the tree package by package and runs `ob --help` as `ratatoskr-notes-sync`.
 
-While the freeze statement at the top of this document stands, the playbook refuses this host
-before its first change. Lifting the freeze is an edit to this document, and nothing else lifts it.
+While the top of this document has the freeze statement, the playbook refuses this host before its first
+change. The statement is not there now. Only an edit of this document sets or lifts the freeze.
 
 ## What the reflash resets
 

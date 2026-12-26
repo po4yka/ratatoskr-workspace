@@ -422,7 +422,7 @@ tr.dim-row { opacity: 0.35; }
 
   <section class="chapter" id="deployment" aria-labelledby="dep-h">
     <h2 id="dep-h">Deployment</h2>
-    <div class="banner"><p><b>Only the top of <code>docs/DEPLOYMENT_TARGET.md</code> says whether the host may be changed.</b> The three processes of Platform ran there on 2026-08-19 (milestone 10), before the host was installed again. An older installation of September 2026 with an empty database runs there now, and the owner sets it aside first. <code>docs/FIRST_DEPLOYMENT.md</code> describes the first deployment of the rest: its status is "Proposed. Nobody has run it on the host yet." The Ansible playbook refuses the host while that document says that it is frozen. This view shows what the playbook installs.</p></div>
+    <div class="banner"><p><b>Only the top of <code>docs/DEPLOYMENT_TARGET.md</code> says whether the host may be changed.</b> The three processes of Platform ran there on 2026-08-19 (milestone 10), before the host was installed again. An older installation of September 2026 with an empty database runs there now, and the owner sets it aside first. <code>docs/FIRST_DEPLOYMENT.md</code> describes the first deployment of the rest: its status is "Proposed. Nobody has run it on the host yet." The document opens the host for that deployment, and only the owner runs the Ansible playbook. This view shows what the playbook installs.</p></div>
     <p>One Raspberry Pi 5 (4 × Cortex-A76, 15 GiB RAM, <code>aarch64</code>, 16 KiB pages, Debian 13). The Ratatoskr services run as systemd units, one for each role; PostgreSQL and NATS are containers.</p>
     <div class="card lanes">
       <div class="lane">

@@ -69,7 +69,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "notes",
         "repos/notes",
-        "35201de0449a6ffe77c48db80757130f4087ae5a",
+        "84a1b37fae58599e391c345a2524c7c952988958",
     ),
     (
         "obsidian-plugin",
@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "e98a8c768bfd95151ab2ef57f5055413ab627829",
+        "8635129af75e4149e57d9dd2129e230543225d76",
     ),
     (
         "site-sdk",
@@ -89,7 +89,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "sites",
         "repos/sites",
-        "d5ef5c2cafe7610c50e9e2597350f8f5785a43ae",
+        "d6730b4f02f9e6daf0adbf140cea378c2a4c30a8",
     ),
     (
         "telegram",

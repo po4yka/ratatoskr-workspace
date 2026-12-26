@@ -11,7 +11,7 @@ say what the code does.
 
 - **One owner now, several users later.** Routes check that the object belongs to the caller. Account erasure and user
   management wait, and the contracts for them stay without a consumer.
-- **The host stays untouched** until the owner approves the exact commit and commands.
+- **Only the owner changes the host,** with a commit and commands that the owner approved.
 - **Releases:** the browser extension, Android (a signed APK) and iOS (TestFlight). The Export Agent gets fixes and no release.
 - **PDF and office files in a ChatGPT archive** are not read. The first real export shows how many there are, and the owner
   decides then.
