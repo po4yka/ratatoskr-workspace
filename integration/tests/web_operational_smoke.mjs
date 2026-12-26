@@ -25,6 +25,11 @@ async function scan(page, route) {
 // Edge accepts a sign-in only from the origin that it is configured with, and the port of the
 // profile is known only after the start. So the browser opens http://localhost and is sent there.
 const baseURL = "http://localhost"
+async function openOperations(page, name) {
+  await page.getByRole("button", { name: "Operations" }).click()
+  await page.getByRole("menuitem", { name }).click()
+}
+
 const browser = await chromium.launch({
   args: [`--host-resolver-rules=MAP localhost:80 ${new URL(webURL).host}`],
 })
@@ -64,13 +69,13 @@ try {
     assert.equal(await ownerPage.locator("main").evaluate((node) => node === document.activeElement), true)
 
     await scan(ownerPage, "/ops")
-    await ownerPage.getByRole("link", { name: "Schedules" }).click()
+    await openOperations(ownerPage, "Schedules")
     const schedulesHeading = ownerPage.getByRole("heading", {
       name: "Schedule status",
     })
     await schedulesHeading.waitFor()
     assert.equal(await schedulesHeading.evaluate((node) => node === document.activeElement), true)
-    await ownerPage.getByRole("link", { name: "Audit" }).click()
+    await openOperations(ownerPage, "Audit")
     await ownerPage.getByRole("heading", { name: "Audit trail" }).waitFor()
     await ownerContext.close()
   }

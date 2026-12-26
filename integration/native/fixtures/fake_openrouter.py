@@ -55,10 +55,12 @@ def answer(user: str, whole: str):
         return answer_question(lines), "question"
     refs = list(dict.fromkeys(re.findall(r"channel-post-revision:[0-9a-f-]{36}", whole)))
     if refs:
+        # Knowledge refuses a recap in the wrong script, and the command says the language.
+        russian = re.search(r'output_language[\\"]*:\s*[\\"]*ru', whole)
         return {
-            "headline": "Offline fake recap",
-            "overview": "Two synthetic posts were summarised by a loopback fake provider.",
-            "topics": [{"label": f"Update {i + 1}", "summary": "A grounded update from the cited revision.", "citations": [ref]} for i, ref in enumerate(refs)],
+            "headline": "Проверочная сводка" if russian else "Offline fake recap",
+            "overview": "Две выдуманные записи кратко пересказаны подставной моделью." if russian else "Two synthetic posts were summarised by a loopback fake provider.",
+            "topics": [{"label": f"Новость {i + 1}" if russian else f"Update {i + 1}", "summary": "Обоснованная новость из указанной записи." if russian else "A grounded update from the cited revision.", "citations": [ref]} for i, ref in enumerate(refs)],
             "notable_items": [],
             "warnings": [],
         }, "channel_recap"
