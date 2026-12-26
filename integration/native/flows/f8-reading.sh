@@ -109,6 +109,8 @@ leg_feed_news() {
   svc_wait_ready webhook 60
   svc_start dispatcher
   svc_wait_ready dispatcher 60
+  # Edge knows the owner as the user of this Telegram account, so a question from the bot and one from the browser belong to one user.
+  q ratatoskr "insert into identity.identities values (gen_random_uuid(), '$U1', 'telegram', '900700601', now(), null)" >/dev/null
   q ratatoskr "insert into telegram.identities (telegram_user_id, internal_user_id) values (900700601, '$U1') on conflict (telegram_user_id) do update set internal_user_id = excluded.internal_user_id; insert into telegram.chats (chat_id, type) values (900700601, 'private'); insert into telegram.private_chat_bindings values (900700601, 900700601, now()); insert into telegram.notification_preferences (telegram_user_id, chat_id) values (900700601, 900700601)" >/dev/null
   q ratatoskr "update platform_ingest.feed_entries set first_seen_at = first_seen_at - interval '2 days'; delete from platform_ingest.feed_news" >/dev/null
   untilt '[ -n "$(bot_messages "New entries in your feeds")" ]' 90
@@ -154,6 +156,50 @@ leg_questions() {
   assert its_text_is_gone_from_the_database '[ "$(q ratatoskr "select count(*) from knowledge.questions where question like '"'"'%sails%'"'"'")" = 0 ]'
 }
 
+# The bot sends an update of the owner to the webhook. KIND is message or edited_message.
+post_bot_text() {
+  local kind=$1 id=$2 text=$3 body
+  body=$(jq -nc --arg kind "$kind" --argjson id "$id" --arg text "$text" '{update_id:$id,($kind):{message_id:$id,from:{id:900700601,is_bot:false,first_name:"Synthetic"},date:1787904000,chat:{id:900700601,type:"private",first_name:"Synthetic"},text:$text,entities:[{type:"bot_command",offset:0,length:4}]}}')
+  curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "X-Telegram-Bot-Api-Secret-Token: $(cat "$S/keys/webhook-secret")" --data "$body" http://127.0.0.1:8182/webhook
+}
+# bot_replies SEQ: the messages that the bot sent or edited after call SEQ, one JSON object on each line. The fake numbers the messages from 101, so the number of a sent message follows from the count of the messages before it.
+bot_replies() {
+  jq -sc --argjson seq "$1" '[foreach .[] as $call ({sent: 100}; (if ($call.method | ascii_downcase) == "sendmessage" then .sent += 1 else . end); {seq: $call.seq, method: ($call.method | ascii_downcase), text: ($call.request.text // ""), message: (if ($call.method | ascii_downcase) == "sendmessage" then .sent else ($call.request.message_id | tonumber? // 0) end), button: ($call.request.reply_markup | if type == "string" then fromjson else . end | .inline_keyboard[0][0].url? // "")})] | .[] | select(.seq > $seq and (.method | IN("sendmessage", "editmessagetext")))' "$S/logs/fake-bot.jsonl"
+}
+bot_seq() { jq -s 'map(.seq) | max // 0' "$S/logs/fake-bot.jsonl"; }
+questions_stored() { q ratatoskr "select count(*) from knowledge.questions"; }
+
+leg_ask_in_the_bot() {
+  info "a question in the bot"
+  local seq stored id source
+  seq=$(bot_seq) stored=$(questions_stored)
+  assert the_webhook_takes_the_question '[ "$(post_bot_text message 8001 "/ask Which wood did the carpenter use to rebuild the sails of the windmill?")" = 200 ]'
+  untilt '[ "$(bot_replies "$seq" | wc -l)" -ge 2 ]' 90
+  bot_replies "$seq" >"$EV/bot-ask.jsonl"
+  assert the_bot_says_first_that_it_looks 'jq -se ".[0] | .method == \"sendmessage\" and (.text | contains(\"Looking in your library\"))" "$EV/bot-ask.jsonl"' "$(cut -c1-300 "$EV/bot-ask.jsonl" | tr "\n" " ")"
+  assert the_answer_takes_the_place_of_that_message 'jq -se "length == 2 and .[1].method == \"editmessagetext\" and .[1].message == .[0].message" "$EV/bot-ask.jsonl"'
+  id=$(q ratatoskr "select question_id from knowledge.questions order by asked_at desc limit 1")
+  curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/questions/$id" >"$EV/question-bot.json"
+  source=$(jq -r '.answer.passages[0].analysis_id' "$EV/question-bot.json")
+  assert the_question_belongs_to_the_user_of_the_browser '[ "$(jq -r .state "$EV/question-bot.json")" = answered ]'
+  assert the_answer_names_its_source_with_its_link 'jq -se --arg link "https://read.example.test/documents/$source" ".[1].text | contains(\"The windmill of Tarn\") and contains(\$link)" "$EV/bot-ask.jsonl"'
+  assert the_button_opens_the_question '[ "$(jq -sr ".[1].button" "$EV/bot-ask.jsonl")" = "https://read.example.test/ask/$id" ]' "$(jq -sr ".[1].button" "$EV/bot-ask.jsonl")"
+
+  seq=$(bot_seq)
+  assert the_webhook_takes_the_edit '[ "$(post_bot_text edited_message 8002 "/ask Which wood did the carpenter use to rebuild the sails of the old windmill?")" = 200 ]'
+  # The answer above came within seconds, so a reply to the edit would be here after this time.
+  sleep 10
+  assert an_edited_question_starts_nothing '[ "$(bot_replies "$seq" | wc -l)" = 0 ] && [ "$(questions_stored)" = "$((stored + 1))" ]'
+}
+
+leg_feed_import() {
+  info "the subscriptions of another reader"
+  printf '<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>Invented</title></head><body><outline text="Folder"><outline type="rss" text="Known" xmlUrl="http://%s/feed.xml"/><outline type="rss" text="New" xmlUrl="http://%s/another.xml"/></outline><outline type="rss" text="Refused" xmlUrl="ftp://%s/feed.xml"/></body></opml>' "$SITE_ADDRESS" "$SITE_ADDRESS" "$SITE_ADDRESS" >"$EV/subscriptions.opml"
+  curl -s -X POST -H "Authorization: Bearer $BROWSER" -H 'Content-Type: text/x-opml' --data-binary "@$EV/subscriptions.opml" "$EDGE/v1/feeds/import" >"$EV/feed-import.json"
+  assert the_import_counts_each_feed 'jq -e ". == {added: 1, existing: 1, refused: 1, over_limit: 0}" "$EV/feed-import.json"' "$(cut -c1-300 "$EV/feed-import.json")"
+  assert the_new_feed_is_in_the_list 'curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/feeds" | jq -e ".items | length == 2"'
+}
+
 leg_model_usage() {
   info "the cost of the models"
   local calls
@@ -196,5 +242,7 @@ flow_run() {
   leg_feeds
   leg_feed_news
   leg_questions
+  leg_ask_in_the_bot
+  leg_feed_import
   leg_model_usage
 }

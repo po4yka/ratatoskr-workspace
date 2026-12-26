@@ -79,7 +79,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "platform",
         "repos/platform",
-        "11a28f4afd229440fbc781b8f9fb4b0282622f2a",
+        "a22602aab61ccad073ed4cf5d0e68ee5b87aaab0",
     ),
     (
         "site-sdk",
@@ -94,7 +94,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "telegram",
         "repos/integrations/telegram",
-        "a8216cb71ed29d2ff300b76b1d4787c3f9f4ac8c",
+        "b230200494a57f203c86fd41793bf50126fa8b92",
     ),
     (
         "threads",
