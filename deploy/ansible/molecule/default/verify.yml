@@ -1050,12 +1050,27 @@
     # The worker runs Chromium with its sandbox and waits for work, while the extractor sends none. No
     # page is rendered here, and the kernel of this container has pages of 4 KiB.
     - name: "browser_worker: Chromium runs, and the worker waits for work on the bus"
-      ansible.builtin.uri:
-        url: http://127.0.0.1:8222/jsz?streams=true&consumers=true
-      register: worker_bus
-      until: worker_bus.json | default({}) | ratatoskr_waiting_requests('ratatoskr_browser_worker') > 0
-      retries: 15
-      delay: 2
+      block:
+        - name: "browser_worker: it asks the bus for work"
+          ansible.builtin.uri:
+            url: http://127.0.0.1:8222/jsz?streams=true&consumers=true
+          register: worker_bus
+          until: worker_bus.json | default({}) | ratatoskr_waiting_requests('ratatoskr_browser_worker') > 0
+          retries: 15
+          delay: 2
+      rescue:
+        - name: "browser_worker: what it says"
+          ansible.builtin.shell:
+            cmd: |
+              systemctl status --no-pager ratatoskr-browser-worker.service
+              tail -n 40 /mnt/nvme/ratatoskr/logs/browser-worker.log
+          register: worker_says
+          changed_when: false
+          failed_when: false
+
+        - name: "browser_worker: it does not wait for work"
+          ansible.builtin.fail:
+            msg: "{{ worker_says.stdout_lines }}"
 
     - name: "browser_worker: its processes, its restarts, and the firewall service of Debian, which stays off"
       ansible.builtin.shell:

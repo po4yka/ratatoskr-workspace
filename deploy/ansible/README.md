@@ -239,6 +239,9 @@ cd deploy/ansible
 molecule test
 ```
 
+On Ubuntu, first run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`. The container has the kernel of
+the computer that runs it, and the sandbox of Chromium needs the user namespaces that Debian allows and Ubuntu denies.
+
 The scenario builds a Debian 13 arm64 container with systemd as PID 1 and its own Docker daemon.
 It starts a loopback Bot API stand-in. Then it converges, runs the playbook again, which must change nothing,
 and runs the verify cases in `molecule/default/verify.yml`:
