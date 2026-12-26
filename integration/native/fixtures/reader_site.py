@@ -2,13 +2,14 @@
 
 usage: reader_site.py SITE_ADDRESS PRIVATE_ADDRESS PORT LOGFILE RUNDIR
 
-The two addresses are on the loopback device of the network namespace of the flow. The site has an address that the services take for a public one, and the private service has one of a home network. Each request is one JSON line in LOGFILE (site or private, path).
+The two addresses are on the loopback device of the network namespace of the flow. The site has an address that the services take for a public one, and the private service has one of a home network. Each request is one JSON line in LOGFILE (site or private, path, status).
 
 /quarry        an application whose text exists only after JavaScript has run
 /harbour       the same, and its script opens a WebSocket and a request to the private service
 /leaves        the same, and its script leads the page to the private service
 /articles/NAME an ordinary page
-/feed.xml      an RSS feed with the entries that RUNDIR/feed-entries names, one NAME on each line"""
+/feed.xml      an RSS feed with the entries that RUNDIR/feed-entries names, one NAME on each line. It has an ETag, and answers 304 to it"""
+import hashlib
 import html
 import http.server
 import json
@@ -96,12 +97,19 @@ def handler(name):
             pass
 
         def do_GET(self):
-            with open(LOG, "a", encoding="utf-8") as log:
-                log.write(json.dumps({"service": name, "path": self.path}) + "\n")
             found = ("text/plain", "private") if name == "private" else find(self.path)
             media, text = found or ("text/plain", "not found")
             data = text.encode()
-            self.send_response(200 if found else 404)
+            etag = '"%s"' % hashlib.sha256(data).hexdigest()[:16] if self.path == "/feed.xml" else None
+            status = 404 if not found else 304 if etag and self.headers.get("If-None-Match") == etag else 200
+            with open(LOG, "a", encoding="utf-8") as log:
+                log.write(json.dumps({"service": name, "path": self.path, "status": status}) + "\n")
+            self.send_response(status)
+            if etag:
+                self.send_header("ETag", etag)
+            if status == 304:
+                self.end_headers()
+                return
             self.send_header("Content-Type", media)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()

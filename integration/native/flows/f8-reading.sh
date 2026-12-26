@@ -15,7 +15,7 @@ FLOW_HONESTY=(
   "faked: the web site and the private service are fixtures/reader_site.py on two addresses of the loopback device of a network namespace; the services take 11.0.0.1 for a public address"
   "faked: OpenRouter is a loopback fake, so an analysis is no live result, and a cost is the counted tokens of the fake times the configured price"
   "seeded: two users, their sessions and the grant platform.owner"
-  "seeded: the time of the next read of the feed. The shortest wait of Edge is 30 minutes, so the flow sets next_read_at to now before the second and the third read"
+  "seeded: the time of the next read of the feed. The shortest wait of Edge is 30 minutes, so the flow sets next_read_at to now before each read after the first, once it has seen that Edge stored a time of 30 minutes or more"
   "faked: the model that answers a question is the fake, so the flow shows which passages it got and what the checks make of its answer, and not how good an answer is"
   "not exercised: the kernel rules, the sandbox settings and the user of the worker's unit (Molecule has them), a kernel with pages of 16 KiB, names from DNS and https"
 )
@@ -53,6 +53,7 @@ feed_state() { call feeds GET "$EDGE/v1/feeds" "$BROWSER" >/dev/null; jq -r '.it
 # entries STATE: how many entries of the feed have a state.
 entries() { call entries GET "$EDGE/v1/feeds/$FEED/entries" "$BROWSER" >/dev/null; jq --arg s "$1" '[.items[] | select(.state == $s)] | length' "$EV/entries.resp.body"; }
 entries_done() { [[ "$(entries captured)" == 2 && "$(jq '[.items[] | select(.operation_status == "succeeded")] | length' "$EV/entries.resp.body")" == 2 ]]; }
+feed_statuses() { jq -rs '[.[] | select(.path == "/feed.xml") | .status | tostring] | join(",")' "$S/logs/site.jsonl"; }
 reads() { site_hits site /feed.xml; }
 
 # read_the_feed_again: makes the feed due and waits until Edge has read it.
@@ -73,13 +74,22 @@ leg_feeds() {
   assert the_first_read_ends_well 'untilt "[[ \$(feed_state) == active ]]" 60' "$(jq -c '.items[0]' "$EV/feeds.resp.body" | cut -c1-300)"
   assert an_entry_from_before_is_not_captured '[ "$(entries known)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
 
-  printf 'ferry\nwindmill\norchard\n' >"$S/run/feed-entries"
+  assert edge_waits_half_an_hour_or_longer '[ "$(q ratatoskr "select next_read_at - last_read_at between interval '"'"'30 minutes'"'"' and interval '"'"'27 hours'"'"' from platform_ingest.feeds")" = t ]' "$(q ratatoskr "select next_read_at - last_read_at from platform_ingest.feeds")"
+
   assert the_second_read_takes_place read_the_feed_again
+  assert the_site_confirms_that_nothing_changed '[ "$(feed_statuses)" = 200,304 ]' "$(feed_statuses)"
+  assert an_unchanged_feed_keeps_its_entries '[ "$(entries known)" = 1 ] && [ "$(feed_state)" = active ]'
+
+  printf 'ferry\nwindmill\norchard\n' >"$S/run/feed-entries"
+  assert the_third_read_takes_place read_the_feed_again
   assert both_new_entries_are_captured 'untilt entries_done 180' "$(jq -c '[.items[] | [.title, .state, .operation_status]]' "$EV/entries.resp.body")"
   assert both_are_in_the_library 'untilt "library_has Tarn && library_has Lumen" 90'
 
-  assert the_third_read_takes_place read_the_feed_again
-  assert the_third_read_adds_nothing '[ "$(entries waiting)" = 0 ] && [ "$(entries captured)" = 2 ] && [ "$(entries known)" = 1 ]'
+  # Another document with the same entries, so that the site cannot answer 304.
+  printf 'orchard\nwindmill\nferry\n' >"$S/run/feed-entries"
+  assert the_fourth_read_takes_place read_the_feed_again
+  assert it_got_the_whole_feed '[ "$(feed_statuses)" = 200,304,200,200 ]' "$(feed_statuses)"
+  assert the_fourth_read_adds_nothing '[ "$(entries waiting)" = 0 ] && [ "$(entries captured)" = 2 ] && [ "$(entries known)" = 1 ]'
   assert each_entry_was_fetched_once '[ "$(site_hits site /articles/ferry)" = 1 ] && [ "$(site_hits site /articles/windmill)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
 }
 
