@@ -4,17 +4,20 @@
 
 FLOW_ID=f8
 FLOW_TITLE="Reading: rendered pages, feeds, answers and the cost of the models"
-FLOW_BINARIES=("platform:ratatoskr-edge render-nats-config" "extractor:ratatoskr-extractor ratatoskr-browser-worker" "knowledge:ratatoskr-knowledge-service")
-FLOW_PORTS="$INFRA_PORTS 8091 9081 9088 8102 $FAKE_OPENROUTER_PORT"
-FLOW_REPOS="platform extractor knowledge"
+FLOW_BINARIES=("platform:ratatoskr-edge render-nats-config" "extractor:ratatoskr-extractor ratatoskr-browser-worker" "knowledge:ratatoskr-knowledge-service" "telegram:ratatoskr-telegram-webhook ratatoskr-telegram-dispatcher")
+FLOW_PORTS="$INFRA_PORTS 8091 9081 9088 8102 8182 9467 9468 $FAKE_OPENROUTER_PORT $FAKE_BOT_PORT $FAKE_TAP_PORT"
+FLOW_REPOS="platform extractor knowledge telegram"
 EDGE_READS_FEEDS=1
+EDGE_WEB_ORIGIN=https://read.example.test
 FLOW_PUBLIC_SITE="$SITE_ADDRESS $PRIVATE_ADDRESS"
 FLOW_NEEDS="Linux with network namespaces for unprivileged users, iproute2 and Chromium 134 or later (RATATOSKR_SMOKE_CHROME)"
 FLOW_EVIDENCE="new with these four features"
 FLOW_HONESTY=(
   "faked: the web site and the private service are fixtures/reader_site.py on two addresses of the loopback device of a network namespace; the services take 11.0.0.1 for a public address"
   "faked: OpenRouter is a loopback fake, so an analysis is no live result, and a cost is the counted tokens of the fake times the configured price"
-  "seeded: two users, their sessions and the grant platform.owner"
+  "seeded: two users, their sessions, the grant platform.owner and the private chat of the owner with the bot"
+  "faked: the Telegram Bot API is a loopback fake, so no message reached Telegram"
+  "seeded: the message of the day. The entries of the feed become two days old and the record of the last message is deleted, so that the message is due now"
   "seeded: the time of the next read of the feed. The shortest wait of Edge is 30 minutes, so the flow sets next_read_at to now before each read after the first, once it has seen that Edge stored a time of 30 minutes or more"
   "faked: the model that answers a question is the fake, so the flow shows which passages it got and what the checks make of its answer, and not how good an answer is"
   "not exercised: the kernel rules, the sandbox settings and the user of the worker's unit (Molecule has them), a kernel with pages of 16 KiB, names from DNS and https"
@@ -31,6 +34,8 @@ library_count() { curl -s -H "Authorization: Bearer $BROWSER" "$EDGE/v1/library/
 render_events() { "$PY" -I "$NATIVE_ROOT/fixtures/natsprobe.py" messages "$S/nk/edge.nkey" ratatoskr_events "evt.content.render.$1.v1"; }
 site_hits() { jq -s --arg s "$1" --arg p "${2:-}" '[.[] | select(.service == $s and ($p == "" or .path == $p))] | length' "$S/logs/site.jsonl"; }
 worker_waits() { [[ "$(jsz | jq '[.account_details[].stream_detail[].consumer_detail[]? | select(.name == "ratatoskr_browser_worker") | .num_waiting] | add // 0')" -gt 0 ]]; }
+
+bot_messages() { [[ -f "$S/logs/fake-bot.jsonl" ]] && jq -rs --arg title "$1" '[.[] | select((.method | ascii_downcase) == "sendmessage") | .request.text // "" | select(contains($title)) | gsub("\n"; " ")] | .[]' "$S/logs/fake-bot.jsonl"; }
 
 leg_rendered_pages() {
   info "a page whose text exists only after JavaScript has run"
@@ -92,6 +97,27 @@ leg_feeds() {
   assert each_entry_was_fetched_once '[ "$(site_hits site /articles/ferry)" = 1 ] && [ "$(site_hits site /articles/windmill)" = 1 ] && [ "$(site_hits site /articles/orchard)" = 0 ]'
 }
 
+# The user hears once a day what the feeds brought.
+leg_feed_news() {
+  info "the message of the day about the feeds"
+  pg_role telegram ratatoskr_telegram || { assert role_ratatoskr_telegram 'false' "role.sql failed"; return; }
+  mkdir -p "$S/fx/botfiles"
+  fake_start fake-bot fake_bot_api.py "$FAKE_BOT_PORT" "$S/logs/fake-bot.jsonl" "$S/fx/botfiles"
+  fake_start tap tap_proxy.py "$FAKE_TAP_PORT" 8080 "$S/logs/tap.jsonl"
+  conf_telegram || return
+  svc_start webhook
+  svc_wait_ready webhook 60
+  svc_start dispatcher
+  svc_wait_ready dispatcher 60
+  q ratatoskr "insert into telegram.identities (telegram_user_id, internal_user_id) values (900700601, '$U1') on conflict (telegram_user_id) do update set internal_user_id = excluded.internal_user_id; insert into telegram.chats (chat_id, type) values (900700601, 'private'); insert into telegram.private_chat_bindings values (900700601, 900700601, now()); insert into telegram.notification_preferences (telegram_user_id, chat_id) values (900700601, 900700601)" >/dev/null
+  q ratatoskr "update platform_ingest.feed_entries set first_seen_at = first_seen_at - interval '2 days'; delete from platform_ingest.feed_news" >/dev/null
+  untilt '[ -n "$(bot_messages "New entries in your feeds")" ]' 90
+  # Edge looks again within this time, and must not send a second one.
+  sleep 15
+  bot_messages "New entries in your feeds" >"$EV/feed-news.txt"
+  assert one_message_names_the_feed_and_its_new_entries '[ "$(wc -l <"$EV/feed-news.txt")" -eq 1 ] && grep -qF "2 new entries came from 1 feed: Letters from the valley (2)." "$EV/feed-news.txt" && grep -qF "https://read.example.test/feeds" "$EV/feed-news.txt"' "$(cat "$EV/feed-news.txt")"
+}
+
 # ask NAME QUESTION: asks as the browser session, waits for the end, and prints the state. The question is in $EV/question-NAME.json.
 ask() {
   local id
@@ -142,7 +168,7 @@ leg_model_usage() {
 
 flow_run() {
   infra_fresh || { assert infra_up 'false' "PostgreSQL or NATS did not start"; return; }
-  edge_up || { assert edge_started 'false' "Edge did not become ready"; return; }
+  edge_up "$("$S/bin/ratatoskr-telegram-webhook" assertion-key generate "$S/keys/telegram-signing-key")" || { assert edge_started 'false' "Edge did not become ready"; return; }
   seed_principals
   BROWSER=$(secret browser1) MEMBER=$(secret browser2)
   q ratatoskr "insert into identity.grants (grant_id, user_id, capability, granted_at) values (gen_random_uuid(), '$U1', 'platform.owner', now())"
@@ -168,6 +194,7 @@ flow_run() {
 
   leg_rendered_pages
   leg_feeds
+  leg_feed_news
   leg_questions
   leg_model_usage
 }

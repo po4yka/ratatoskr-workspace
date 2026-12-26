@@ -428,6 +428,7 @@ test of section 9 has passed with the first version.
 | The archives of ChatGPT and Claude, and the exports of Instagram and Threads | Gone from the library. Upload each export again: the own computer or the provider still has it |
 | The connections of GitHub, X, Threads and each Obsidian vault, and what was read through them | Gone. Connect each one again (section 8). The notes themselves stay at Obsidian, and the posts at X and Threads |
 | Channel digests and their subscriptions | Gone. The subscriptions come again from the Telegram account |
+| What the bot stores: the settings for notifications and quiet hours, and which message belongs to which capture | Gone. Set `/settings` again. An old message in the chat is a message without a function |
 | What the bus holds | Gone |
 | The day's use of the limits of the models | Starts at zero, because it was counted in the database |
 | The files below `/mnt/nvme/ratatoskr`, with the mirrors and snapshots of Vault | Stay on the disk. Nothing in the new database knows them |
