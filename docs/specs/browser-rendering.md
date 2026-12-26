@@ -1,8 +1,8 @@
 # Browser rendering
 
 The contract between the extractor and the browser worker: how a render job is requested, what the worker enforces,
-and what it returns. Both live in `ratatoskr-extractor`. The worker runs Chromium in its own process, container and
-security domain. Platform creates the NATS topology.
+and what it returns. Both live in `ratatoskr-extractor`. The worker runs Chromium in its own process, as its own system
+user with its own identity on the bus. Platform creates the NATS topology.
 
 ## Messages
 
@@ -19,10 +19,10 @@ security domain. Platform creates the NATS topology.
 
 | Failure class | Cause |
 |---|---|
-| `policy_blocked` | the URL policy refused the target, a redirect or another request of the page |
+| `policy_blocked` | the URL policy refused the target, a redirect of it, or the page on which the main frame ends |
 | `navigation_timeout`, `total_timeout` | the budget of that name ran out |
-| `size_limit` | the DOM is larger than `max_dom_bytes`; no DOM bytes are published |
-| `navigation_failed` | reserved for a transport failure; the worker does not send it yet |
+| `size_limit` | the DOM is larger than `max_dom_bytes`, or the job received more than 64 MiB; no DOM bytes are published |
+| `navigation_failed` | the page could not be loaded |
 | `browser_unavailable` | Chromium could not start or answer |
 
 Tests: `crates/render-job/tests/schema.rs` in `ratatoskr-extractor`.
@@ -42,14 +42,23 @@ Tests: `services/browser-worker/tests/transport.rs`, `services/browser-worker/te
 ## Isolation and limits
 
 - A job makes one navigation in a fresh browser context without any earlier site state. The context is closed when
-  the job ends, but not after `total_timeout`: then it stays until the process ends.
-- Before the navigation, and again for every redirect and every other HTTP request of the page, the worker checks the
-  URL with the same policy as the extractor: scheme, host and port, and the resolved addresses. Loopback, private,
-  link-local, multicast and metadata addresses are refused. A refusal fails the job, and no DOM is published.
-- Image, font and media requests are denied before they leave the browser, and counted in the evidence.
+  the job ends, also after `total_timeout`.
+- Every connection of a page goes through a proxy inside the worker. The proxy applies the policy of the extractor to
+  scheme, host and port, resolves the name once, checks every address and connects to exactly those. Loopback, private,
+  link-local, multicast and metadata addresses are never contacted, whatever part of the page asks.
+- `policy_blocked` ends the job without a DOM when the forbidden destination is the page itself: the target, a redirect
+  of it, or where the main frame ends. A page that loads and asks for a forbidden destination beside that is a result.
+  The attempt is counted in `blocked_requests`, and the DOM has nothing from there.
+- WebSocket connections and downloads are denied, to a public address too, and counted. So are image, font and media
+  requests.
+- The worker has no IPv6. A site that has only IPv6 addresses cannot be rendered.
+- On the host, kernel rules for the user of the worker repeat the barrier for a process that ignores the proxy. Of
+  loopback it reaches the bus, the resolver and the ports 32768 to 60999, from which Chromium and the proxy get theirs. The unit
+  does not start without these rules, and limits the memory and the number of processes.
 - The two time budgets and the DOM byte limit always end the job. It never hangs.
 
-Tests: `services/browser-worker/tests/renderer.rs` in `ratatoskr-extractor`.
+Tests: `services/browser-worker/tests/renderer.rs`, `services/browser-worker/tests/egress.rs` and `tools/check-browser-unit.sh`
+in `ratatoskr-extractor`, and `browser_worker` in `deploy/ansible/molecule/default/verify.yml`.
 
 ## Escalation in the extractor
 
@@ -61,6 +70,7 @@ Tests: `services/browser-worker/tests/renderer.rs` in `ratatoskr-extractor`.
 - `render.max_escalations_per_day` (default 500) limits the renders of one UTC day for all hosts together, also
   when runs decide at the same time.
 - A denied escalation sends no command. The run records the quality rejection and the gate that refused.
+- The run keeps its lease while its render is outstanding, so no second worker takes it.
 - The extractor parses the returned DOM with the ordinary HTML path: the same candidates, evaluator, provenance
   rules and events. The provenance names the rendered artifact.
 - When the render fails, the run ends with the failure class of the worker, or with `navigation_timeout` when no
@@ -72,14 +82,4 @@ Tests: `services/extractor/tests/render_escalation.rs`, `crates/eventing/tests/r
 
 ## Planned
 
-The contract also asks for these, and the code does not do them yet:
-
-- deny and count WebSocket traffic, and allow only document, script, stylesheet, fetch and xhr requests. Today a
-  WebSocket connection passes neither the resource denial nor the URL policy;
-- disable downloads in the browser;
-- close the browser context after `total_timeout` too;
-- send `navigation_failed` when the page cannot be loaded. Today the navigation error is ignored, and the job can end
-  as completed with the DOM that Chromium shows;
-- renew the lease of the extraction run while its render is outstanding;
-- limit the memory and the process count of the worker in its deployment;
-- a limit on escalations for each host.
+The contract also asks for a limit on escalations for each host, and the code does not have it yet.

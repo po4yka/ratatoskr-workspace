@@ -1,0 +1,33 @@
+id: feeds-2026-12
+state: in_progress
+goal: The new entries of an RSS or Atom feed come into the library by themselves.
+repositories:
+  - path: repos/extractor
+    commit: 2b219e9e5cd548f819c59401c5807921c9b9e5ac
+    role: reads one feed for Platform on a loopback route with a shared secret
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/35"]
+  - path: repos/platform
+    commit: a22602aab61ccad073ed4cf5d0e68ee5b87aaab0
+    role: keeps the subscriptions, decides when a feed is read, and captures the new entries within the bounds of the day
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/72", "https://github.com/po4yka/ratatoskr-platform/pull/74", "https://github.com/po4yka/ratatoskr-platform/pull/75", "https://github.com/po4yka/ratatoskr-platform/pull/77", "https://github.com/po4yka/ratatoskr-platform/pull/78", "https://github.com/po4yka/ratatoskr-platform/pull/79"]
+  - path: repos/clients/web
+    commit: cd4da4f175aac0aa81b014278432100a70211128
+    role: shows the subscriptions and the entries, and takes an OPML file
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/47", "https://github.com/po4yka/ratatoskr-web/pull/50"]
+  - path: repos/integrations/telegram
+    commit: e4f9f588234ef6199d41cd4c29e5b09ab7594db6
+    role: shows the message of the day, and sends none for a single entry
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/42"]
+dependency_order:
+  - extractor, whose route exists only with its secret
+  - platform, which offers feeds only when the route accepts the secret
+  - the web client, which looks at the capability feeds.manage
+compatibility:
+  strategy: The captures are ordinary URL captures, so no message changes. Edge without the two settings of the reader answers 503 on POST /v1/feeds, and everything else works.
+  storage: Platform's schema has new tables, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 14).
+rollback: Take the two settings of the reader out of the configuration of Edge. No feed is read then, and the captures stay.
+evidence:
+  tested: Flow F8 of integration/native, the leg of the feeds, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram b230200.
+  not_covered: A feed on the internet. The site of F8 is a fixture.
+open_risks:
+  - Each entry costs an analysis. RATATOSKR__FEEDS__DAILY_CAPTURES bounds them at 20 a day.

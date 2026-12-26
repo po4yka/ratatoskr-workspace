@@ -12,7 +12,8 @@
 //!   as the user of its service and with its configuration, and no target starts it;
 //! - every enrolled unit joins `ratatoskr.target` (`PartOf=` and `WantedBy=`);
 //! - every user, group and path that an installed unit needs to start is one the playbook creates, or
-//!   one that `waits_for` of the service names;
+//!   one that `waits_for` of the service names, and so is every file that a command before its start
+//!   reads;
 //! - a service listens on loopback, or its unit refuses every address that it does not name: the host
 //!   has no firewall;
 //! - every pinned `deploy/postgres/role.sql` is provisioned, under the role name the file creates;
@@ -70,6 +71,16 @@ struct Service {
     /// What only the operator can supply. The playbook does not start the service before that.
     #[serde(default)]
     waits_for: Vec<OperatorInput>,
+    /// Other files of the repository that the unit reads, such as kernel rules.
+    #[serde(default)]
+    files: Vec<UnitFile>,
+}
+
+/// A file of the pinned repository that the playbook installs unchanged for a unit.
+#[derive(Debug, Deserialize)]
+struct UnitFile {
+    src: String,
+    dest: String,
 }
 
 /// One entry of `waits_for`: a file on the host, or a value of the playbook.
@@ -360,6 +371,16 @@ fn start_gaps(unit: &str, accounts: &BTreeSet<String>, paths: &BTreeSet<String>)
     gaps
 }
 
+/// Each file below `/etc/ratatoskr` that a command before the start of a unit reads and nothing installs.
+fn unread_files(unit: &str, installed: &[&str]) -> Vec<String> {
+    unit.lines()
+        .filter_map(|line| line.strip_prefix("ExecStartPre="))
+        .flat_map(str::split_whitespace)
+        .filter(|word| word.starts_with("/etc/ratatoskr/") && !installed.contains(word))
+        .map(str::to_owned)
+        .collect()
+}
+
 /// Each listener of a service that every computer in the network of the host can reach.
 fn open_listeners(example: &str, settings: &BTreeMap<String, String>, unit: &str) -> Vec<String> {
     if unit.lines().any(|line| line == "IPAddressDeny=any") {
@@ -559,6 +580,45 @@ fn every_enrolled_service_has_a_pinned_unit() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn every_file_that_a_unit_reads_before_its_start_is_installed() {
+    let pinned = pinned().into_iter().collect::<BTreeMap<_, _>>();
+    let mut wrong = Vec::new();
+    for service in inventory().services {
+        let root = pinned
+            .get(&service.repository)
+            .expect("checked by every_enrolled_service_has_a_pinned_unit");
+        for file in &service.files {
+            if !root.join(&file.src).is_file() {
+                wrong.push(format!(
+                    "{}: {} has no {}",
+                    service.name, service.repository, file.src
+                ));
+            }
+        }
+        let unit =
+            fs::read_to_string(root.join("deploy/systemd").join(&service.unit)).unwrap_or_default();
+        let installed = service
+            .files
+            .iter()
+            .map(|file| file.dest.as_str())
+            .chain([service.config.as_str()])
+            .collect::<Vec<_>>();
+        for path in unread_files(&unit, &installed) {
+            wrong.push(format!(
+                "{}: {} reads {path}, which `files` of {SERVICES} does not name",
+                service.name, service.unit
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    let unit = "ExecStartPre=+/usr/sbin/nft -f /etc/ratatoskr/worker.nft\n";
+    let none: [&str; 0] = [];
+    assert_eq!(unread_files(unit, &[]), ["/etc/ratatoskr/worker.nft"]);
+    assert_eq!(unread_files(unit, &["/etc/ratatoskr/worker.nft"]), none);
 }
 
 #[test]
@@ -902,6 +962,7 @@ fn a_unit_that_something_else_than_its_timer_starts_is_reported() {
         config_example: "deploy/systemd/x.conf.example".to_owned(),
         settings: BTreeMap::new(),
         waits_for: Vec::new(),
+        files: Vec::new(),
     };
     let unit = "[Service]\nType=oneshot\nUser=ratatoskr-x\nEnvironmentFile=/etc/ratatoskr/x.conf\n\
                 ExecStart=/usr/local/bin/ratatoskr-x-bookmarks sync\n";

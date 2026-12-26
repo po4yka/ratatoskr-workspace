@@ -68,9 +68,9 @@ id = "extractor"
 path = "repos/extractor"
 remote = "https://github.com/po4yka/ratatoskr-extractor.git"
 default_branch = "main"
-commit = "f6f48f3d789d6af194ce20462042d1672d75a35d"
+commit = "2b219e9e5cd548f819c59401c5807921c9b9e5ac"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "d9c827b3a375a6e5fff0c0ed05cd5503afa4537076027872424d6223e542c1b3" },
+  { path = "Cargo.lock", kind = "file", sha256 = "81db268277febecdff71b6b650078a9e648ed66b4cb22f90c1b1e02731ef1700" },
 ]
 
 [[repositories]]
@@ -98,7 +98,7 @@ id = "knowledge"
 path = "repos/knowledge"
 remote = "https://github.com/po4yka/ratatoskr-knowledge.git"
 default_branch = "main"
-commit = "c39b0cdef5a5e11ed084d331a0273a253ba15601"
+commit = "d4637e8a3507a14e4146c63fb422e74a32ba460a"
 digests = [
   { path = "schemas/article-analysis.v1.schema.json", kind = "file", sha256 = "503d5e81bdd331dba3429372462165e7fc8c34482959f252638da99b5bc43233" },
 ]
@@ -141,9 +141,9 @@ id = "platform"
 path = "repos/platform"
 remote = "https://github.com/po4yka/ratatoskr-platform.git"
 default_branch = "main"
-commit = "8635129af75e4149e57d9dd2129e230543225d76"
+commit = "a22602aab61ccad073ed4cf5d0e68ee5b87aaab0"
 digests = [
-  { path = "openapi/openapi.json", kind = "file", sha256 = "82cfa39a45f3b4d3b94e72c37df26c09877c104fac3ff7f036bc123367969b14" },
+  { path = "openapi/openapi.json", kind = "file", sha256 = "7f8535e60c49c257ebb62198c72f5739559fcb0c3d67a3243c99e359d9eb1365" },
 ]
 
 [[repositories]]
@@ -173,9 +173,9 @@ id = "telegram"
 path = "repos/integrations/telegram"
 remote = "https://github.com/po4yka/ratatoskr-telegram.git"
 default_branch = "main"
-commit = "f65f1ddcdcf52238e0b23c5f9d05ea4b7fc69610"
+commit = "e4f9f588234ef6199d41cd4c29e5b09ab7594db6"
 digests = [
-  { path = "Cargo.lock", kind = "file", sha256 = "39335deab0372f922d694fd537db6075ddb6e0c4ad2610c4a72c6d5f53620226" },
+  { path = "Cargo.lock", kind = "file", sha256 = "1db85541d4a2e58d322ec247a8ff08a93fa01e1a8a14dab7937a641031c3669e" },
 ]
 
 [[repositories]]
@@ -203,9 +203,9 @@ id = "web"
 path = "repos/clients/web"
 remote = "https://github.com/po4yka/ratatoskr-web.git"
 default_branch = "main"
-commit = "0176e299404e7b0cf0e0fbb515f983d39b824196"
+commit = "cd4da4f175aac0aa81b014278432100a70211128"
 digests = [
-  { path = "openapi/openapi.lock.json", kind = "file", sha256 = "1e197ffae7ac52f074d825513586d63c7da76a3ea0cad0f7d522ed49a07ca47a" },
+  { path = "openapi/openapi.lock.json", kind = "file", sha256 = "e42b01de8c43069381f577a4008df832394fd94ed82af852083743fcc12ca168" },
   { path = "package-lock.json", kind = "file", sha256 = "d6eae73a5b84097c94f0b59bdfc0ce4b69b4090615408f3fd61b241d6af59031" },
 ]
 

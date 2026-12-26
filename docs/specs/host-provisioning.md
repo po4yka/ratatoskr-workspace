@@ -31,6 +31,8 @@ repository that ships deploy files takes part.
 - Every account and every path that an installed unit needs to start is one that the playbook creates: `User=`,
   `Group=`, `SupplementaryGroups=`, and each `ReadWritePaths=` or `ReadOnlyPaths=` without a leading `-`. systemd
   ends a unit that misses one before its program runs. The paths of an instance (`%i`) are made by its manager.
+- A file below `/etc/ratatoskr` that a command before the start of a unit reads is in `files` of its service. It is
+  installed unchanged, and a new content restarts the service.
 - The playbook gives each nkey seed to root and to one group, and a service whose config example names a seed has
   that group.
 - A failure names the repository or service, the unit, and the missing line, account, path or manager.
@@ -47,6 +49,9 @@ The first tasks on the host only read. A run ends before its first change, and n
   PostgreSQL or of the bus while the compose file of the playbook is missing, a cluster in the data directory without
   that file, or a unit `ratatoskr-*.service` that no pinned repository ships. Edge applies its schema only when it finds
   none, so the database of another installation would stay.
+- `/etc/resolv.conf` has no name server with an IPv4 address. The extractor and the browser worker have no IPv6 sockets.
+- A program other than the browser worker listens on `127.0.0.1` at a port from 32768 to 60999. The kernel rules of
+  the worker leave these ports open to it, because Chromium gets its own there.
 
 ## The cluster
 
@@ -67,8 +72,31 @@ Tests: `host_before` and `cluster` in `deploy/ansible/molecule/default/verify.ym
 When a `role.sql` exits non-zero, provisioning stops before that service starts and reports the repository and the
 file. It never edits or retries the file.
 
+The browser worker starts after Edge, which makes its queue, and before the extractor. It has no listener. It is ready
+when it waits for work on the bus, which it does only after Chromium has started.
+
 The web client comes after the services: its page reads the API of Edge
 ([web-client-hosting](web-client-hosting.md)).
+
+## Rendered pages
+
+- The browser worker is installed and runs on every host. The extractor asks it for pages only when
+  `ratatoskr_render_pages` is true. It is false by default.
+- While it is false, a worker that does not get ready does not end the run. The run goes on and names it at its end.
+  While it is true, the run ends there with an error.
+- `nftables.service` of Debian stays disabled and stopped: its start removes every rule of the host, those of Docker too.
+  The unit of the worker loads only its own table.
+
+Tests: `browser_worker` in `deploy/ansible/molecule/default/verify.yml`.
+
+## Feeds and questions
+
+- The extractor and Edge get one secret for the feed reader, which the host makes. All feeds of a user together begin at most 20
+  captures on a day.
+- Knowledge takes questions. No time is set after which one is deleted, so only the user deletes them.
+
+Tests: `feed_reader` and `capabilities` in `deploy/ansible/molecule/default/verify.yml`, and
+`harness/crates/workspace-core/tests/shared_secrets.rs`.
 
 ## Services that wait for the owner
 

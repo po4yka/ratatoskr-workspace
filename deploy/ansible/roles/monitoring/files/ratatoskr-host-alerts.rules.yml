@@ -15,7 +15,7 @@ groups:
           summary: "{{ $labels.service }} is not ready"
           description: "{{ $labels.service }} has not answered its readiness check with 200 for ten minutes. Look at its journal on the host."
 
-      # Without this one a program that stopped would look like nineteen services that are fine.
+      # Without this one a program that stopped would look like services that are all fine.
       - alert: RatatoskrReadinessUnknown
         expr: absent(ratatoskr_service_ready)
         for: 10m

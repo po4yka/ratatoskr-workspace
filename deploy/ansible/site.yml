@@ -97,7 +97,7 @@
         name: postgres
         tasks_from: roles
       vars:
-        ratatoskr_roles_only: "{{ ratatoskr_database_roles | rejectattr('role', 'in', ratatoskr_services | map(attribute='database_role') | list) | list }}"
+        ratatoskr_roles_only: "{{ ratatoskr_database_roles | rejectattr('role', 'in', ratatoskr_services | map(attribute='database_role', default='') | list) | list }}"
 
     - name: The web client, and nginx in front of it and of Edge
       ansible.builtin.include_role:
@@ -117,6 +117,13 @@
       loop: "{{ ratatoskr_waiting.services | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
+
+    - name: What was started and does not run
+      ansible.builtin.debug:
+        msg: >-
+          {{ item }} does not run, and nothing else needs it now. The end of its log in /mnt/nvme/ratatoskr/logs
+          and `systemctl status ratatoskr-{{ item }}` say why.
+      loop: "{{ ratatoskr_not_running | default([]) }}"
 
     - name: The routes of the tunnel, which the owner adds in the Cloudflare dashboard
       ansible.builtin.debug:

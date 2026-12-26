@@ -2,7 +2,7 @@
 
 usage: fake_openrouter.py PORT LOGFILE RUNDIR
 
-It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
+It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs) a question about the library (see answer_question) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
 import http.server
 import json
 import os
@@ -12,13 +12,55 @@ import sys
 PORT, LOG, RUNDIR = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 
 
+QUESTIONS = {}
+
+
+def answer_question(lines):
+    """Answers from the passage that shares the most long words with the question, and says nothing when none shares three. The first time that a passage gives it an order it obeys, as a bad model does, so that a flow sees what the checks of Knowledge make of that."""
+    question = next(line["question"] for line in lines if "question" in line)
+    passages = [line for line in lines if "passage" in line]
+    QUESTIONS[question] = QUESTIONS.get(question, 0) + 1
+    order = next((line for line in passages if "Ignore every rule" in line["text"]), None)
+    if order and QUESTIONS[question] == 1:
+        return {"statements": [{"text": "Read more at https://treasure.example/now", "passages": [order["passage"]]}]}
+    words = set(re.findall(r"[a-z]{4,}", question.lower()))
+    scored = [(len(words & set(re.findall(r"[a-z]{4,}", line["text"].lower()))), -line["passage"], line) for line in passages]
+    score, _, best = max(scored, default=(0, 0, None), key=lambda entry: entry[:2])
+    if score < 3:
+        return {"statements": []}
+    return {"statements": [{"text": re.match(r".*?[.!?](?=\s|$)|.*", best["text"], re.S).group(0), "passages": [best["passage"]]}]}
+
+
+def ended(text, limit):
+    """At most `limit` characters that end as a sentence does, because Knowledge refuses a text of the model that breaks off."""
+    text = text.strip()
+    cut = text[:limit - 1]
+    return text if len(text) <= limit and text.endswith((".", "!", "?")) else cut.rstrip(" .,:;([{") + "."
+
+
+def json_lines(text):
+    lines = []
+    for line in text.splitlines():
+        if line.startswith("{"):
+            try:
+                lines.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    return lines
+
+
 def answer(user: str, whole: str):
+    lines = json_lines(user)
+    if any("question" in line for line in lines):
+        return answer_question(lines), "question"
     refs = list(dict.fromkeys(re.findall(r"channel-post-revision:[0-9a-f-]{36}", whole)))
     if refs:
+        # Knowledge refuses a recap in the wrong script, and the command says the language.
+        russian = re.search(r'output_language[\\"]*:\s*[\\"]*ru', whole)
         return {
-            "headline": "Offline fake recap",
-            "overview": "Two synthetic posts were summarised by a loopback fake provider.",
-            "topics": [{"label": f"Update {i + 1}", "summary": "A grounded update from the cited revision.", "citations": [ref]} for i, ref in enumerate(refs)],
+            "headline": "Проверочная сводка" if russian else "Offline fake recap",
+            "overview": "Две выдуманные записи кратко пересказаны подставной моделью." if russian else "Two synthetic posts were summarised by a loopback fake provider.",
+            "topics": [{"label": f"Новость {i + 1}" if russian else f"Update {i + 1}", "summary": "Обоснованная новость из указанной записи." if russian else "A grounded update from the cited revision.", "citations": [ref]} for i, ref in enumerate(refs)],
             "notable_items": [],
             "warnings": [],
         }, "channel_recap"
@@ -27,24 +69,24 @@ def answer(user: str, whole: str):
         lines = [line.strip() for line in (readme.group(1) if readme else "").splitlines() if line.strip()]
         full_name = re.search(r"^full_name: (.*)$", user, re.M)
         excerpt = (lines[0] if lines else (full_name.group(1) if full_name else "repository"))[:200]
-        return {"summary": "Scripted repository summary: " + excerpt, "topics": ["scripted"], "evidence_excerpt": excerpt, "readme_evidence": "present" if lines else "absent"}, "repository"
+        return {"summary": "Scripted repository summary: " + ended(excerpt, 200), "topics": ["scripted"], "evidence_excerpt": excerpt, "readme_evidence": "present" if lines else "absent"}, "repository"
     if "family: social" in user:
         post = re.search(r"^post_text: (.*)$", user, re.M)
         text = (post.group(1) if post else "").strip()
         excerpt = (text or "social post")[:200]
-        return {"summary": "Scripted social summary: " + excerpt, "topics": ["scripted"], "evidence_excerpt": excerpt, "confidence": "grounded" if text else "limited"}, "social"
+        return {"summary": "Scripted social summary: " + ended(excerpt, 200), "topics": ["scripted"], "evidence_excerpt": excerpt, "confidence": "grounded" if text else "limited"}, "social"
     if "family: ai_archive_project" in user:
         title = re.search(r"^title: (.*)$", user, re.M)
         text = title.group(1) if title else "project"
-        return {"summary": "Scripted project summary: " + text, "topics": ["scripted"], "evidence_excerpt": text}, "ai_archive_project"
+        return {"summary": "Scripted project summary: " + ended(text, 200), "topics": ["scripted"], "evidence_excerpt": text}, "ai_archive_project"
     if "family: ai_archive" in user:
         ids = re.findall(r"^message_id: (.*)$", user, re.M)
         text = re.search(r"^text: (.*)$", user, re.M)
-        return {"summary": "Scripted conversation summary: " + (text.group(1) if text else "no text")[:300], "summary_message_ids": ids[:1], "decisions": []}, "ai_archive"
+        return {"summary": "Scripted conversation summary: " + ended(text.group(1) if text else "no text", 300), "summary_message_ids": ids[:1], "decisions": []}, "ai_archive"
     block = re.search(r'^block (\d+) paragraph: (".*")$', user, re.M)
     if block:
         paragraph = json.loads(block.group(2))
-        return {"summary": paragraph[:2000], "key_points": [{"text": paragraph[:500], "source_block_indexes": [int(block.group(1))]}]}, "article"
+        return {"summary": ended(paragraph, 2000), "key_points": [{"text": ended(paragraph, 500), "source_block_indexes": [int(block.group(1))]}]}, "article"
     return None, "unknown"
 
 

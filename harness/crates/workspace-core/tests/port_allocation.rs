@@ -35,15 +35,17 @@ use std::path::{Path, PathBuf};
 
 /// Every listener the table must name: the XR-021 allocation of S05, and nginx of ADR-0014.
 const REQUIRED_PORTS: &[u16] = &[
-    4222, 5432, 8080, 8091, 8092, 8093, 8094, 8095, 8096, 8097, 8098, 8101, 8181, 8182, 8184, 8222,
-    9081, 9082, 9084, 9085, 9086, 9087, 9088, 9095, 9464, 9465, 9466, 9467, 9468, 9469, 9470, 9570,
+    4222, 5432, 8080, 8091, 8092, 8093, 8094, 8095, 8096, 8097, 8098, 8101, 8102, 8181, 8182, 8184,
+    8222, 9081, 9082, 9084, 9085, 9086, 9087, 9088, 9095, 9464, 9465, 9466, 9467, 9468, 9469, 9470,
+    9570,
 ];
 
 /// Keys that name the address of another service's listener. They must be allocated but they do
 /// not claim a port: the owning service binds it.
-const UPSTREAM_ADDRESS_KEY_PREFIXES: [&str; 2] = [
+const UPSTREAM_ADDRESS_KEY_PREFIXES: [&str; 3] = [
     "RATATOSKR__GATEWAY__ROUTES__",
     "RATATOSKR__CHANNEL_DIGESTS__LISTENER",
+    "RATATOSKR__FEEDS__READER__LISTENER",
 ];
 
 #[derive(Debug)]

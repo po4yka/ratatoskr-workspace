@@ -1,0 +1,25 @@
+id: rendered-pages-2026-12
+state: in_progress
+goal: A page that is empty without JavaScript is read by the browser worker, which runs on the host.
+repositories:
+  - path: repos/extractor
+    commit: 2b219e9e5cd548f819c59401c5807921c9b9e5ac
+    role: filters the network of a rendered page, and ships the worker with a unit, kernel rules and an artifact
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/37", "https://github.com/po4yka/ratatoskr-extractor/pull/38"]
+dependency_order:
+  - extractor, whose artifact has the worker
+  - the playbook of this repository, which installs it. Edge makes the queue of the worker already
+compatibility:
+  strategy: No message changes. The worker is new on the host, and the extractor asks it for nothing while ratatoskr_render_pages is false, which is the default.
+  storage: One new directory for the rendered pages. The copy of the files off the host does not take it, because the text of a page is in the database.
+rollback: Take ratatoskr_render_pages out of the vault file and run the playbook. The worker can then stay, or its unit is disabled by hand.
+evidence:
+  tested: >-
+    The leg of the rendered pages in flow F8 of integration/native on 2026-12-26, with a real Chromium on x86_64 and extractor 2b219e9.
+    The browser_worker cases of deploy/ansible/molecule/default/verify.yml. The pages themselves are tested in the CI of ratatoskr-extractor
+    with the Chromium of Debian 13 on linux/arm64.
+  not_covered: >-
+    No test runs Chromium on a kernel with pages of 16 KiB, which the host has. docs/FIRST_DEPLOYMENT.md, section 13, has the check of the owner.
+open_risks:
+  - Chromium can crash on the kernel of the host. Rendering stays off until the owner has checked it.
+  - A site with only IPv6 addresses cannot be rendered.

@@ -14,6 +14,9 @@
       "settings": {
         "RATATOSKR__IDENTITY__ASSERTION_KEY": "{file:/etc/ratatoskr/secrets/telegram-platform-signing-key.pub}",
         "RATATOSKR__CHANNEL_DIGESTS__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
+        "RATATOSKR__FEEDS__READER__LISTENER": "127.0.0.1:8102",
+        "RATATOSKR__FEEDS__READER__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/feed-reader-service-secret}",
+        "RATATOSKR__FEEDS__DAILY_CAPTURES": "20",
         "RATATOSKR__SITES__GATEWAY_PEER": "127.0.0.83",
         "RATATOSKR__IDENTITY__WEB_ORIGIN": "https://{{ ratatoskr_web_hostname }}",
         "RATATOSKR__IDENTITY__PASSKEY_RP_ID": "{{ ratatoskr_web_hostname }}"
@@ -46,6 +49,22 @@
       "settings": {}
     },
     {
+      "name": "browser-worker",
+      "repository": "extractor",
+      "unit": "ratatoskr-browser-worker.service",
+      "binary": "ratatoskr-browser-worker",
+      "user": "ratatoskr-browser-worker",
+      "config_example": "deploy/systemd/browser-worker.conf.example",
+      "config": "/etc/ratatoskr/browser-worker.conf",
+      "role_file": false,
+      "files": [
+        {"src": "deploy/nftables/ratatoskr-browser-worker.nft", "dest": "/etc/ratatoskr/browser-worker.nft"}
+      ],
+      "ready_consumer": "ratatoskr_browser_worker",
+      "optional": "{{ not ratatoskr_render_pages | bool }}",
+      "settings": {}
+    },
+    {
       "name": "extractor",
       "repository": "extractor",
       "unit": "ratatoskr-extractor.service",
@@ -56,7 +75,10 @@
       "database_role": "ratatoskr_extractor",
       "role_file": true,
       "operator_port": 9088,
-      "settings": {}
+      "settings": {
+        "RATATOSKR__API__FEED_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/feed-reader-service-secret}",
+        "RATATOSKR__RENDER__ENABLED": "{{ ratatoskr_render_pages | bool | string | lower }}"
+      }
     },
     {
       "name": "telegram-webhook",
@@ -116,6 +138,7 @@
         "RATATOSKR__PROVIDER__EMBEDDINGS__API_KEY": "{file:/etc/ratatoskr/secrets/embeddings-api-key}",
         "RATATOSKR__PROVIDER__EMBEDDINGS__MODEL": "{{ ratatoskr_knowledge_embeddings.model }}",
         "RATATOSKR__PROVIDER__EMBEDDINGS__INPUT_MICRO_USD_PER_MTOKEN": "{{ ratatoskr_knowledge_embeddings.input_micro_usd_per_mtoken }}",
+        "RATATOSKR__QUESTIONS__ENABLED": "true",
         "RATATOSKR__INGEST__GITHUB_README_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/github-readme-service-secret}",
         "RATATOSKR__CHANNEL_RECAP__DIGEST_SOURCE_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",
         "RATATOSKR__CHANNEL_RECAP__RESULT_READER_SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-result-reader-secret}"
@@ -390,7 +413,7 @@
     {"identity": "x", "group": "ratatoskr-x"},
     {"identity": "instagram", "group": "ratatoskr-instagram"},
     {"identity": "threads", "group": "ratatoskr-threads"},
-    {"identity": "extractor-browser-worker", "group": "root"},
+    {"identity": "extractor-browser-worker", "group": "ratatoskr-browser-worker"},
     {"identity": "knowledge", "group": "ratatoskr-knowledge"},
     {"identity": "github", "group": "ratatoskr-github"},
     {"identity": "vault", "group": "ratatoskr-vault"},

@@ -30,6 +30,32 @@
   register: ratatoskr_present
   changed_when: false
 
+# The units of the extractor and of the browser worker have no IPv6 sockets, so a name server with an
+# IPv6 address alone is none for them.
+- name: The name servers with an IPv4 address
+  ansible.builtin.command:
+    argv: [sed, -nE, '/^nameserver[[:space:]]+[0-9.]+[[:space:]]*$/p', /etc/resolv.conf]
+  register: ratatoskr_name_servers
+  changed_when: false
+
+# The kernel rules of the browser worker let it reach these ports of 127.0.0.1, because Chromium and
+# the proxy of the worker get theirs from the kernel. On a later run these two listen there themselves.
+- name: What listens on a port of loopback that the browser worker may reach
+  ansible.builtin.shell:
+    cmd: |
+      set -eo pipefail
+      own=$(id -u ratatoskr-browser-worker 2>/dev/null || echo none)
+      ss -Hltnpe '( sport >= :32768 and sport <= :60999 )' |
+        awk -v own="uid:$own" '
+          $4 !~ /^(127\.0\.0\.1|0\.0\.0\.0|\*):/ { next }
+          { for (i = 5; i <= NF; i++) if ($i == own) next }
+          { name = "a process"
+            if (match($0, /\(\("[^"]*"/)) name = substr($0, RSTART + 3, RLENGTH - 4)
+            print name " on " $4 }' | sort -u
+    executable: /bin/bash
+  register: ratatoskr_loopback_listeners
+  changed_when: false
+
 - name: The host is one that this playbook can use
   ansible.builtin.assert:
     that: ratatoskr_host_problems | length == 0
@@ -47,4 +73,9 @@
       {{ (['/mnt/nvme is on ' ~ ratatoskr_data_device.stdout | trim ~ ', an SD card (docs/DEPLOYMENT_TARGET.md, Storage)']
           if ratatoskr_data_device.stdout is search('/mmcblk') else [])
          + (['this playbook did not make ' ~ ratatoskr_foreign | join(', ') ~ ' (docs/FIRST_DEPLOYMENT.md, section 4)']
-            if ratatoskr_foreign else []) }}
+            if ratatoskr_foreign else [])
+         + (['/etc/resolv.conf has no name server with an IPv4 address, and the extractor has no IPv6 sockets; '
+             ~ 'add one, such as 127.0.0.53 of systemd-resolved'] if not ratatoskr_name_servers.stdout else [])
+         + (['the browser worker may reach the ports 32768 to 60999 of 127.0.0.1, and there is '
+             ~ ratatoskr_loopback_listeners.stdout_lines | join(', ') ~ '; stop it or give it a port outside of them']
+            if ratatoskr_loopback_listeners.stdout_lines else []) }}

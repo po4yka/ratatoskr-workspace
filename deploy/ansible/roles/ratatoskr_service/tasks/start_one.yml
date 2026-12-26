@@ -6,33 +6,59 @@
     ratatoskr_role: "{{ ratatoskr_database_roles | selectattr('role', 'equalto', ratatoskr_service.database_role) | first }}"
   when: ratatoskr_service.role_file | bool
 
-- name: "{{ ratatoskr_service.name }}: started, or restarted when something it runs changed"
-  ansible.builtin.systemd_service:
-    name: "{{ ratatoskr_service.unit }}"
-    enabled: true
-    state: "{{ 'restarted' if ratatoskr_restart[ratatoskr_service.name] else 'started' }}"
-  register: ratatoskr_started
+- name: "{{ ratatoskr_service.name }}: started and ready"
+  block:
+    - name: "{{ ratatoskr_service.name }}: started, or restarted when something it runs changed"
+      ansible.builtin.systemd_service:
+        name: "{{ ratatoskr_service.unit }}"
+        enabled: true
+        state: "{{ 'restarted' if ratatoskr_restart[ratatoskr_service.name] else 'started' }}"
+      register: ratatoskr_started
 
-- name: "{{ ratatoskr_service.name }}: record the start"
-  ansible.builtin.shell:
-    cmd: echo "$(date +%s%N) start:{{ ratatoskr_service.name }}" >> {{ ratatoskr_state_dir }}/provision.log
-  when: ratatoskr_started is changed
-  changed_when: true
+    - name: "{{ ratatoskr_service.name }}: record the start"
+      ansible.builtin.shell:
+        cmd: echo "$(date +%s%N) start:{{ ratatoskr_service.name }}" >> {{ ratatoskr_state_dir }}/provision.log
+      when: ratatoskr_started is changed
+      changed_when: true
 
-- name: "{{ ratatoskr_service.name }}: ready on its operator listener"
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ ratatoskr_service.operator_port }}{{ ratatoskr_service.ready_path | default('/health/ready') }}"
-    status_code: 200
-  register: ratatoskr_ready
-  until: ratatoskr_ready.status == 200
-  retries: 60
-  delay: 2
+    - name: "{{ ratatoskr_service.name }}: ready on its operator listener"
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ ratatoskr_service.operator_port }}{{ ratatoskr_service.ready_path | default('/health/ready') }}"
+        status_code: 200
+      register: ratatoskr_ready
+      until: ratatoskr_ready.status == 200
+      retries: 60
+      delay: 2
+      when: ratatoskr_service.operator_port is defined
 
-- name: "{{ ratatoskr_service.name }}: record that it was ready"
-  ansible.builtin.shell:
-    cmd: echo "$(date +%s%N) ready:{{ ratatoskr_service.name }}" >> {{ ratatoskr_state_dir }}/provision.log
-  when: ratatoskr_started is changed
-  changed_when: true
+    # The browser worker has no listener. It asks the bus for work only after Chromium has started, so
+    # a waiting request of its durable shows that both work.
+    - name: "{{ ratatoskr_service.name }}: waits for work on the bus"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8222/jsz?streams=true&consumers=true
+      register: ratatoskr_bus
+      until: ratatoskr_bus.json | default({}) | ratatoskr_waiting_requests(ratatoskr_service.ready_consumer) > 0
+      retries: 60
+      delay: 2
+      when: ratatoskr_service.ready_consumer is defined
+
+    - name: "{{ ratatoskr_service.name }}: record that it was ready"
+      ansible.builtin.shell:
+        cmd: echo "$(date +%s%N) ready:{{ ratatoskr_service.name }}" >> {{ ratatoskr_state_dir }}/provision.log
+      when: ratatoskr_started is changed
+      changed_when: true
+
+  # Chromium can fail on the kernel of the host. While no page is rendered, that must not keep the
+  # services after it from starting. The end of the run names it.
+  rescue:
+    - name: "{{ ratatoskr_service.name }}: the deployment needs it"
+      ansible.builtin.fail:
+        msg: "{{ ratatoskr_service.name }} is not ready: {{ ansible_failed_result.msg | default(ansible_failed_task.name) }}"
+      when: not ratatoskr_service.optional | default(false) | bool
+
+    - name: "{{ ratatoskr_service.name }}: named at the end of the run"
+      ansible.builtin.set_fact:
+        ratatoskr_not_running: "{{ ratatoskr_not_running | default([]) + [ratatoskr_service.name] }}"
 
 - name: "{{ ratatoskr_service.name }}: not restarted again in this run"
   ansible.builtin.set_fact:

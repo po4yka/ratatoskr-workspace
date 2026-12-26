@@ -62,6 +62,7 @@ the playbook refuses a host where `/mnt/nvme` is on an SD card.
 | State of the copy of the files | `/mnt/nvme/backups/ratatoskr/offhost-files`, mode 0700. During a run it also has one encrypted pack | NVMe |
 | Telegram blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-telegram` | NVMe |
 | Files to capture | `/mnt/nvme/ratatoskr/blobs/ratatoskr-platform`, owner `ratatoskr-edge:ratatoskr-platform-blobs`, mode 2750 (setgid); Edge writes, the extractor reads through the group | NVMe |
+| Rendered pages | `/mnt/nvme/ratatoskr/blobs/ratatoskr-extractor-browser-worker`, owner `ratatoskr-browser-worker:ratatoskr-extractor`, mode 2750 (setgid); the browser worker writes, the extractor reads through the group | NVMe |
 | Archive staging | `/mnt/nvme/ratatoskr/archive-staging`, owner `ratatoskr-edge:ratatoskr-edge`, mode 0700; Edge removes each transfer | NVMe |
 | Archives that ChatGPT receives | `/mnt/nvme/ratatoskr/staging/ratatoskr-chatgpt`, owner `ratatoskr-chatgpt:ratatoskr-chatgpt`, mode 0700; the service removes each one after the receipt | NVMe |
 | Notes blobs | `/mnt/nvme/ratatoskr/blobs/ratatoskr-notes`, owner `ratatoskr-notes:ratatoskr-notes-blobs`, mode 2750 (setgid) | NVMe |
@@ -291,6 +292,7 @@ does not show that a durable exists on the host.
 - The dump has every schema of the one database. The copy of the files has the blobs of the extractor, Knowledge,
   Notes, Sites, ChatGPT, Claude, Instagram and Threads. Its rules are in the spec
   `docs/specs/off-host-platform-backup.md` of Platform.
+- No copy has the pages that the browser worker rendered. The text that was taken from one is in the database.
 - No copy has the blobs of Telegram, the site bundles, the trees and the client state of Obsidian Sync, the session of
   the channel digests, five key files, and the bus, which is filled again. Vault copies its snapshots to a bucket of its own.
 - The copy of the files is complete when the unit ends without an error. Then `last-complete` in its folder gets the
@@ -346,6 +348,7 @@ bind to `0.0.0.0`.
 | 8099 | `ratatoskr-notes` domain API (`/v1/notes`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9471` | loopback; reached only through Edge |
 | 8100 | `ratatoskr-sites` domain API (`/v1/sites`, and the Content Delivery API), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9472` | loopback; reached only through Edge. Edge trusts `X-Ratatoskr-Client-IP` on the content routes only from `127.0.0.83`, the source address of the sites gateway (`RATATOSKR__SITES__GATEWAY_PEER`, SITE-026) |
 | 8101 | `ratatoskr-threads` domain API (`/v1/threads`) and the receipt of a Data Export (`POST /v1/data-exports`), a dedicated listener (`RATATOSKR__API__LISTEN_ADDRESS`) next to the operator listener `9084` | loopback; reached only through Edge |
+| 8102 | `ratatoskr-extractor` feed reader (`POST /internal/feeds/read`), a dedicated listener (`RATATOSKR__API__BIND`) next to the operator listener `9088`. It answers only the holder of the shared secret | loopback; reached only by Edge |
 | 9081 | `ratatoskr-knowledge` operator listener | host only |
 | 9082 | `ratatoskr-instagram` operator listener | host only |
 | 9084 | `ratatoskr-threads` operator listener | host only |

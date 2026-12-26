@@ -26,6 +26,9 @@ FAKE_BOT_PORT=18792
 FAKE_X_PORT=18793
 FAKE_GITHUB_PORT=18794
 FAKE_TAP_PORT=18796
+# The site of flow F8, and a service in a home network that nobody may reach. Both exist only in the network namespace of that flow.
+SITE_ADDRESS=11.0.0.1
+PRIVATE_ADDRESS=10.0.0.1
 INFRA_PORTS="4222 8222 8080 9464 $PG_PORT"
 
 U1=01980000-0000-7000-8000-000000000001
@@ -105,7 +108,8 @@ smoke_ref_commit() {
   local dir=$1 commit full remote live
   commit=$(git -C "$dir" rev-parse --verify --quiet "$SMOKE_REF^{commit}") || smoke_die "$dir has no $SMOKE_REF; fetch it first"
   full=$(git -C "$dir" rev-parse --symbolic-full-name "$SMOKE_REF" 2>/dev/null || true)
-  if [[ "$full" == refs/remotes/*/* ]]; then
+  # Inside the namespace of a flow with a public site there is no network, and the run checked the ref before it.
+  if [[ "$full" == refs/remotes/*/* && -z "${SMOKE_PUBLIC_SITE:-}" ]]; then
     remote=${full#refs/remotes/}
     live=$(git -C "$dir" ls-remote --exit-code "${remote%%/*}" "refs/heads/${remote#*/}" | cut -f1) || smoke_die "cannot read ${remote#*/} from ${remote%%/*} for $dir"
     [[ "$live" == "$commit" ]] || smoke_die "$SMOKE_REF in $dir is ${commit:0:7} but ${remote%%/*} has ${live:0:7}; run git -C $dir fetch ${remote%%/*}"
@@ -129,6 +133,15 @@ src_prepare() {
     printf '%s' "$commit" >"$dir/.smoke-commit"
     note "source: $repo at $SMOKE_REF ${commit:0:7}"
   done
+}
+
+# The browser of the worker, as a file that is no wrapper: the worker passes its own options. Nothing when there is none.
+chrome_bin() {
+  local candidate
+  for candidate in "${RATATOSKR_SMOKE_CHROME:-}" /usr/lib/chromium/chromium "$(command -v chromium || true)"; do
+    [[ -n "$candidate" && -x "$candidate" ]] && { readlink -f "$candidate"; return 0; }
+  done
+  return 0
 }
 
 note() { printf '%s\n' "$*"; }

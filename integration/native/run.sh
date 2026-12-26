@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034
 # Native multi-service smoke (XR-021 round 3): drives each cross-repository flow through Platform Edge's HTTP API on one machine, with the deployed NATS ACL, the checked-in PostgreSQL provisioning and services built natively from the pinned submodules. No Docker.
 #
-#   run.sh --list                 the flows F0 to F7 with their binaries, ports and evidence status
+#   run.sh --list                 the flows F0 to F8 with their binaries, ports and evidence status
 #   run.sh --dry-run FLOW         check the prerequisites of a flow; exit 0, or exit 3 with one MISSING line per missing prerequisite
 #   run.sh --prune                remove what earlier runs left under $RATATOSKR_SMOKE_DIR (nothing else)
 #   run.sh FLOW [FLOW...]         run flows one at a time, in the order given
@@ -40,7 +40,7 @@ flow_file() {
 load_flow() {
   local file
   file=$(flow_file "$1") || { printf 'unknown flow %s; try --list\n' "$1" >&2; return 2; }
-  FLOW_BINARIES=() FLOW_HONESTY=() FLOW_KEEP_DATA=0 FLOW_NEEDS_KEPT='' FLOW_NEEDS='' EDGE_SWEEP_SECONDS=''
+  FLOW_BINARIES=() FLOW_HONESTY=() FLOW_KEEP_DATA=0 FLOW_NEEDS_KEPT='' FLOW_NEEDS='' FLOW_PUBLIC_SITE='' EDGE_READS_FEEDS='' EDGE_SWEEP_SECONDS=''
   # shellcheck disable=SC1090
   source "$file"
 }
@@ -79,6 +79,13 @@ check_prerequisites() {
     lib_dir=$(pg_config --pkglibdir)
     [[ -f "$extension_dir/vector.control" ]] || { printf 'MISSING: pgvector control file %s/vector.control\n' "$extension_dir"; absent=1; }
     compgen -G "$lib_dir/vector.*" >/dev/null || { printf 'MISSING: pgvector library %s/vector.dylib or vector.so\n' "$lib_dir"; absent=1; }
+  fi
+  if [[ -n "$FLOW_PUBLIC_SITE" ]]; then
+    for tool in unshare setpriv ip sysctl; do
+      command -v "$tool" >/dev/null 2>&1 || { printf 'MISSING: command %s is not on PATH (Linux with util-linux, iproute2 and procps)\n' "$tool"; absent=1; }
+    done
+    [[ -n "${SMOKE_PUBLIC_SITE:-}" ]] || unshare --user --net --map-current-user true 2>/dev/null || { printf 'MISSING: a network namespace for an unprivileged user\n'; absent=1; }
+    [[ -n "$(chrome_bin)" ]] || { printf 'MISSING: Chromium 134 or later (RATATOSKR_SMOKE_CHROME, /usr/lib/chromium/chromium or chromium on PATH)\n'; absent=1; }
   fi
   local free
   free=$(free_gib "$S")
@@ -135,6 +142,25 @@ cleanup_flow() {
   fi
 }
 
+# The services refuse every address that is not public, so a flow that reads a page needs one. It runs in a network namespace of its own, where the loopback device also has the addresses of $FLOW_PUBLIC_SITE. Nothing leaves that namespace, so the sources and the binaries come first, outside of it.
+run_flow_with_public_site() {
+  local built=0
+  lock_acquire
+  smoke_init_dirs
+  # shellcheck disable=SC2086
+  src_prepare $FLOW_REPOS
+  build_flow_binaries "${FLOW_BINARIES[@]}" || built=1
+  lock_release
+  ((built == 0)) || { printf 'flow %s did not run: a build failed\n' "$FLOW_ID" >&2; return 1; }
+  # shellcheck disable=SC2016
+  SMOKE_PUBLIC_SITE=1 unshare --user --net --map-current-user --keep-caps bash -euc '
+    ip link set lo up
+    for address in $1; do ip address add "$address/32" dev lo; done
+    sysctl -qw net.ipv4.ip_unprivileged_port_start=80
+    exec setpriv --ambient-caps=-all --inh-caps=-all "$2" "$3"
+  ' namespace "$FLOW_PUBLIC_SITE" "$HERE/run.sh" "$1"
+}
+
 run_flow() {
   local repo
   load_flow "$1" || return 2
@@ -144,6 +170,10 @@ run_flow() {
     return 3
   fi
   check_prerequisites || return 3
+  if [[ -n "$FLOW_PUBLIC_SITE" && -z "${SMOKE_PUBLIC_SITE:-}" ]]; then
+    run_flow_with_public_site "$1"
+    return
+  fi
   lock_acquire
   trap 'cleanup_flow; lock_release' EXIT
   # Only the flow that asks for the kept data gets it. In any other flow it would be rows of an earlier run under the schema of another revision.
