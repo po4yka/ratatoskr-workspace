@@ -20,7 +20,7 @@ compatibility:
   storage: Knowledge's schema has new tables, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 14).
 rollback: Set RATATOSKR__QUESTIONS__ENABLED to false. No question is taken then, and the stored ones can still be read and deleted.
 evidence:
-  tested: Flow F8 of integration/native, the leg of the questions, on 2026-12-26 with platform 11a28f4, extractor 2b219e9, knowledge d4637e8 and telegram a8216cb.
+  tested: Flow F8 of integration/native, the legs of the questions and of /ask in the bot, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram b230200.
   not_covered: How good an answer of the real model is. The model of F8 is a fake. The live check of Knowledge measured it once, on 2026-12-26.
 open_risks:
   - The checks do not prove that a source says what a statement claims. The answer shows its sources, so that a reader can look.

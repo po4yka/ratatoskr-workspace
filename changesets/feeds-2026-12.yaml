@@ -7,7 +7,7 @@ repositories:
     pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/35"]
   - path: repos/platform
     role: keeps the subscriptions, decides when a feed is read, and captures the new entries within the bounds of the day
-    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/72", "https://github.com/po4yka/ratatoskr-platform/pull/74", "https://github.com/po4yka/ratatoskr-platform/pull/75", "https://github.com/po4yka/ratatoskr-platform/pull/77", "https://github.com/po4yka/ratatoskr-platform/pull/78"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/72", "https://github.com/po4yka/ratatoskr-platform/pull/74", "https://github.com/po4yka/ratatoskr-platform/pull/75", "https://github.com/po4yka/ratatoskr-platform/pull/77", "https://github.com/po4yka/ratatoskr-platform/pull/78", "https://github.com/po4yka/ratatoskr-platform/pull/79"]
 dependency_order:
   - extractor, whose route exists only with its secret
   - platform, which offers feeds only when the route accepts the secret
@@ -17,7 +17,7 @@ compatibility:
   storage: Platform's schema has new tables, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 14).
 rollback: Take the two settings of the reader out of the configuration of Edge. No feed is read then, and the captures stay.
 evidence:
-  tested: Flow F8 of integration/native, the leg of the feeds, on 2026-12-26 with platform 11a28f4, extractor 2b219e9, knowledge d4637e8 and telegram a8216cb.
+  tested: Flow F8 of integration/native, the leg of the feeds, on 2026-12-26 with platform a22602a, extractor 2b219e9, knowledge d4637e8 and telegram b230200.
   not_covered: A feed on the internet. The site of F8 is a fixture.
 open_risks:
   - Each entry costs an analysis. RATATOSKR__FEEDS__DAILY_CAPTURES bounds them at 20 a day.
