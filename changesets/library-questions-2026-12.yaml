@@ -3,14 +3,21 @@ state: in_progress
 goal: The user asks the own library a question and gets an answer whose statements name their sources.
 repositories:
   - path: repos/knowledge
+    commit: d4637e8a3507a14e4146c63fb422e74a32ba460a
     role: finds the passages, asks the model, checks the answer and keeps the history
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/55", "https://github.com/po4yka/ratatoskr-knowledge/pull/56", "https://github.com/po4yka/ratatoskr-knowledge/pull/57", "https://github.com/po4yka/ratatoskr-knowledge/pull/59", "https://github.com/po4yka/ratatoskr-knowledge/pull/60", "https://github.com/po4yka/ratatoskr-knowledge/pull/61", "https://github.com/po4yka/ratatoskr-knowledge/pull/62"]
   - path: repos/platform
+    commit: a22602aab61ccad073ed4cf5d0e68ee5b87aaab0
     role: offers the public routes, and stores nothing about a question
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/76"]
   - path: repos/integrations/telegram
+    commit: e4f9f588234ef6199d41cd4c29e5b09ab7594db6
     role: asks a question with /ask
     pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/40"]
+  - path: repos/clients/web
+    commit: cd4da4f175aac0aa81b014278432100a70211128
+    role: shows a question, its answer and the history
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/49"]
 dependency_order:
   - knowledge, whose routes exist and take a question only when RATATOSKR__QUESTIONS__ENABLED is true
   - platform, which offers library.ask only when Knowledge names it

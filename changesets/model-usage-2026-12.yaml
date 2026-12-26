@@ -3,11 +3,17 @@ state: in_progress
 goal: The owner sees what the models cost and how much of each limit is used.
 repositories:
   - path: repos/knowledge
+    commit: d4637e8a3507a14e4146c63fb422e74a32ba460a
     role: reports the calls, the costs and the limits from its ledger
     pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/54"]
   - path: repos/platform
+    commit: a22602aab61ccad073ed4cf5d0e68ee5b87aaab0
     role: gives the report to the owner alone
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/73"]
+  - path: repos/clients/web
+    commit: cd4da4f175aac0aa81b014278432100a70211128
+    role: shows the report to the owner
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/48"]
 dependency_order:
   - knowledge
   - platform, which answers 502 while Knowledge has no such route

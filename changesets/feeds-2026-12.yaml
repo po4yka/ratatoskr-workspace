@@ -3,11 +3,21 @@ state: in_progress
 goal: The new entries of an RSS or Atom feed come into the library by themselves.
 repositories:
   - path: repos/extractor
+    commit: 2b219e9e5cd548f819c59401c5807921c9b9e5ac
     role: reads one feed for Platform on a loopback route with a shared secret
     pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/35"]
   - path: repos/platform
+    commit: a22602aab61ccad073ed4cf5d0e68ee5b87aaab0
     role: keeps the subscriptions, decides when a feed is read, and captures the new entries within the bounds of the day
     pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/72", "https://github.com/po4yka/ratatoskr-platform/pull/74", "https://github.com/po4yka/ratatoskr-platform/pull/75", "https://github.com/po4yka/ratatoskr-platform/pull/77", "https://github.com/po4yka/ratatoskr-platform/pull/78", "https://github.com/po4yka/ratatoskr-platform/pull/79"]
+  - path: repos/clients/web
+    commit: cd4da4f175aac0aa81b014278432100a70211128
+    role: shows the subscriptions and the entries, and takes an OPML file
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/47", "https://github.com/po4yka/ratatoskr-web/pull/50"]
+  - path: repos/integrations/telegram
+    commit: e4f9f588234ef6199d41cd4c29e5b09ab7594db6
+    role: shows the message of the day, and sends none for a single entry
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/42"]
 dependency_order:
   - extractor, whose route exists only with its secret
   - platform, which offers feeds only when the route accepts the secret

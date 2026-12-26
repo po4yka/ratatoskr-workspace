@@ -3,6 +3,7 @@ state: in_progress
 goal: A page that is empty without JavaScript is read by the browser worker, which runs on the host.
 repositories:
   - path: repos/extractor
+    commit: 2b219e9e5cd548f819c59401c5807921c9b9e5ac
     role: filters the network of a rendered page, and ships the worker with a unit, kernel rules and an artifact
     pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/37", "https://github.com/po4yka/ratatoskr-extractor/pull/38"]
 dependency_order:

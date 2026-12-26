@@ -109,7 +109,7 @@ const EXPECTED_PINS: [(&str, &str, &str); 21] = [
     (
         "web",
         "repos/clients/web",
-        "133402932a039e5602886ab72257741665047d84",
+        "cd4da4f175aac0aa81b014278432100a70211128",
     ),
     (
         "x",
