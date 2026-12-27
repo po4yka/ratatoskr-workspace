@@ -60,7 +60,7 @@ compatibility:
   storage: The schemas of platform, knowledge, extractor and telegram have new tables and columns. There are no migrations, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 12). The playbook stops before the first change while the old one is there.
 rollback: Check out the earlier commit of this repository and make the database new again. A client of the earlier commit shows no button, and the earlier services have no route for them.
 evidence:
-  tested: Flow F9 of integration/native on 2026-12-27. The legs before the bot passed with 155 assertions on the commits above. The leg of the bot had two failures, both under a second address of one page, which ratatoskr-telegram corrects before this changeset is complete.
+  tested: Flows F0 to F9 of integration/native on 2026-12-27 on the commits above. F9 passed with 180 assertions, with the seven owner services and the bot. The browser profile web-operational passed with Platform and Web built outside of its containers.
   not_covered: Telegram itself, a repository of the real GitHub, and a source of an account that was disconnected. The state when_changed, because every service of the flow has the route. The repeat of the deletions after a restore.
 open_risks:
   - The outbox of the extractor and the bus keep the text of a deleted page for 24 hours and 7 days, and the encrypted backups for about 90 days.
