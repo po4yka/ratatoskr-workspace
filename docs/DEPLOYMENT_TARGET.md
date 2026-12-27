@@ -300,29 +300,34 @@ does not show that a durable exists on the host.
 
 ## Metrics and alerting
 
-**This host has no monitoring stack and no firewall yet.** The stack comes in a change of its own after the
-first run. Until then nothing sends an alert, and `ratatoskr-readiness` is not installed.
+The monitoring stack is an optional part (ADR-0016). The playbook makes it when the vault file has
+`alerts_bot_token`, and without the token nothing of it is installed and nothing sends an alert. The rules
+are in the spec [host-provisioning](specs/host-provisioning.md#monitoring).
 
-Platform's three operator listeners bind `0.0.0.0`, because a collector in a container cannot reach the
-loopback of the host. Their units bound who can connect: `IPAddressDeny=any`, with `localhost`, the
-container networks `172.16.0.0/12` and the Tailscale range `100.64.0.0/10` allowed. So the network of the
+| Part | Where | Limits |
+|---|---|---|
+| `ratatoskr-readiness`, a program of this repository with a unit of its own outside `ratatoskr.target` | `127.0.0.1:9474`, `/etc/ratatoskr-readiness.json` | 96 MiB |
+| VictoriaMetrics, the container `ratatoskr-victoriametrics` | `127.0.0.1:8428`, `/mnt/nvme/ratatoskr/monitoring/victoriametrics` | 384 MiB, one core, 30 days, 50,000 series; it stops writing when the disk has less than 1 GiB left |
+| vmalert, `ratatoskr-vmalert` | `127.0.0.1:8880`, no data | 128 MiB, half a core |
+| Alertmanager, `ratatoskr-alertmanager` | `127.0.0.1:9093`, `/mnt/nvme/ratatoskr/monitoring/alertmanager` | 128 MiB, half a core |
+
+- The containers use the network of the host, because almost every operator listener is on loopback only. They listen
+  on loopback only, run as `ratatoskr-monitoring` without capabilities, and see a read-only filesystem.
+- The configuration is in `/etc/ratatoskr/monitoring`, with the token in a file that only that user reads. The
+  time of the last success of each backup is in `/var/lib/ratatoskr-monitoring`, which gets one small write
+  a night on the SD card.
+- Measured on x86-64 on 2026-12-27: about 140 MB of memory for the three containers together, and 1 MB written in the time of
+  60 scrapes with 5,000 series that all change, which is about 50 MB a day. The number of series on the host and the
+  memory with pages of 16 KiB are not measured.
+
+Platform's three operator listeners bind `0.0.0.0`. Their units bound who can connect: `IPAddressDeny=any`, with
+`localhost`, the container networks `172.16.0.0/12` and the Tailscale range `100.64.0.0/10` allowed. So the network of the
 house cannot reach them, also without a firewall. Every other operator listener is on loopback. The harness test
 `deploy_inventory.rs` fails for a listener that is open to the network.
 
-When a stack is there, the `monitoring` role adds:
-
-- the scrape job and the alert rules of Platform;
-- `ratatoskr-readiness` on `9474`, a small program of this repository with a unit of its own outside
-  `ratatoskr.target`. For each scrape it asks the readiness check of every enrolled service on loopback,
-  and it reads the free space of `/`, `/mnt/nvme` and `/var/log`. A service that waits for a value of the
-  operator is not in its list;
-- three alerts over these series (`ratatoskr-host-alerts.rules.yml`): a service that was not ready for ten
-  minutes, a volume with less than a tenth of its space left, and no answer from the program itself;
-- `extra_hosts: host-gateway` on the collector, which is not a Docker default, and the rules of `ufw` for
-  9464 to 9466 and 9474. `host-gateway` resolves to the address of the default bridge and not to the
-  gateway of the collector's network, so a firewall rule has to name the subnet of the collector.
-
-The stack has to run on another machine to report that this host is down.
+Nothing on this host can report that the host itself, its network, or one of the three containers is down.
+Alertmanager calls the address `alerts_watchdog_url` every five minutes for that, and a service outside of the
+host has to write to the owner when the calls stop.
 
 ## Ports
 
@@ -364,7 +369,10 @@ bind to `0.0.0.0`.
 | 9470 | `ratatoskr-channel-digests` worker operator listener | host only |
 | 9471 | `ratatoskr-notes` operator listener | host only |
 | 9472 | `ratatoskr-sites` operator listener | host only |
-| 9474 | `ratatoskr-readiness`: the readiness of every service and the free space, for the collector | host and container networks |
+| 9474 | `ratatoskr-readiness`: the readiness of every service, the free space and the age of the backups | host only |
+| 8428 | VictoriaMetrics, the container `ratatoskr-victoriametrics` | host only |
+| 8880 | vmalert, the container `ratatoskr-vmalert` | host only |
+| 9093 | Alertmanager, the container `ratatoskr-alertmanager` | host only |
 | 9570 | `ratatoskr-vault` operator listener | host only |
 | 4222 | NATS client, a container, `ratatoskr-nats`, config in `platform/deploy/nats/`; the server binds `0.0.0.0` inside the container and the port is published on `127.0.0.1` only, and it requires an nkey; the largest message it accepts is 8 MiB (`max_payload: 8MB`, up from the 1 MiB default); every identity except Edge subscribes only to its own reply prefix, `_INBOX_telegram`, `_INBOX_chatgpt`, `_INBOX_claude`, `_INBOX_x`, `_INBOX_instagram`, `_INBOX_threads`, `_INBOX_extractor`, `_INBOX_extractor_browser_worker`, `_INBOX_knowledge`, `_INBOX_github`, `_INBOX_vault`, `_INBOX_channel_digests`, `_INBOX_notes` or `_INBOX_sites` (R3-01), so one service cannot read another's JetStream deliveries, and a service built before Round 3 times out under this ACL | host only |
 | 8222 | NATS monitoring, the same container; bound inside the container as above and published on `127.0.0.1` only | host only |

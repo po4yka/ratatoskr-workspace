@@ -226,18 +226,6 @@
       loop_control:
         label: "{{ item.item.path }}"
 
-    - name: "host_facts: the ufw rules for the monitoring bridge are recorded"
-      ansible.builtin.command: ufw show added
-      register: ufw
-      changed_when: false
-
-    - name: "host_facts: they name the bridge subnet, the five operator ports and the readiness port"
-      ansible.builtin.assert:
-        that:
-          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9464:9466 proto tcp')
-          - ufw.stdout is search('allow from 172\.19\.0\.0/16 to any port 9474 proto tcp')
-        fail_msg: "{{ ufw.stdout }}"
-
     - name: "host_facts: ratatoskr.target is enabled"
       ansible.builtin.command: systemctl is-enabled ratatoskr.target
       changed_when: false
@@ -1340,28 +1328,112 @@
           - files_backup.stdout_lines[4:] | map('dirname') | list == ['lists', 'packs']
         fail_msg: "{{ files_backup.stdout }}"
 
-    # --- monitoring_lines ---------------------------------------------------------------------------
-    - name: "monitoring_lines: the files of the stack"
-      ansible.builtin.slurp:
-        src: "{{ item }}"
-      register: monitoring
-      loop:
-        - /opt/monitoring-fixture/docker-compose.yml
-        - /opt/monitoring-fixture/promscrape.yml
-        - /opt/monitoring-fixture/rules/ratatoskr-bus-alerts.rules.yml
-        - /opt/monitoring-fixture/rules/ratatoskr-host-alerts.rules.yml
+    # --- monitoring_stack ---------------------------------------------------------------------------
+    - name: "monitoring_stack: the three containers and the readiness program listen on loopback only"
+      ansible.builtin.shell:
+        cmd: ss -ltnH | awk '{print $4}' | grep -E ':(8428|8880|9093|9094|9474)$' | sort
+      register: listeners
+      changed_when: false
+      failed_when: listeners.stdout_lines != ['127.0.0.1:8428', '127.0.0.1:8880', '127.0.0.1:9093', '127.0.0.1:9474']
 
-    - name: "monitoring_lines: extra_hosts on the collector, the scrape jobs, the rule files"
-      ansible.builtin.assert:
-        that:
-          - (monitoring.results[0].content | b64decode) is search('victoriametrics:\n\s+extra_hosts:\s*\["host\.docker\.internal:host-gateway"\]')
-          - (monitoring.results[1].content | b64decode | from_yaml).scrape_configs | map(attribute='job_name') | sort
-            == ['node', 'ratatoskr', 'ratatoskr-readiness']
-          - (monitoring.results[2].content | b64decode | length) > 0
-          - (monitoring.results[3].content | b64decode | from_yaml).groups[0].rules | length == 3
+    - name: "monitoring_stack: each container has a limit of memory, no capability, no right to write and a user without rights"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - -f
+          - "{{ '{{' }}.HostConfig.Memory{{ '}}' }} {{ '{{' }}.HostConfig.CapDrop{{ '}}' }} {{ '{{' }}.HostConfig.ReadonlyRootfs{{ '}}' }} {{ '{{' }}.Config.User{{ '}}' }}"
+          - "{{ item }}"
+      register: limits
+      changed_when: false
+      failed_when: limits.stdout is not match('^[1-9][0-9]+ \[ALL\] true [1-9][0-9]*:[1-9][0-9]*$')
+      loop: [ratatoskr-victoriametrics, ratatoskr-vmalert, ratatoskr-alertmanager]
+
+    # The two cases before this one started the dump and the copy of the files, which worked, and the
+    # copy of the dump, which did not.
+    - name: "monitoring_stack: a backup that worked touched its file, and one that failed did not"
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          touched() { stat -c %Y "/var/lib/ratatoskr-monitoring/ratatoskr-$1.service"; }
+          test "$(touched backup)" -gt $(($(touched offhost-backup) + 5))
+          test "$(touched offhost-files)" -ge "$(touched backup)"
+      changed_when: false
+
+    - name: "monitoring_stack: every started service with metrics is read"
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8428/api/v1/query?query=up%20%3D%3D%201
+      register: up
+      until: up.json.data.result | map(attribute='metric.job') | sort == expected
+      retries: 45
+      delay: 2
+      vars:
+        expected: >-
+          {{ (['alertmanager', 'ratatoskr-readiness']
+              + services | selectattr('operator_port', 'defined') | rejectattr('metrics', 'defined')
+                | rejectattr('name', 'in', waiting) | map(attribute='name') | map('regex_replace', '^', 'ratatoskr-') | list)
+             | sort }}
+
+    # A renamed series makes its alert silent for ever. The archives wait for the owner here.
+    - name: "monitoring_stack: the services give the series that the alerts read"
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8428/api/v1/query?query={{ item | urlencode }}"
+      register: series
+      until: series.json.data.result | length > 0
+      retries: 30
+      delay: 2
+      loop:
+        - platform_bus_consumer_oldest_unacked_age_seconds{durable=~"ratatoskr_knowledge_.*"}
+        - platform_bus_consumer_pending{durable=~"ratatoskr_knowledge_.*"}
+        - platform_bus_consumer_redelivered
+        - platform_bus_stream_bytes{stream="ratatoskr_events"} / platform_bus_stream_max_bytes
+        - x_oldest_unacknowledged_tombstone_age_seconds
+        - instagram_oldest_unacknowledged_tombstone_age_seconds
+        - threads_oldest_unacknowledged_tombstone_age_seconds
+
+    - name: "monitoring_stack: the size of it, for docs/DEPLOYMENT_TARGET.md"
+      ansible.builtin.shell:
+        cmd: |
+          curl -fsS http://127.0.0.1:8428/api/v1/status/tsdb | grep -oE '"totalSeries":[0-9]+'
+          docker stats --no-stream --format '{{ '{{' }}.Name{{ '}}' }} {{ '{{' }}.MemUsage{{ '}}' }}' \
+            ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager
+          du -sk /mnt/nvme/ratatoskr/monitoring
+      register: size
+      changed_when: false
+
+    - name: "monitoring_stack: print the size"
+      ansible.builtin.debug:
+        var: size.stdout_lines
+
+    - name: "monitoring_stack: what the owner gets for a stopped service, an old dump and an outage of Telegram"
+      ansible.builtin.script:
+        cmd: >-
+          files/alerts-probe.py {{ config }}/vmalert/ratatoskr-host-alerts.rules.yml
+          {{ config }}/alertmanager/alertmanager.yml {{ config }}/victoriametrics/promscrape.yml
+        executable: /usr/bin/python3
+      vars:
+        config: /etc/ratatoskr/monitoring
+      changed_when: false
+
+    - name: "monitoring_stack: the watchdog outside got its message, without a name of the host"
+      ansible.builtin.shell:
+        cmd: test -s /root/watchdog.jsonl && ! grep -F "$(hostname)" /root/watchdog.jsonl
+      changed_when: false
+
+    - name: "monitoring_stack: no process, container or log shows the token or the address of the watchdog"
+      ansible.builtin.shell:
+        cmd: |
+          stat -c '%U:%G %a' /etc/ratatoskr/monitoring/alertmanager/bot-token /etc/ratatoskr/monitoring/alertmanager/watchdog-url
+          containers="ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager"
+          { ps -eo args; docker inspect $containers; for c in $containers; do docker logs $c 2>&1; done
+            journalctl --no-pager -o cat; cat /etc/ratatoskr/monitoring/compose.yaml; } > /root/shown
+          grep -c -F -f /etc/ratatoskr/monitoring/alertmanager/bot-token -f /etc/ratatoskr/monitoring/alertmanager/watchdog-url /root/shown
+          rm /root/shown
+      register: shown
+      changed_when: false
+      failed_when: shown.stdout_lines != ['root:ratatoskr-monitoring 640', 'root:ratatoskr-monitoring 640', '0']
 
     # --- readiness_program --------------------------------------------------------------------------
-    # From loopback. No collector runs here, so nothing asks from the bridge.
     - name: "readiness_program: one scrape"
       ansible.builtin.uri:
         url: http://127.0.0.1:9474/metrics
@@ -1371,7 +1443,7 @@
     - name: "readiness_program: every service that runs is ready, and one that waits or has no listener is not named"
       ansible.builtin.assert:
         that:
-          - readiness.content is search('ratatoskr_service_ready{service="' ~ item.name ~ '"} 1\n') or unnamed
+          - readiness.content is search('ratatoskr_service_ready{service="' ~ item.name ~ '",look="[^"]+"} 1\n') or unnamed
           - unnamed == (readiness.content is not search('service="' ~ item.name ~ '"'))
         fail_msg: "{{ readiness.content }}"
         quiet: true
@@ -1778,6 +1850,7 @@
           set -o pipefail
           cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey /etc/ratatoskr/threads-app.secret \
               /etc/ratatoskr/x-public-capture.token \
+              /etc/ratatoskr/monitoring/alertmanager/bot-token /etc/ratatoskr/monitoring/alertmanager/watchdog-url \
               $(find /etc/ratatoskr/secrets -maxdepth 1 -type f ! -name channel-digests-api-id) \
             | sed '/^$/d'
         executable: /bin/bash

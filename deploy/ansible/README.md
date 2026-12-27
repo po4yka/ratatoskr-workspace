@@ -102,7 +102,7 @@ The playbook raises the token ceilings of Knowledge, and keeps its cost ceilings
 
 For archives the cost ceiling decides first at an input price of 0.10 USD or more.
 
-Five more parts are off until the vault file has all their values. Preflight refuses only some of
+Six more parts are off until the vault file has all their values. Preflight refuses only some of
 them.
 
 ```yaml
@@ -119,6 +119,9 @@ ratatoskr_operator_secrets:
   vault_s3_secret_access_key: "<secret key>"
   # Threads: the own posts of the owner, with ratatoskr_threads_app
   threads_app_secret: "<app secret>"
+  # Alerts in Telegram: a bot of its own, and optionally an address that a service outside of the host watches
+  alerts_bot_token: "<token from @BotFather>"
+  alerts_watchdog_url: "<https address>"
   # X: the bookmarks of the owner and the posts of sent links, with ratatoskr_x_app
   x_client_secret: "<OAuth 2.0 client secret>"
   x_bearer_token: "<bearer token of the same app>"
@@ -179,11 +182,10 @@ the host, the backup, the bot, the smoke test and the way back.
 PostgreSQL and the bus are containers that the playbook makes. Before the first change it checks that
 the data will not be on an SD card, and that the host has no part of an installation that it did not
 make. It installs the nightly dump of the database, and starts the copy off the host when the vault file has a bucket.
-The monitoring role installs
-`ratatoskr-readiness`, which reports the readiness of every service and the free space. In the stack
-at `ratatoskr_monitoring_dir` it edits only the scrape jobs of Platform and of that program, their two
-alert rule files, and `extra_hosts` on the `victoriametrics` service. It skips all of this when that
-stack is absent.
+With `alerts_bot_token` it also makes the monitoring stack: `ratatoskr-readiness`, VictoriaMetrics, vmalert and
+Alertmanager, which writes to the owner in Telegram. `ratatoskr_monitoring: false` leaves the stack out in spite of the
+token. The rules are in the [spec](../../docs/specs/host-provisioning.md#monitoring), and the first steps and the test alert
+in [the first deployment](../../docs/FIRST_DEPLOYMENT.md#15-alerts-in-telegram).
 
 ## Services that wait for the owner
 
@@ -257,7 +259,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
   only the bus. No page is rendered, and the kernel of the runner has pages of 4 KiB;
 - the reader of feeds, which refuses a request without the secret, and Edge, which offers feeds and
   questions to a signed-in user;
-- the monitoring lines, and one scrape of `ratatoskr-readiness`;
+- one scrape of `ratatoskr-readiness`, and the monitoring stack: its listeners and limits, the series that the alerts
+  read, and exactly one message for a stopped service, for its return, for an old dump and after an outage of Telegram;
 - the provisioning order;
 - a role file that fails;
 - the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed

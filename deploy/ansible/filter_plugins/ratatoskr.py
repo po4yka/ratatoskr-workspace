@@ -1,7 +1,8 @@
 # ratatoskr_lock reads workspace.lock, the generated snapshot of the pinned commits, for the
 # controller-side preflight. tomllib is in the standard library from Python 3.11, which the
 # controller needs. ratatoskr_waiting says which services wait for the operator, and ratatoskr_probes
-# where the readiness of the others is asked. ratatoskr_waiting_requests reads the monitoring of NATS.
+# where the readiness of the others is asked, by the bus for one without a listener (ratatoskr_bus_probes).
+# ratatoskr_waiting_requests reads the monitoring of NATS.
 
 import tomllib
 

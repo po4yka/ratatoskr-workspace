@@ -86,6 +86,9 @@ jobs:
       - name: Allow user namespaces on this runner
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+      - name: Unit tests of the alert rules
+        run: deploy/ansible/roles/monitoring/tests/run.sh
+
       - name: Converge, idempotence and verify
         working-directory: deploy/ansible
         env:

@@ -198,9 +198,8 @@ fn services_that_hang_do_not_take_the_scrape_with_them() {
         begin.elapsed()
     );
     for (service, ready) in [("good", 1), ("one", 0), ("two", 0), ("three", 0)] {
-        let line = format!(
-            "ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}"
-        );
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
         assert!(
             answer.lines().any(|found| found == line),
             "no `{line}` in:\n{answer}"
@@ -234,9 +233,8 @@ fn a_service_without_a_listener_is_ready_while_it_waits_for_work_on_the_bus() {
     );
     let answer = program.get("/metrics");
     for (service, ready) in [("waits", 1), ("gone", 0), ("unknown", 0), ("no-bus", 0)] {
-        let line = format!(
-            "ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}"
-        );
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
         assert!(
             answer.lines().any(|found| found == line),
             "no `{line}` in:\n{answer}"

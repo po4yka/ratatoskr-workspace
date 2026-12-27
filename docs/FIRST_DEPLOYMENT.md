@@ -25,7 +25,7 @@ the host.
   shape in the section Secrets.
 - **The optional parts** of the same file: the encrypted copies of the database and of the files, channel digests, the S3 copy of Vault, the
   own posts at Threads, and the paid reads at X. Each can come with a later run. Without the X part, a link to a post of X
-  is saved without its text.
+  is saved without its text. The alerts of section 15 are one more such part.
 - **The bucket for the database and the files**, private and apart from the one of Vault, with keys that read and write only
   there. It holds about three copies of each file, because a file goes again after 30 days. Give it a rule that deletes an object below `ratatoskr-platform/` after 90 days. Cloudflare R2 has no key that writes and cannot
   delete, so add a [bucket lock](https://developers.cloudflare.com/r2/buckets/bucket-locks/) of 80 days for the same prefix:
@@ -349,7 +349,7 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
   python3 repos/platform/deploy/backup/ratatoskr-offhost-files.py fetch --identity ratatoskr-backup.agekey --out ~/ratatoskr-restored-files && rm -r ~/ratatoskr-restored-files
   ```
 
-- Nothing sends an alert yet. The monitoring stack comes next, in a change of its own.
+- Nothing sends an alert until section 15 is done.
 - Keep a copy of these five files outside the host. No backup holds them, and they are secrets.
 
   | File | Without it |
@@ -368,7 +368,8 @@ make an empty tree for one: its watcher reads that as "every note was deleted".
 
 ## 11. The way back
 
-The way back is to stop everything. Nothing that existed before is lost.
+The way back is to stop everything. Nothing that existed before is lost. If the alerts of section 15 run, stop them first with
+the last command there, because they would report each service that stops.
 
 1. Take the webhook away, on the host:
 
@@ -488,3 +489,65 @@ Rendered pages stay off. Section 13 has the check, and turns them on in a later 
 
 To go back, check out the earlier commit, repeat the three commands of section 12 with other names for the two copies, and run
 the playbook.
+
+## 15. Alerts in Telegram
+
+The host writes to the owner when a service is not ready, a volume is almost full, a backup is overdue or the bus is in
+trouble, and once more when it is over. Do this after the smoke test of section 9 has passed.
+
+1. Make a second bot at [@BotFather](https://t.me/BotFather) with `/newbot`, and send `/start` to it: a bot cannot write first. The bot of
+   Ratatoskr works too, but then the alerts are between the answers, and cannot be muted or kept apart.
+2. Nothing on the host can say that the host is off. A service outside can, when it misses a regular call. At
+   [healthchecks.io](https://healthchecks.io), for example, make one check with a period of 5 minutes and a grace time of 45, and
+   connect it to Telegram or e-mail. Its ping address is a secret. This step can be left out.
+3. Add both to the vault file, the second only with step 2:
+
+   ```yaml
+   ratatoskr_operator_secrets:
+     alerts_bot_token: "<token of the second bot>"
+     alerts_watchdog_url: "<ping address, https://...>"
+   ```
+
+4. Look at the tunnel on the host. It must print `200`. The playbook expects this listener of `cloudflared` on port 20241:
+
+   ```bash
+   curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:20241/ready
+   ```
+
+   For another port, put `ratatoskr_tunnel_port: "<port>"` into the vault file.
+5. Run the playbook twice (section 5). The second run must end with `changed=0`.
+6. See that every service is read. The first command must print nothing, and the second a number above 10:
+
+   ```bash
+   curl -sS http://127.0.0.1:9474/metrics | grep '^ratatoskr_service_ready.* 0$'
+   ```
+
+   ```bash
+   curl -sS 'http://127.0.0.1:8428/api/v1/query?query=up' | grep -o '"service":' | wc -l
+   ```
+
+7. Send one test alert, on the host:
+
+   ```bash
+   sudo docker exec ratatoskr-alertmanager amtool --alertmanager.url=http://127.0.0.1:9093 alert add alertname=Test --annotation='summary="A test of the alerts"' --annotation='description="Nothing is wrong."'
+   ```
+
+   `🔴 A test of the alerts` comes after one minute, and `✅ Over: A test of the alerts` five to eleven minutes later. When nothing comes,
+   `sudo docker logs --tail 20 ratatoskr-alertmanager` has the reason. `chat not found` means that `/start` is missing.
+8. After a day, look at what it takes, and write it into `docs/DEPLOYMENT_TARGET.md`:
+
+   ```bash
+   sudo docker stats --no-stream ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager; sudo du -sh /mnt/nvme/ratatoskr/monitoring
+   ```
+
+A planned stop of more than ten minutes is reported like a failure. This keeps the alerts silent for two hours:
+
+```bash
+sudo docker exec ratatoskr-alertmanager amtool --alertmanager.url=http://127.0.0.1:9093 silence add 'alertname!="RatatoskrWatchdog"' --duration=2h --comment=maintenance
+```
+
+To take the alerts out, remove the two lines from the vault file, and run this on the host. The history stays on the disk:
+
+```bash
+sudo docker compose -f /etc/ratatoskr/monitoring/compose.yaml down && sudo systemctl disable --now ratatoskr-readiness
+```

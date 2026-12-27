@@ -20,6 +20,7 @@ MESSAGES = pathlib.Path("/root/alerts.jsonl")
 OUTAGE = pathlib.Path("/run/telegram-is-down")
 STAMP = "/var/lib/ratatoskr-monitoring/ratatoskr-backup.service"
 QUIET = 6  # Three group intervals as set below, so a second message would have come.
+START = time.monotonic()
 
 
 def run(*command):
@@ -60,7 +61,7 @@ def expect(what, *texts, quiet=QUIET):
     if len(found) != len(texts) or not all(text in one for text, one in zip(texts, found)):
         sys.exit(f"FAIL: {what}: expected {texts}, found {found}")
     MESSAGES.unlink(missing_ok=True)
-    print(f"ok: {what}", flush=True)
+    print(f"{time.monotonic() - START:4.0f} s ok: {what}", flush=True)
 
 
 def shorten(rules, routes, scrape):
@@ -76,7 +77,7 @@ def shorten(rules, routes, scrape):
         path.write_text(text)
 
     waits = r"(alert: (?:RatatoskrServiceNotReady|RatatoskrBackupOverdue)\n.*\n +for:) \w+"
-    edit(rules, (r"interval: 30s", "interval: 2s\n    eval_delay: 0s"), (waits, r"\1 0m"))
+    edit(rules, (r"interval: 30s", "interval: 2s\n    eval_delay: 0s\n    params: {latency_offset: [1s]}"), (waits, r"\1 0m"))
     edit(routes, (r"group_wait: 1m", "group_wait: 1s"), (r"group_interval: 5m", "group_interval: 2s"))
     edit(scrape, (r"scrape_interval: 30s", "scrape_interval: 2s"), (r"scrape_timeout: 10s", "scrape_timeout: 2s"))
     return before
