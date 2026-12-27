@@ -1,0 +1,49 @@
+# The bus rules of the pinned Platform, with the labels that this scrape gives to its series. Platform
+# tests the names of the series itself, and nothing there evaluates the expressions.
+
+rule_files: [../../../../../repos/platform/deploy/monitoring/ratatoskr-bus-alerts.rules.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: a Knowledge consumer that is an hour and a half behind, and another one
+    interval: 1m
+    input_series:
+      - series: 'platform_bus_consumer_oldest_unacked_age_seconds{job="ratatoskr-edge",instance="127.0.0.1:9464",service="edge",stream="ratatoskr_events",durable="ratatoskr_knowledge_ai_archive"}'
+        values: 5400x30
+      - series: 'platform_bus_consumer_oldest_unacked_age_seconds{job="ratatoskr-edge",instance="127.0.0.1:9464",service="edge",stream="ratatoskr_events",durable="telegram_operation_events"}'
+        values: 5400x30
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertname=~"RatatoskrKnowledgeConsumer.*",alertstate="firing"}) by (alertname, durable)
+        eval_time: 20m
+        exp_samples:
+          - {labels: '{alertname="RatatoskrKnowledgeConsumerLag",durable="ratatoskr_knowledge_ai_archive"}', value: 1}
+
+  # One job for each service, so that the message can name it.
+  - name: a deletion that Knowledge did not acknowledge for a day names its service
+    interval: 1m
+    input_series:
+      - series: 'chatgpt_archive_oldest_unacknowledged_tombstone_age_seconds{job="ratatoskr-chatgpt",service="chatgpt"}'
+        values: 90000x30
+      - series: 'x_oldest_unacknowledged_tombstone_age_seconds{job="ratatoskr-x",service="x"}'
+        values: 0x30
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertname="RatatoskrUnacknowledgedTombstones",alertstate="firing"}) by (job)
+        eval_time: 20m
+        exp_samples: [{labels: '{job="ratatoskr-chatgpt"}', value: 1}]
+
+  - name: the events stream above eighty percent, and a storm of redeliveries
+    interval: 1m
+    input_series:
+      - {series: 'platform_bus_stream_bytes{job="ratatoskr-edge",stream="ratatoskr_events"}', values: 90x30}
+      - {series: 'platform_bus_stream_max_bytes{job="ratatoskr-edge",stream="ratatoskr_events"}', values: 100x30}
+      - {series: 'platform_bus_consumer_redelivered{job="ratatoskr-edge",stream="ratatoskr_commands",durable="d"}', values: 0+10x30}
+      - {series: 'platform_bus_consumer_pending{job="ratatoskr-edge",stream="ratatoskr_events",durable="ratatoskr_knowledge_documents"}', values: 1001x40}
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertstate="firing"}) by (alertname)
+        eval_time: 25m
+        exp_samples:
+          - {labels: '{alertname="RatatoskrConsumerRedeliveryStorm"}', value: 1}
+          - {labels: '{alertname="RatatoskrEventsStreamNearCapacity"}', value: 1}
+      - expr: count(ALERTS{alertname="RatatoskrKnowledgeConsumerBacklog",alertstate="firing"})
+        eval_time: 32m
+        exp_samples: [{labels: "{}", value: 1}]

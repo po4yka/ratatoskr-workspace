@@ -107,7 +107,7 @@
       ansible.builtin.include_role:
         name: backup
 
-    - name: The monitoring lines, when a monitoring stack is on the host
+    - name: The monitoring stack with alerts to Telegram, when the vault file has its bot
       ansible.builtin.include_role:
         name: monitoring
 

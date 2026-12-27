@@ -188,16 +188,53 @@ the groups that read the blobs of another service, Git and the CA certificates t
 
 ## Monitoring
 
-When the monitoring stack is on the host, provisioning opens the ports of the collector in `ufw` and installs `ratatoskr-readiness`, a program that the collector
-scrapes and that starts at boot.
+With `alerts_bot_token` in the vault file, provisioning installs `ratatoskr-readiness`, VictoriaMetrics, vmalert and
+Alertmanager, and the owner gets a message in Telegram when something breaks, and another one when it works again.
+Without the token, or with `ratatoskr_monitoring: false`, nothing is installed and nothing is reported.
 
-- One scrape names every service that the run started, with 1 when its readiness check answers 200 and 0 otherwise. A
-  service that waits for the owner is not named. A service that does not answer costs the scrape at most three seconds,
-  also when several of them hang.
-- The same scrape has the size and the free space of `/`, `/mnt/nvme` and `/var/log`.
-- An alert fires when a service was not ready for ten minutes, when a volume had less than a tenth of its space left for
-  fifteen minutes, and when nothing answered the scrape for ten minutes.
-- Without the stack nothing is installed and nothing is reported.
+- One scrape of `ratatoskr-readiness` names every service that the run started, with 1 when its readiness check answers
+  200 and 0 otherwise. A service that waits for the owner is not named, so it raises no alert. A service that does not
+  answer costs the scrape at most three seconds, also when several of them hang.
+- The same scrape has the bus, the web client, its public address `https://<hostname>/v1/status` and, while pages are rendered,
+  the browser worker. The public address is asked through the internet, so it covers the route, the tunnel and nginx. It has the size
+  and the free space of `/`, `/mnt/nvme` and `/var/log`, and the time of the last success of each backup that runs.
+- VictoriaMetrics reads the metrics of every started service that has them. `channel-digests-api` has none.
+- Every listener is on `127.0.0.1`, and every image is pinned by its digest.
+
+| Alert | When |
+|---|---|
+| `RatatoskrServiceNotReady` | A service or one of the others of the scrape was not ready for 10 minutes |
+| `RatatoskrReadinessUnknown` | `ratatoskr-readiness` gave no answer for 10 minutes |
+| `RatatoskrVolumeAlmostFull` | A volume had less than a tenth of its space left for 15 minutes |
+| `RatatoskrBackupOverdue` | The dump or its copy did not succeed for 26 hours, or the copy of the files for 50, and one hour more |
+| `RatatoskrMetricsMissing` | A service that is ready gave no metrics for 30 minutes |
+| The six alerts of Platform | [Bus observability](fleet-bus-observability.md) |
+
+- One cause is one message. While Knowledge, the bus or Edge is not ready, the lag and the backlog of the consumers of
+  Knowledge are silent. While `ratatoskr-readiness` gives no answer, the alerts about services, volumes and backups are
+  silent, and for one hour none of them is over only because nobody looks. A service that is not ready raises no alert about its metrics.
+- Every text is in `files/messages.tmpl` of the role, except those of the six alerts of Platform, which come from its rule file.
+- A message has what is wrong and the first command to run. It has names of services, volumes and units, and never
+  content of the owner.
+- Alerts with one name are one message, which comes one minute after the first of them. It is repeated once a day while it
+  lasts. More than three at once give one common instruction.
+- While Telegram takes no message, Alertmanager tries again until it does. A restart of the containers loses no alert that
+  still burns and repeats none. When Alertmanager restarts and the cause ends before vmalert has told it again, for example during a
+  reboot, the message that it is over does not come. After a loss of power, a message of the last five minutes can come twice.
+- After an outage of the line of more than ten minutes, the message about the public address comes with the line, and then the
+  one that it is over.
+- A reboot or a run of the playbook gives no message when everything is ready within ten minutes.
+- Docker starts each of the three programs again when it ends. One that hangs is only marked as unhealthy, and nobody is told.
+- A successful run of a backup unit touches its file in `/var/lib/ratatoskr-monitoring`. A run that fails does not, and a
+  backup is never stopped by that file. The first run that watches a backup counts as a success, and a later run does not. Without a
+  bucket only the dump is watched.
+- The token is in a file that only root and the user of the containers read. No command line, container, log, output of a run or
+  copy in the bucket has it.
+- The rules leave out the temperature, the throttling and the memory of the host. Their effect is a service that is not
+  ready, and no measurement on the host gives a threshold.
+
+Tests: `harness/crates/workspace-core/tests/host_monitoring.rs`, `deploy/ansible/roles/monitoring/tests/run.sh` with the unit tests of
+the rules and the messages, and the cases `monitoring_stack` of Molecule.
 
 ## Template units
 

@@ -41,6 +41,8 @@ const ANSIBLE: &str = "deploy/ansible";
 /// The only unit of the Ansible tree. It starts a program of this workspace, so no product
 /// repository can hold it.
 const OWN_UNIT: &str = "roles/monitoring/files/ratatoskr-readiness.service";
+/// The three containers with the alerts.
+const MONITORING_COMPOSE: &str = "roles/monitoring/templates/compose.yaml.j2";
 
 #[derive(Debug, Deserialize)]
 struct Inventory {
@@ -377,6 +379,38 @@ fn unread_files(unit: &str, installed: &[&str]) -> Vec<String> {
         .filter_map(|line| line.strip_prefix("ExecStartPre="))
         .flat_map(str::split_whitespace)
         .filter(|word| word.starts_with("/etc/ratatoskr/") && !installed.contains(word))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Each listener of the containers of the monitoring stack that is not on loopback. They use the
+/// network of the host, so an address without a host is every address. An empty one is no listener.
+fn open_containers(compose: &str) -> Vec<String> {
+    compose
+        .lines()
+        .map(|line| line.trim().trim_start_matches("- "))
+        .filter(|line| match line.split_once('=') {
+            Some((flag, address)) if flag.to_lowercase().contains("listen") => {
+                !address.is_empty() && !address.starts_with("127.0.0.1:")
+            }
+            _ => *line == "ports:",
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Each image of the inventory that a new push under the same tag would change.
+fn unpinned_images(host: &str) -> Vec<String> {
+    host.lines()
+        .filter(|line| {
+            line.split_once(':')
+                .is_some_and(|(key, _)| key.ends_with("_image"))
+        })
+        .filter(|line| {
+            line.trim_end_matches('"')
+                .rsplit_once("@sha256:")
+                .is_none_or(|(_, digest)| digest.len() != 64)
+        })
         .map(str::to_owned)
         .collect()
 }
@@ -724,6 +758,26 @@ fn no_listener_is_open_to_the_network_of_the_host() {
         }
     }
     assert!(open.is_empty(), "{}", open.join("\n"));
+}
+
+#[test]
+fn the_monitoring_stack_listens_on_loopback_only_and_its_images_are_pinned() {
+    let compose = fs::read_to_string(workspace_root().join(ANSIBLE).join(MONITORING_COMPOSE))
+        .expect("the compose file");
+    let opened = open_containers(&compose);
+    assert!(opened.is_empty(), "{}", opened.join("\n"));
+    let host = fs::read_to_string(workspace_root().join(HOST)).expect("host.yml");
+    let loose = unpinned_images(&host);
+    assert!(loose.is_empty(), "{}", loose.join("\n"));
+}
+
+#[test]
+fn a_container_is_reported_for_a_listener_and_an_image_for_a_tag_alone() {
+    let compose = "  a:\n    command:\n      - -httpListenAddr=:1\n      - --web.listen-address=127.0.0.1:2\n      - --cluster.listen-address=\n  b:\n    ports:\n";
+    assert_eq!(open_containers(compose), ["-httpListenAddr=:1", "ports:"]);
+    let digest = "0".repeat(64);
+    let host = format!("a_image: \"a:1@sha256:{digest}\"\nb_image: \"b:1\"\nc: d\n");
+    assert_eq!(unpinned_images(&host), ["b_image: \"b:1\""]);
 }
 
 #[test]

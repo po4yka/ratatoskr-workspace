@@ -1,0 +1,104 @@
+# The monitoring stack of Ratatoskr. Written by ratatoskr-workspace deploy/ansible (ADR-0016).
+#
+#     sudo docker compose -f {{ ratatoskr_monitoring_config }}/compose.yaml ps
+
+name: ratatoskr-monitoring
+
+# The network of the host, because the operator listeners are on its loopback. Nothing here listens on
+# another address, and no container writes outside of its one directory on the NVMe disk.
+x-common: &common
+  network_mode: host
+  user: "{{ ansible_facts.getent_passwd['ratatoskr-monitoring'][1] }}:{{ ansible_facts.getent_passwd['ratatoskr-monitoring'][2] }}"
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  # Docker starts a program again that ended. One that hangs only shows as unhealthy in `docker ps`.
+  logging:
+    driver: json-file
+    options:
+      max-size: "1m"
+      max-file: "2"
+
+services:
+  victoriametrics:
+    <<: *common
+    image: {{ ratatoskr_victoriametrics_image }}
+    container_name: ratatoskr-victoriametrics
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8428/health"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    command:
+      - -httpListenAddr=127.0.0.1:8428
+      - -promscrape.config=/etc/monitoring/promscrape.yml
+      - -storageDataPath=/data
+      - -retentionPeriod=30d
+      # Few and larger writes. A crash loses the last five minutes.
+      - -inmemoryDataFlushInterval=5m
+      - -storage.minFreeDiskSpaceBytes=1GiB
+      # For a label that grows without end.
+      - -storage.maxHourlySeries=50000
+      - -memory.allowedBytes=96MiB
+      - -loggerLevel=WARN
+    volumes:
+      - {{ ratatoskr_monitoring_config }}/victoriametrics:/etc/monitoring:ro
+      - {{ ratatoskr_monitoring_data }}/victoriametrics:/data
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 1.0
+
+  vmalert:
+    <<: *common
+    image: {{ ratatoskr_vmalert_image }}
+    container_name: ratatoskr-vmalert
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8880/health"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    command:
+      - -httpListenAddr=127.0.0.1:8880
+      - -rule=/etc/monitoring/*.rules.yml
+      - -datasource.url=http://127.0.0.1:8428
+      - -notifier.url=http://127.0.0.1:9093
+      # The state of the alerts, so that a restart does not begin each waiting time again.
+      - -remoteWrite.url=http://127.0.0.1:8428
+      - -remoteRead.url=http://127.0.0.1:8428
+      # Without it the name of the host is in each alert.
+      - -external.url=http://127.0.0.1:8880
+      - -loggerLevel=WARN
+    volumes:
+      - {{ ratatoskr_monitoring_config }}/vmalert:/etc/monitoring:ro
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+
+  alertmanager:
+    <<: *common
+    image: {{ ratatoskr_alertmanager_image }}
+    container_name: ratatoskr-alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    command:
+      - --config.file=/etc/monitoring/alertmanager.yml
+      - --storage.path=/data
+      # What was sent already. After a loss of power, a message of the last five minutes can come again.
+      - --data.maintenance-interval=5m
+      - --web.listen-address=127.0.0.1:9093
+      # Without it the name of the host is in each alert.
+      - --web.external-url=http://127.0.0.1:9093
+      # One instance, so no port for others.
+      - --cluster.listen-address=
+      - --log.level=warn
+    volumes:
+      - {{ ratatoskr_monitoring_config }}/alertmanager:/etc/monitoring:ro
+      - {{ ratatoskr_monitoring_data }}/alertmanager:/data
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5

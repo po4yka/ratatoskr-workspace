@@ -1,0 +1,55 @@
+{{- /*
+Every text that the owner reads in Telegram, as plain text. Only this file changes for another language.
+The six alerts of the bus keep the text of Platform, unless they get one here. Each text says what is
+wrong and what to do first. The alerts of one message have one name.
+*/ -}}
+
+{{ define "ratatoskr.name" -}}
+{{ if eq .Labels.service "bus" }}The bus
+{{- else if eq .Labels.service "web-client" }}The web client
+{{- else if eq .Labels.service "public-address" }}The public address of the web client
+{{- else if eq .Labels.unit "ratatoskr-backup.service" }}The dump of the database
+{{- else if eq .Labels.unit "ratatoskr-offhost-backup.service" }}The copy of the database off the host
+{{- else if eq .Labels.unit "ratatoskr-offhost-files.service" }}The copy of the files off the host
+{{- else }}{{ .Labels.service }}{{ end }}
+{{- end }}
+
+{{ define "ratatoskr.summary" -}}
+{{ if eq .Labels.alertname "RatatoskrServiceNotReady" }}{{ template "ratatoskr.name" . }} is not ready
+{{- else if eq .Labels.alertname "RatatoskrReadinessUnknown" }}Nobody checks the services, the volumes and the backups
+{{- else if eq .Labels.alertname "RatatoskrVolumeAlmostFull" }}{{ .Labels.volume }} is almost full
+{{- else if eq .Labels.alertname "RatatoskrBackupOverdue" }}{{ template "ratatoskr.name" . }} is overdue
+{{- else if eq .Labels.alertname "RatatoskrMetricsMissing" }}{{ template "ratatoskr.name" . }} gives no metrics
+{{- else }}{{ .Annotations.summary }}{{ end }}
+{{- end }}
+
+{{ define "ratatoskr.description" -}}
+{{ if eq .Labels.alertname "RatatoskrServiceNotReady" -}}
+It has not passed its readiness check for ten minutes. First: {{ .Labels.look }}
+{{- else if eq .Labels.alertname "RatatoskrReadinessUnknown" -}}
+ratatoskr-readiness has given no answer for ten minutes, so an outage would raise no alert. First: sudo systemctl status ratatoskr-readiness
+{{- else if eq .Labels.alertname "RatatoskrVolumeAlmostFull" -}}
+Only {{ .Annotations.value }} of it is free, and PostgreSQL and the bus stop when nothing is. First: sudo du -xhd2 {{ .Labels.volume }} | sort -h | tail
+{{- else if eq .Labels.alertname "RatatoskrBackupOverdue" -}}
+The last success is {{ .Annotations.value }} ago. First: sudo journalctl -u {{ .Labels.unit }} -n 30, then sudo systemctl start {{ .Labels.unit }}
+{{- else if eq .Labels.alertname "RatatoskrMetricsMissing" -}}
+It is ready, and its metrics could not be read for half an hour, so some alerts cannot see it. First: curl -sS http://{{ .Labels.instance }}/metrics | head
+{{- else }}{{ .Annotations.description }}
+{{- if eq .Labels.alertgroup "ratatoskr-bus" }} First: sudo systemctl status ratatoskr-knowledge; sudo tail -n 20 /mnt/nvme/ratatoskr/logs/knowledge.log{{ end }}
+{{- end }}
+{{- end }}
+
+{{ define "ratatoskr.many" -}}
+{{ if eq .CommonLabels.alertname "RatatoskrServiceNotReady" -}}
+Many at once have one cause. First: sudo docker ps -a, for shared-postgres and ratatoskr-nats
+{{- else }}{{ template "ratatoskr.description" (index .Alerts.Firing 0) }}{{ end }}
+{{- end }}
+
+{{ define "ratatoskr.message" -}}
+{{ range .Alerts.Firing }}🔴 {{ template "ratatoskr.summary" . }}
+{{ if le (len $.Alerts.Firing) 3 }}{{ template "ratatoskr.description" . }}
+{{ end }}{{ end -}}
+{{ if gt (len .Alerts.Firing) 3 }}{{ template "ratatoskr.many" . }}
+{{ end -}}
+{{ range .Alerts.Resolved }}✅ Over: {{ template "ratatoskr.summary" . }}
+{{ end }}{{ end }}
