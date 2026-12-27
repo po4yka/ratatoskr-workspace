@@ -47,9 +47,9 @@ repositories:
     role: offers the deletion, the new analysis and the return
     pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/53"]
   - path: repos/integrations/telegram
-    commit: 78de20f9a4d15ab849873135993b0b128846ffb6
+    commit: d9b41e11942a6bda509d83de10c44053f9ecc2b8
     role: changes the messages of a deleted item, and has the buttons for a new analysis and for the deletion
-    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/43", "https://github.com/po4yka/ratatoskr-telegram/pull/44", "https://github.com/po4yka/ratatoskr-telegram/pull/45"]
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/43", "https://github.com/po4yka/ratatoskr-telegram/pull/44", "https://github.com/po4yka/ratatoskr-telegram/pull/45", "https://github.com/po4yka/ratatoskr-telegram/pull/46"]
 dependency_order:
   - knowledge and extractor, whose new routes nobody calls yet
   - the seven owner services, whose route for the return nobody calls yet
