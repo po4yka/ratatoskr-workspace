@@ -1703,6 +1703,45 @@
           - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('containerd on')
           - lookup('ansible.builtin.file', scratch ~ '/host.log') is not search('changed=[1-9]')
 
+    # --- schema_change ------------------------------------------------------------------------------
+    # A database of another commit: this one has a column that no pinned schema.sql knows.
+    - name: "schema_change: a table of another commit"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, psql, -U, postgres, -d, ratatoskr, -c,
+               alter table knowledge.analysis_runs add column fixture integer]
+      changed_when: false
+
+    - name: "schema_change: the playbook against it"
+      ansible.builtin.shell:
+        cmd: "{{ playbook }} > {{ scratch }}/schema.log 2>&1"
+      register: schema_change
+      failed_when: false
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "schema_change: the table is as it was"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, psql, -U, postgres, -d, ratatoskr, -c,
+               alter table knowledge.analysis_runs drop column fixture]
+      changed_when: false
+
+    - name: "schema_change: the databases of the cluster"
+      ansible.builtin.command:
+        argv: [docker, exec, shared-postgres, psql, -U, postgres, -XAtc, select datname from pg_database]
+      register: schema_databases
+      changed_when: false
+
+    - name: "schema_change: refused before any change, naming the repository and the column"
+      ansible.builtin.assert:
+        that:
+          - schema_change.rc != 0
+          - >-
+            lookup('ansible.builtin.file', scratch ~ '/schema.log') is search('knowledge: -    fixture integer')
+          - lookup('ansible.builtin.file', scratch ~ '/schema.log') is search('FIRST_DEPLOYMENT.md, section 12')
+          - lookup('ansible.builtin.file', scratch ~ '/schema.log') is not search('changed=[1-9]')
+          - "'ratatoskr_schema_check' not in schema_databases.stdout_lines"
+
     # --- cluster ------------------------------------------------------------------------------------
     # From the host, as a service connects. Inside the container every connection is trusted.
     - name: "cluster: a role with a wrong password"

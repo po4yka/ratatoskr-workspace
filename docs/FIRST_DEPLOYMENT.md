@@ -398,9 +398,12 @@ two containers get their names again, and `ratatoskr-infra.service` and the othe
 Check out the new approved commit and do section 5. To go back, check out the earlier commit and run the playbook.
 
 Both ways hold only while no schema changed between the two commits. There are no migrations
-(`AGENTS.md`, Development status), so after a change of a `schema.sql` the database has to be made new. Accounts,
-passkeys, analyses, archives, connected accounts and vault connections are then gone. Disconnect each Obsidian vault in the web client first, because this also
-removes its local copy and its token. Then, on the host:
+(`AGENTS.md`, Development status), so after a change of a `schema.sql` the database has to be made new. The playbook
+compares the schemas first. When they differ, it stops before the first change, names the difference, and the
+deployment runs on as it was.
+
+A new database has no accounts, passkeys, analyses, archives, connected accounts and vault connections. Disconnect each
+Obsidian vault in the web client first, because this also removes its local copy and its token. Then, on the host:
 
 ```bash
 sudo systemctl stop ratatoskr.target && sudo docker exec shared-postgres psql -U postgres -Xc 'alter database ratatoskr rename to ratatoskr_before'

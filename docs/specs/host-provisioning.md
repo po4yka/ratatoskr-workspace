@@ -41,7 +41,7 @@ Tests: `harness/crates/workspace-core/tests/deploy_inventory.rs`.
 
 ## The host before the first change
 
-The first tasks on the host only read. A run ends before its first change, and names each problem, when:
+The first tasks on the host change nothing. A run ends before its first change, and names each problem, when:
 
 - `/mnt/nvme` is on an SD card (`/dev/mmcblk*`). That is also so when nothing is mounted there and the root filesystem
   is on the card: provisioning would create plain directories, and the databases would write to the boot device.
@@ -52,6 +52,12 @@ The first tasks on the host only read. A run ends before its first change, and n
 - `/etc/resolv.conf` has no name server with an IPv4 address. The extractor and the browser worker have no IPv6 sockets.
 - A program other than the browser worker and `containerd` listens on `127.0.0.1` at a port from 32768 to 60999. The
   kernel rules of the worker leave these ports open to it, because Chromium gets its own there.
+- The database has another schema than the pinned commits make, for a service that already has its schema there. There
+  are no migrations, and no service alters a table that exists. Some services would start on the old tables and fail at
+  their first query. The run applies each pinned `schema.sql` to an empty scratch database, compares the two with
+  `pg_dump`, and drops the scratch database. So a changed column, constraint, index or function counts, and a
+  changed comment does not. The message names the repository and the first lines that differ.
+- The cluster has its data and PostgreSQL does not answer, so that the schemas cannot be compared.
 
 `containerd` is allowed by the name of its process. Its CRI plugin runs a streaming server for Kubernetes on `127.0.0.1`, and
 the kernel gives it another port at each start (`stream_server_address` and `stream_server_port` in containerd's
@@ -69,7 +75,7 @@ the plugin off, so not every host has this listener. The playbook never changes 
 - Every role, the superuser included, has its own password, which is generated on the host. A connection from the host
   with a wrong password is refused.
 
-Tests: `host_before` and `cluster` in `deploy/ansible/molecule/default/verify.yml`.
+Tests: `host_before`, `schema_change` and `cluster` in `deploy/ansible/molecule/default/verify.yml`.
 
 ## Order
 
