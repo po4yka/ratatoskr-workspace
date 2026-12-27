@@ -1,9 +1,8 @@
 //! The program and the alert rules that the `monitoring` role installs on the host.
 //!
-//! The collector of the host is a container, and the operator listeners of most services are on
-//! loopback, so `ratatoskr-readiness.py` asks them and answers one scrape. This test starts it
-//! against stand-ins and reads the answer. The rules are read as text, like in `alert_rules.rs`:
-//! nothing evaluates them here.
+//! `ratatoskr-readiness.py` asks every service whether it is ready and answers one scrape. This test
+//! starts it against stand-ins and reads the answer. The rules are read as text, like in
+//! `alert_rules.rs`: `vmalert-tool` evaluates them in the `molecule` job.
 
 #![allow(dead_code, clippy::expect_used, clippy::panic)]
 
@@ -24,29 +23,35 @@ const PATIENCE: Duration = Duration::from_secs(20);
 
 /// A service that answers every request with `status` and a body that names no metric.
 fn stand_in(status: &'static str) -> u16 {
+    answering("/ready", status, "{}")
+}
+
+/// A listener that answers `path` with `status` and `body`, and every other path with 404.
+fn answering(path: &'static str, status: &'static str, body: &'static str) -> u16 {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind a stand-in");
     let port = listener.local_addr().expect("its address").port();
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            thread::spawn(move || answer(stream, status));
+            thread::spawn(move || answer(stream, path, status, body));
         }
     });
     port
 }
 
-fn answer(mut stream: TcpStream, status: &str) {
+fn answer(mut stream: TcpStream, path: &str, status: &str, body: &str) {
     let mut request = [0_u8; 1024];
     let _ = stream.read(&mut request);
     let head = String::from_utf8_lossy(&request);
     // Another path is a mistake of the caller, so it must not look like a ready service.
-    let status = if head.starts_with("GET /ready ") {
+    let status = if head.starts_with(&format!("GET {path} ")) {
         status
     } else {
         "404 Not Found"
     };
     let _ = write!(
         stream,
-        "HTTP/1.1 {status}\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}"
+        "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
     );
 }
 
@@ -67,18 +72,32 @@ struct Program {
 
 impl Program {
     fn start(name: &str, services: &[(&str, u16)]) -> Self {
+        let services = services
+            .iter()
+            .map(|(name, port)| {
+                serde_json::json!({
+                    "name": name, "look": "look here", "port": port, "path": "/ready"
+                })
+            })
+            .collect::<Vec<_>>();
+        Self::configured(name, &services, &[])
+    }
+
+    fn configured(
+        name: &str,
+        services: &[serde_json::Value],
+        backups: &[serde_json::Value],
+    ) -> Self {
         let config = std::env::temp_dir().join(format!(
             "ratatoskr-readiness-{}-{name}.json",
             std::process::id()
         ));
-        let services = services
-            .iter()
-            .map(|(name, port)| serde_json::json!({"name": name, "port": port, "path": "/ready"}))
-            .collect::<Vec<_>>();
         let document = serde_json::json!({
             "listen": ["127.0.0.1", 0],
             "services": services,
             "volumes": ["/"],
+            "backups": backups,
+            "stamps": std::env::temp_dir(),
         });
         fs::write(&config, document.to_string()).expect("write its configuration");
         let mut child = Command::new("python3")
@@ -149,9 +168,9 @@ fn only_a_service_that_answers_200_is_ready() {
         "{answer}"
     );
     for line in [
-        "ratatoskr_service_ready{service=\"good\"} 1",
-        "ratatoskr_service_ready{service=\"starting\"} 0",
-        "ratatoskr_service_ready{service=\"stopped\"} 0",
+        "ratatoskr_service_ready{service=\"good\",look=\"look here\"} 1",
+        "ratatoskr_service_ready{service=\"starting\",look=\"look here\"} 0",
+        "ratatoskr_service_ready{service=\"stopped\",look=\"look here\"} 0",
     ] {
         assert!(
             answer.lines().any(|found| found == line),
@@ -180,7 +199,94 @@ fn services_that_hang_do_not_take_the_scrape_with_them() {
         begin.elapsed()
     );
     for (service, ready) in [("good", 1), ("one", 0), ("two", 0), ("three", 0)] {
-        let line = format!("ratatoskr_service_ready{{service=\"{service}\"}} {ready}");
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
+        assert!(
+            answer.lines().any(|found| found == line),
+            "no `{line}` in:\n{answer}"
+        );
+    }
+}
+
+/// The browser worker has no listener. It is ready while its durable has a request for work.
+#[test]
+fn a_service_without_a_listener_is_ready_while_it_waits_for_work_on_the_bus() {
+    let bus = answering(
+        "/jsz?streams=true&consumers=true",
+        "200 OK",
+        r#"{"account_details":[{"stream_detail":[{"consumer_detail":[
+            {"name":"waits","num_waiting":1},{"name":"gone"}]}]}]}"#,
+    );
+    let service = |consumer: &str, port: u16| {
+        serde_json::json!({
+            "name": consumer, "look": "look here", "port": port, "consumer": consumer
+        })
+    };
+    let program = Program::configured(
+        "bus",
+        &[
+            service("waits", bus),
+            service("gone", bus),
+            service("unknown", bus),
+            service("no-bus", free_port()),
+        ],
+        &[],
+    );
+    let answer = program.get("/metrics");
+    for (service, ready) in [("waits", 1), ("gone", 0), ("unknown", 0), ("no-bus", 0)] {
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
+        assert!(
+            answer.lines().any(|found| found == line),
+            "no `{line}` in:\n{answer}"
+        );
+    }
+}
+
+/// The unit of a backup touches its file after each success. No file is as bad as a very old one.
+#[test]
+fn the_last_success_of_each_backup_is_in_the_answer() {
+    let done = format!("ratatoskr-stamp-{}.service", std::process::id());
+    let stamp = std::env::temp_dir().join(&done);
+    fs::File::create(&stamp)
+        .and_then(|file| {
+            file.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000))
+        })
+        .expect("write a stamp");
+    let backup = |unit: &str| serde_json::json!({"unit": unit, "max_age_seconds": 93_600});
+    let program = Program::configured("backup", &[], &[backup(&done), backup("never.service")]);
+    let answer = program.get("/metrics");
+    let _ = fs::remove_file(&stamp);
+    for line in [
+        format!("ratatoskr_backup_last_success_timestamp_seconds{{unit=\"{done}\"}} 1700000000"),
+        "ratatoskr_backup_last_success_timestamp_seconds{unit=\"never.service\"} 0".to_owned(),
+        format!("ratatoskr_backup_max_age_seconds{{unit=\"{done}\"}} 93600"),
+    ] {
+        assert!(
+            answer.lines().any(|found| found == line),
+            "no `{line}` in:\n{answer}"
+        );
+    }
+}
+
+/// The public address of the web client. A name that nobody resolves is not ready and costs no scrape.
+#[test]
+fn an_address_outside_of_the_host_is_asked_like_a_service() {
+    let service = |name: &str, url: String| serde_json::json!({"name": name, "look": "look here", "url": url});
+    let port = stand_in("200 OK");
+    let program = Program::configured(
+        "url",
+        &[
+            service("good", format!("http://127.0.0.1:{port}/ready")),
+            service("wrong", format!("http://127.0.0.1:{port}/other")),
+            service("no-name", "https://nobody.invalid/ready".to_owned()),
+        ],
+        &[],
+    );
+    let answer = program.get("/metrics");
+    for (service, ready) in [("good", 1), ("wrong", 0), ("no-name", 0)] {
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
         assert!(
             answer.lines().any(|found| found == line),
             "no `{line}` in:\n{answer}"
@@ -209,7 +315,7 @@ fn the_space_of_each_volume_is_in_the_answer_and_nothing_else_is_served() {
 
 /// An alert on a series that the program does not export never fires.
 #[test]
-fn the_alerts_use_the_series_of_the_program_and_also_see_its_absence() {
+fn the_alerts_use_the_series_of_the_program_and_each_one_has_a_text() {
     let read = |name: &str| {
         fs::read_to_string(workspace_root().join(FILES).join(name))
             .unwrap_or_else(|error| panic!("cannot read {name}: {error}"))
@@ -218,12 +324,16 @@ fn the_alerts_use_the_series_of_the_program_and_also_see_its_absence() {
         read("ratatoskr-host-alerts.rules.yml"),
         read("ratatoskr-readiness.py"),
     );
+    let messages = read("messages.tmpl");
     let blocks = rules.split("- alert:").skip(1).collect::<Vec<_>>();
-    assert_eq!(blocks.len(), 3, "{rules}");
+    assert_eq!(blocks.len(), 5, "{rules}");
     for block in &blocks {
-        for key in ["for:", "severity:", "summary:", "description:"] {
+        for key in ["for:", "severity:"] {
             assert!(block.contains(key), "no `{key}` in:\n{block}");
         }
+        let name = block.lines().next().unwrap_or_default().trim();
+        let texts = messages.matches(&format!("\"{name}\"")).count();
+        assert!(texts >= 2, "{name} needs a summary and a description");
         let expr = block
             .lines()
             .find_map(|line| line.trim().strip_prefix("expr:"))

@@ -1,5 +1,5 @@
-# What the playbook meets and does not make: Docker and a monitoring stack. Plus a loopback stand-in
-# for the Telegram Bot API, which the webhook calls at startup.
+# What the playbook meets and does not make: Docker. Plus a loopback stand-in
+# for the Telegram Bot API, which the webhook calls at startup and which gets the alerts.
 - name: Prepare the stand-in host
   hosts: all
   become: true
@@ -19,24 +19,40 @@
         mode: "0755"
         content: |
           #!/usr/bin/python3
-          # Answers getMe with the fixture of ratatoskr-telegram's boot tests; 404 for anything else.
-          import http.server, json
-          GET_ME = json.dumps({"ok": True, "result": {"id": 700100200, "is_bot": True,
+          # Answers getMe with the fixture of ratatoskr-telegram's boot tests, and 404 for anything else
+          # that a service sends. The bot of the alerts has another token: its messages go to
+          # /root/alerts.jsonl, unless /run/telegram-is-down exists.
+          import http.server, json, os
+          GET_ME = {"ok": True, "result": {"id": 700100200, "is_bot": True,
               "first_name": "Ratatoskr", "username": "ratatoskr_test_bot", "can_join_groups": True,
               "can_read_all_group_messages": False, "supports_inline_queries": False,
-              "can_connect_to_business": False, "has_main_web_app": False}}).encode()
+              "can_connect_to_business": False, "has_main_web_app": False}}
+          SENT = {"ok": True, "result": {"message_id": 1, "date": 1, "chat": {"id": 1, "type": "private"}}}
+          def record(path, body):
+              with open(path, "a") as file:
+                  file.write(body.decode().strip() + "\n")
           class Handler(http.server.BaseHTTPRequestHandler):
               def answer(self):
-                  self.rfile.read(int(self.headers.get("Content-Length") or 0))
-                  ok = self.path.lower().endswith("/getme")
-                  body = GET_ME if ok else b""
-                  self.send_response(200 if ok else 404)
+                  body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                  status, answer = 404, None
+                  if self.path.lower().endswith("/getme"):
+                      status, answer = 200, GET_ME
+                  elif self.path == "/bot654321:MOLECULE-alerts-token/sendMessage":
+                      if os.path.exists("/run/telegram-is-down"):
+                          status = 502
+                      else:
+                          record("/root/alerts.jsonl", body)
+                          status, answer = 200, SENT
+                  answer = json.dumps(answer).encode() if answer else b""
+                  self.send_response(status)
                   self.send_header("Content-Type", "application/json")
-                  self.send_header("Content-Length", str(len(body)))
+                  self.send_header("Content-Length", str(len(answer)))
                   self.end_headers()
-                  self.wfile.write(body)
+                  self.wfile.write(answer)
               do_GET = do_POST = answer
-          http.server.HTTPServer(("127.0.0.1", 18081), Handler).serve_forever()
+              def log_message(self, *_):
+                  pass
+          http.server.ThreadingHTTPServer(("127.0.0.1", 18081), Handler).serve_forever()
 
     - name: The Bot API stand-in runs as a unit
       ansible.builtin.copy:
@@ -67,36 +83,6 @@
           && systemd-run --quiet --unit=containerd-fixture --working-directory=/opt/containerd-fixture
           /opt/containerd-fixture/containerd -m http.server --bind 127.0.0.1 40124
         creates: /opt/containerd-fixture
-
-    - name: A monitoring stack fixture, shaped like the host's
-      ansible.builtin.file:
-        path: /opt/monitoring-fixture
-        state: directory
-        mode: "0755"
-
-    - name: Its compose file and scrape file
-      ansible.builtin.copy:
-        dest: "/opt/monitoring-fixture/{{ item.name }}"
-        content: "{{ item.content }}"
-        mode: "0644"
-        force: false
-      loop:
-        - name: docker-compose.yml
-          content: |
-            services:
-              victoriametrics:
-                image: victoriametrics/victoria-metrics:v1.110.0
-                container_name: victoriametrics
-              grafana:
-                image: grafana/grafana:11.4.0
-        - name: promscrape.yml
-          content: |
-            scrape_configs:
-              - job_name: node
-                static_configs:
-                  - targets: ["node-exporter:9100"]
-      loop_control:
-        label: "{{ item.name }}"
 
     # A host as OBS-023 left it: ratatoskr-notes-sync and the tree group exist, the trees root is 2750,
     # and a tree made with UMask=0027 has folders 2750 and files 0640 (decision 7.11 of OBS-024). ob

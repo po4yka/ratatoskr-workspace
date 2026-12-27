@@ -140,9 +140,12 @@ says what it cannot see.
   is sensible, or that the producers export the series the last alert names.
 - `host_monitoring.rs` starts `ratatoskr-readiness.py` against small HTTP servers and scrapes it: a
   service that answers 503, one that refuses the connection and one that hangs are 0, several that
-  hang do not add up, and the answer has the space of each volume. It also fails when an alert of
+  hang do not add up, and the answer has the space of each volume and the last success of each backup. It also fails when an alert of
   `ratatoskr-host-alerts.rules.yml` uses a series that the program does not give, or when no alert
-  covers the absence of the series. It does not prove that vmalert loads the file.
+  covers the absence of the series, or when one has no text in `messages.tmpl`.
+- `tests/run.sh` of the role `monitoring`, a step of the job `molecule`, runs the unit tests of the
+  rules of this repository and of Platform with the pinned `vmalert-tool`: when each alert fires and when it does not. It
+  also renders each message with the pinned `amtool`. It feeds series that are written by hand, so it does not prove that a service gives them.
 - `base_urls.rs` fails when a key that points one fleet service at another (twenty are listed: the
   Knowledge README and digest-source origins, the channel-digests Knowledge origin, the Telegram Platform
   origin, Platform's channel-digests and route listeners, and the receivers' listeners) names a port other
@@ -272,16 +275,15 @@ version strings in the binary, so a requirement loaded at run time through `dlop
   and its own Docker daemon, on a native arm64 runner. It requires a second run to report zero
   changes, and then runs the verify cases in `deploy/ansible/molecule/default/verify.yml`: host facts,
   byte-identical units, the notes template units with their client and polkit rule, the notes blob
-  read group, the broker's keys and seed modes, readiness of every service, the monitoring
-  lines, one scrape of the readiness program, the dump of the database and its copy up to the missing bucket, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a host
+  read group, the broker's keys and seed modes, readiness of every service, one scrape of the
+  readiness program, the monitoring stack with the messages for a stopped service, an old dump and an outage of Telegram, the dump of the database and its copy up to the missing bucket, the provisioning order, a failing role file, no restart on a rerun, the freeze guard, a host
   with its data on an SD card and with parts of another installation, a wrong password at the database, a pin
   that disagrees with the lock, a tampered artifact cache, no secret in a verbose run, and
   `ratatoskr.target` stopping every service.
 
 What it cannot see: the stand-in is a container and not the Pi. It has no NVMe, no SD card, no 16 KiB
-pages, no bucket for the backup, no real Bot API (a loopback stand-in answers `getMe`) and no host monitoring stack (a fixture
-replaces it). The ufw case reads
-the recorded rule, not live netfilter. None of it has run on the host.
+pages, no bucket for the backup, no real Bot API (a loopback stand-in answers `getMe` and takes the alerts). The case of the alerts shortens
+the waiting times of the installed rules, and `run.sh` has the real ones. None of it has run on the host.
 
 ## What each repository has
 

@@ -1,7 +1,8 @@
 # ratatoskr_lock reads workspace.lock, the generated snapshot of the pinned commits, for the
 # controller-side preflight. tomllib is in the standard library from Python 3.11, which the
 # controller needs. ratatoskr_waiting says which services wait for the operator, and ratatoskr_probes
-# where the readiness of the others is asked. ratatoskr_waiting_requests reads the monitoring of NATS.
+# where the readiness of the others is asked, by the bus for one without a listener (ratatoskr_bus_probes).
+# ratatoskr_waiting_requests reads the monitoring of NATS.
 
 import tomllib
 
@@ -48,19 +49,41 @@ def ratatoskr_waiting(services, files):
     return {"services": waiting, "unconfigured": unconfigured}
 
 
-def ratatoskr_probes(services, waiting):
-    """Name, port and path of the readiness check of each service that waits for nothing.
+def ratatoskr_look(service):
+    """What a person looks at first when the service is not ready."""
+    log = service["unit"].removeprefix("ratatoskr-").removesuffix(".service")
+    return f"sudo systemctl status {service['unit']}; sudo tail -n 20 /mnt/nvme/ratatoskr/logs/{log}.log"
 
-    The browser worker has no operator listener, so nothing can ask it.
+
+def ratatoskr_probes(services, waiting):
+    """The readiness check of each service that waits for nothing, and whether it gives metrics.
+
+    The browser worker has no operator listener. ratatoskr_bus_probes has it.
     """
     return [
         {
             "name": service["name"],
             "port": service["operator_port"],
             "path": service.get("ready_path", "/health/ready"),
+            "metrics": service.get("metrics", True),
+            "look": ratatoskr_look(service),
         }
         for service in services
         if service["name"] not in waiting and "operator_port" in service
+    ]
+
+
+def ratatoskr_bus_probes(services, port):
+    """The durable of each service without a listener, at the monitoring port of NATS."""
+    return [
+        {
+            "name": service["name"],
+            "port": port,
+            "consumer": service["ready_consumer"],
+            "look": ratatoskr_look(service),
+        }
+        for service in services
+        if "ready_consumer" in service
     ]
 
 
@@ -78,6 +101,7 @@ def ratatoskr_waiting_requests(jetstream, consumer):
 class FilterModule:
     def filters(self):
         return {
+            "ratatoskr_bus_probes": ratatoskr_bus_probes,
             "ratatoskr_lock": ratatoskr_lock,
             "ratatoskr_probes": ratatoskr_probes,
             "ratatoskr_waiting": ratatoskr_waiting,

@@ -1,0 +1,196 @@
+- name: The user of the three containers, with a group of its own
+  ansible.builtin.user:
+    name: ratatoskr-monitoring
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Its ids, which the compose file names
+  ansible.builtin.getent:
+    database: passwd
+    key: ratatoskr-monitoring
+
+- name: The directories. Each container sees only its own
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('ratatoskr-monitoring') }}"
+    mode: "{{ item.mode | default('0750') }}"
+  loop:
+    - {path: "{{ ratatoskr_monitoring_config }}"}
+    - {path: "{{ ratatoskr_monitoring_config }}/victoriametrics"}
+    - {path: "{{ ratatoskr_monitoring_config }}/vmalert"}
+    - {path: "{{ ratatoskr_monitoring_config }}/alertmanager"}
+    - {path: "{{ ratatoskr_monitoring_data }}", mode: "0755", group: root}
+    - {path: "{{ ratatoskr_monitoring_data }}/victoriametrics", owner: ratatoskr-monitoring, mode: "0700"}
+    - {path: "{{ ratatoskr_monitoring_data }}/alertmanager", owner: ratatoskr-monitoring, mode: "0700"}
+    - {path: "{{ ratatoskr_backup_stamps }}", mode: "0755", group: root}
+    - {path: /usr/local/lib/ratatoskr, mode: "0755", group: root}
+  loop_control:
+    label: "{{ item.path }}"
+
+# --- when a backup last worked ----------------------------------------------------------------------
+# systemd runs ExecStartPost= only after a success, and forgets the result at a reboot. The `-` keeps a
+# backup from failing because of this file, and the `+` writes it outside of the sandbox of the unit.
+- name: The directory of the drop-in of each backup unit
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ ratatoskr_backups | map(attribute='unit') }}"
+
+- name: Each success of a backup touches its file
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item }}.d/ratatoskr-monitoring.conf"
+    content: |
+      # Written by ratatoskr-workspace deploy/ansible. ratatoskr-readiness reads the time of the file.
+      [Service]
+      ExecStartPost=-+/usr/bin/touch {{ ratatoskr_backup_stamps }}/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ ratatoskr_backups | map(attribute='unit') }}"
+  register: ratatoskr_backup_dropins
+
+# A new host has its first copy after a night, so the time of this run counts until then.
+- name: The files, from now on
+  ansible.builtin.copy:
+    dest: "{{ ratatoskr_backup_stamps }}/{{ item }}"
+    content: ""
+    force: false
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ ratatoskr_backups | map(attribute='unit') }}"
+
+# --- the readiness program --------------------------------------------------------------------------
+- name: The readiness program and its unit
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: ratatoskr-readiness.py, dest: /usr/local/lib/ratatoskr/ratatoskr-readiness.py}
+    - {src: ratatoskr-readiness.service, dest: /etc/systemd/system/ratatoskr-readiness.service}
+  loop_control:
+    label: "{{ item.dest }}"
+  register: ratatoskr_readiness_files
+
+- name: What it reports
+  ansible.builtin.copy:
+    dest: /etc/ratatoskr-readiness.json
+    content: "{{ ratatoskr_readiness | to_nice_json }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    ratatoskr_readiness:
+      listen: ["127.0.0.1", "{{ ratatoskr_readiness_port | int }}"]
+      services: "{{ ratatoskr_probed + ratatoskr_probed_besides }}"
+      volumes: "{{ ratatoskr_watched_volumes }}"
+      backups: "{{ ratatoskr_backups }}"
+      stamps: "{{ ratatoskr_backup_stamps }}"
+  register: ratatoskr_readiness_config
+
+- name: systemd reads the units it was given
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: ratatoskr_backup_dropins is changed or ratatoskr_readiness_files is changed
+
+- name: The readiness program runs now and at boot
+  ansible.builtin.systemd_service:
+    name: ratatoskr-readiness.service
+    state: "{{ 'restarted' if ratatoskr_readiness_files is changed or ratatoskr_readiness_config is changed else 'started' }}"
+    enabled: true
+
+# --- the three containers ---------------------------------------------------------------------------
+- name: What VictoriaMetrics reads
+  ansible.builtin.template:
+    src: promscrape.yml.j2
+    dest: "{{ ratatoskr_monitoring_config }}/victoriametrics/promscrape.yml"
+    owner: root
+    group: ratatoskr-monitoring
+    mode: "0640"
+  register: ratatoskr_vm_config
+
+- name: The alert rules, those of the bus unchanged from the pinned Platform
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ ratatoskr_monitoring_config }}/vmalert/{{ item | basename }}"
+    owner: root
+    group: ratatoskr-monitoring
+    mode: "0640"
+  loop:
+    - ratatoskr-host-alerts.rules.yml
+    - "{{ ratatoskr_workspace_root }}/{{ ratatoskr_pins.platform.path }}/deploy/monitoring/ratatoskr-bus-alerts.rules.yml"
+  register: ratatoskr_vmalert_config
+
+# Alertmanager reads the file for each message, so a new token needs no reload.
+- name: The token of the bot
+  ansible.builtin.copy:
+    content: "{{ ratatoskr_operator_secrets.alerts_bot_token }}"
+    dest: "{{ ratatoskr_monitoring_config }}/alertmanager/bot-token"
+    owner: root
+    group: ratatoskr-monitoring
+    mode: "0640"
+  no_log: true
+
+- name: The text of the messages
+  ansible.builtin.copy:
+    src: messages.tmpl
+    dest: "{{ ratatoskr_monitoring_config }}/alertmanager/messages.tmpl"
+    owner: root
+    group: ratatoskr-monitoring
+    mode: "0640"
+  register: ratatoskr_alertmanager_messages
+
+- name: Who gets which alert, and how often
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ ratatoskr_monitoring_config }}/alertmanager/alertmanager.yml"
+    owner: root
+    group: ratatoskr-monitoring
+    mode: "0640"
+  register: ratatoskr_alertmanager_config
+
+- name: The compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ ratatoskr_monitoring_config }}/compose.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: The containers are up
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ ratatoskr_monitoring_config }}/compose.yaml", up, -d]
+  register: ratatoskr_monitoring_up
+  changed_when: ratatoskr_monitoring_up.stderr is search('Creat|Recreat|Start')
+
+- name: Each of them answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item }}"
+  register: ratatoskr_monitoring_health
+  until: ratatoskr_monitoring_health.status == 200
+  retries: 30
+  delay: 2
+  loop: [8428/health, 8880/health, 9093/-/healthy]
+
+- name: A changed file is read without a restart, which keeps the alerts
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.address }}/-/reload"
+    method: POST
+    status_code: [200, 204]
+  loop:
+    - {address: 8428, changed: "{{ ratatoskr_vm_config is changed }}"}
+    - {address: 8880, changed: "{{ ratatoskr_vmalert_config is changed }}"}
+    - {address: 9093, changed: "{{ ratatoskr_alertmanager_config is changed or ratatoskr_alertmanager_messages is changed }}"}
+  loop_control:
+    label: "{{ item.address }}"
+  when: item.changed
+  changed_when: true

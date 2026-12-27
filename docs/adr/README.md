@@ -28,3 +28,4 @@ Each ADR contains context, decision drivers, considered options, decision, conse
 - [ADR-0013](0013-plain-specs-and-plans.md): Specs and plans are plain markdown in `docs/`, without OpenSpec.
 - [ADR-0014](0014-web-client-behind-nginx.md): nginx on the host serves the web client and forwards `/v1/` to Edge on one origin.
 - [ADR-0015](0015-the-host-as-it-is.md): The playbook makes its own PostgreSQL, takes one directory of the disk, and leaves the tunnel to the dashboard.
+- [ADR-0016](0016-monitoring-on-the-host.md): The playbook runs VictoriaMetrics, vmalert and Alertmanager on the host, and the owner gets the alerts in Telegram.

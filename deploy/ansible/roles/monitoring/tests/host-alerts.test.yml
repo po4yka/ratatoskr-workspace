@@ -1,0 +1,98 @@
+# Unit tests of the alert rules of this role, for vmalert-tool:
+#
+#     deploy/ansible/roles/monitoring/tests/run.sh
+#
+# The start time of each test is 2000-01-01T00:00:00Z, which is 946684800.
+
+rule_files: [../files/ratatoskr-host-alerts.rules.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: a service that stops is one alert, and the others and a short restart are none
+    interval: 1m
+    input_series:
+      - series: 'ratatoskr_service_ready{service="knowledge",look="sudo systemctl status ratatoskr-knowledge"}'
+        values: 1x4 0x14 1x10
+      - series: 'ratatoskr_service_ready{service="edge",look="sudo systemctl status ratatoskr-edge"}'
+        values: 1x4 0x7 1x17
+    alert_rule_test:
+      - {eval_time: 14m, alertname: RatatoskrServiceNotReady, exp_alerts: []}
+      - eval_time: 16m
+        alertname: RatatoskrServiceNotReady
+        exp_alerts:
+          - exp_labels: {severity: critical, service: knowledge, look: sudo systemctl status ratatoskr-knowledge}
+      - {eval_time: 22m, alertname: RatatoskrServiceNotReady, exp_alerts: []}
+
+  - name: the readiness program gives no answer
+    interval: 1m
+    input_series:
+      - series: 'ratatoskr_service_ready{service="edge",look="x"}'
+        values: 1x5 stale
+    alert_rule_test:
+      - {eval_time: 10m, alertname: RatatoskrReadinessUnknown, exp_alerts: []}
+      - eval_time: 20m
+        alertname: RatatoskrReadinessUnknown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+
+  # Nothing is over because nobody looks any more. The rule of Alertmanager then sends one message.
+  - name: a service that was not ready stays so when the readiness program stops
+    interval: 1m
+    input_series:
+      - {series: 'ratatoskr_service_ready{service="edge",look="x"}', values: 0x15 stale}
+      - {series: 'up{job="ratatoskr-edge",instance="127.0.0.1:9464",service="edge"}', values: 0x60}
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertstate="firing"}) by (alertname)
+        eval_time: 50m
+        exp_samples:
+          - {labels: '{alertname="RatatoskrReadinessUnknown"}', value: 1}
+          - {labels: '{alertname="RatatoskrServiceNotReady"}', value: 1}
+
+  - name: a volume with nine percent left, and one with eleven
+    interval: 1m
+    input_series:
+      - {series: 'ratatoskr_volume_size_bytes{volume="/mnt/nvme"}', values: 100x30}
+      - {series: 'ratatoskr_volume_available_bytes{volume="/mnt/nvme"}', values: 9x30}
+      - {series: 'ratatoskr_volume_size_bytes{volume="/"}', values: 100x30}
+      - {series: 'ratatoskr_volume_available_bytes{volume="/"}', values: 11x30}
+    alert_rule_test:
+      - {eval_time: 14m, alertname: RatatoskrVolumeAlmostFull, exp_alerts: []}
+      - eval_time: 16m
+        alertname: RatatoskrVolumeAlmostFull
+        exp_alerts:
+          - exp_labels: {severity: warning, volume: /mnt/nvme}
+            exp_annotations: {value: 9%}
+
+  # 26 hours are 93600 seconds. The dump last worked at the start, and the copy never did.
+  - name: a backup is overdue an hour after its longest age, also when it never worked
+    interval: 1m
+    input_series:
+      - series: 'ratatoskr_backup_last_success_timestamp_seconds{unit="d.service"}'
+        values: 946684800x1700
+      - {series: 'ratatoskr_backup_max_age_seconds{unit="d.service"}', values: 93600x1700}
+      - series: 'ratatoskr_backup_last_success_timestamp_seconds{unit="c.service"}'
+        values: 0x1700
+      - {series: 'ratatoskr_backup_max_age_seconds{unit="c.service"}', values: 93600x1700}
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="c.service"})
+        eval_time: 2h
+        exp_samples: [{labels: "{}", value: 1}]
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="d.service"})
+        eval_time: 26h50m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="d.service"})
+        eval_time: 27h20m
+        exp_samples: [{labels: "{}", value: 1}]
+
+  - name: a service without metrics is an alert only while it is ready
+    interval: 1m
+    input_series:
+      - {series: 'up{job="ratatoskr-x",instance="127.0.0.1:9087",service="x"}', values: 0x60}
+      - {series: 'ratatoskr_service_ready{service="x",look="x"}', values: 1x60}
+      - {series: 'up{job="ratatoskr-vault",instance="127.0.0.1:9570",service="vault"}', values: 0x60}
+      - {series: 'ratatoskr_service_ready{service="vault",look="x"}', values: 0x60}
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: RatatoskrMetricsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, job: ratatoskr-x, instance: "127.0.0.1:9087", service: x}

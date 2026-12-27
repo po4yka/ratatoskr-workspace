@@ -42,7 +42,9 @@ Tests: `ratatoskr-platform/crates/eventing/tests/consumer_lag.rs`, and flow F0 o
   `*_oldest_unacknowledged_tombstone_age_seconds`. `alert_rules.rs` fails otherwise and names the alert and the series.
 - The file states that the operator chooses the engine that evaluates it, and that the thresholds are measured against
   a retention of seven days or 1 GiB, with the oldest message dropped first.
-- `RatatoskrUnacknowledgedTombstones` has no data until the operator opens the producers' operator ports to the scraper.
+- The monitoring stack of the host evaluates the file unchanged, and reads the operator listener of each producer in a job of its
+  own, because `RatatoskrUnacknowledgedTombstones` names the producer by its job
+  ([host-provisioning](host-provisioning.md#monitoring)).
 
 Tests: `harness/crates/workspace-core/tests/alert_rules.rs`,
 `ratatoskr-platform/crates/eventing/tests/bus_alert_rules.rs`.

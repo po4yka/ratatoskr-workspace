@@ -460,8 +460,8 @@ tr.dim-row { opacity: 0.35; }
         <ul><li>one database, <code>ratatoskr</code>, ICU collation</li><li>a schema and a role with least privilege for each service</li><li><code>pgvector</code> for the search of Knowledge</li></ul></div>
       <div class="box"><b>Storage</b><span>466 GB NVMe, one directory of it shown at <code>/mnt/nvme</code></span>
         <ul><li>below <code>/mnt/nvme/ratatoskr/</code>: the bus, logs, blobs of each service, site bundles, notes and Vault</li><li>Vault may use at most 280 GiB</li><li>the root filesystem is an SD card, so databases and logs are on the NVMe</li></ul></div>
-      <div class="box"><b>Monitoring</b><span>not on the host yet; it comes right after the first run</span>
-        <ul><li>until then nothing sends an alert</li><li>with a stack, the playbook adds the scrape job and the bus alert rules of Platform</li><li>it then also installs <code>ratatoskr-readiness</code>, which reports whether each service is ready and how much space is free, with three alerts</li></ul></div>
+      <div class="box"><b>Monitoring</b><span>optional: the playbook makes it with the token of a bot, on 127.0.0.1 only</span>
+        <ul><li><code>ratatoskr-readiness</code> reports whether each service is ready, how much space is free, and when each backup last worked</li><li>VictoriaMetrics reads it and the metrics of the services, and vmalert has the rules, with those of Platform for the bus</li><li>Alertmanager writes to the owner in Telegram: once when something breaks, and once when it is over</li></ul></div>
     </div>
     <h3 class="vh">Port allocation</h3>
     <div class="table-wrap"><table><thead><tr><th>Port</th><th>Bind</th><th>Owner</th><th>Repository</th><th>Plane</th><th>Status</th><th>Note</th></tr></thead><tbody id="ports"></tbody></table></div>
@@ -1203,7 +1203,8 @@ tr.dim-row { opacity: 0.35; }
     ["9470", "127.0.0.1", "channel-digests worker operator", "channel-digests", "operator", "waits", ""],
     ["9471", "127.0.0.1", "notes operator", "notes", "operator", "playbook", ""],
     ["9472 / 9473", "127.0.0.1", "sites / sites-gateway operator", "sites", "operator", "playbook", ""],
-    ["9474", "0.0.0.0", "ratatoskr-readiness, for the collector", "workspace", "operator", "playbook", "Only with a monitoring stack; host and container networks"],
+    ["9474", "127.0.0.1", "ratatoskr-readiness", "workspace", "operator", "playbook", "Only with the monitoring stack"],
+    ["8428 / 8880 / 9093", "127.0.0.1", "VictoriaMetrics / vmalert / Alertmanager", "workspace", "operator", "playbook", "Only with the monitoring stack"],
     ["9570", "127.0.0.1", "vault operator", "vault", "operator", "playbook", ""],
     ["4222 / 8222", "127.0.0.1", "NATS, container ratatoskr-nats", "platform", "host", "installed", "8222 is the monitoring port of NATS"],
     ["5432", "127.0.0.1", "PostgreSQL, container shared-postgres", "workspace", "host", "playbook", "Database ratatoskr"],
@@ -1218,8 +1219,8 @@ tr.dim-row { opacity: 0.35; }
     ["Knowledge publishes the completed analysis of posts and of archive items, and no durable reads these two events. The sources do not learn that the analysis exists.", "knowledge/crates/knowledge/src/event_outbox.rs › AnalysisCompleted, AiArchiveAnalysisCompleted; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
     ["Account erasure is a contract without a transport. The registry names ten services that erase the data of a user. Platform sends no such command, no durable carries it, and only GitHub has code for it.", "contracts/contracts.toml › identity.account.erasure_requested.v1; github/README.md › the NATS transport of account erasure; platform/crates/eventing/src/stream.rs › DOMAIN_CONSUMERS"],
     ["No step with a real account or a real export is recorded: X, Threads, GitHub, Obsidian Sync, and the exports of Claude, ChatGPT, Instagram and Threads are proven with stand-ins.", "changesets/x-bookmark-sync-2026-12.yaml › open_risks; changesets/own-posts-2026-12.yaml › open_risks; changesets/github-schedule-2026-12.yaml › open_risks; changesets/ai-archive-import-2026-12.yaml › open_risks; changesets/social-data-export-2026-12.yaml › open_risks; docs/FIRST_DEPLOYMENT.md › No run has used a real Obsidian Sync account"],
-    ["The copies of the database and of the files have not met a real bucket, and no machine runs the restore drill. No backup holds five key files, and until the monitoring stack is there, a failed copy tells nobody.", "docs/FIRST_DEPLOYMENT.md › \"10. After the smoke test\"; platform/deploy/backup/README.md › \"Scope and recovery copies\""],
-    ["The host has no monitoring stack yet, so nobody hears of a failed backup, a full disk or a service that is not ready. With a stack, the series of only three processes are collected: the scrape job names those of Platform, so the alert for unacknowledged tombstones has no data.", "platform/deploy/monitoring/promscrape.ratatoskr.yml; platform/deploy/monitoring/ratatoskr-bus-alerts.rules.yml › RatatoskrUnacknowledgedTombstones; docs/DEPLOYMENT_TARGET.md › \"Metrics and alerting\""],
+    ["The copies of the database and of the files have not met a real bucket, and no machine runs the restore drill. No backup holds five key files.", "docs/FIRST_DEPLOYMENT.md › \"10. After the smoke test\"; platform/deploy/backup/README.md › \"Scope and recovery copies\""],
+    ["The monitoring stack has not run on the host. Nothing on the host can report that the host itself is down: the notification of Cloudflare about the tunnel does, once the owner has set it. A dead monitoring program on a living host is silent.", "docs/DEPLOYMENT_TARGET.md › \"Metrics and alerting\"; docs/FIRST_DEPLOYMENT.md › \"15. Alerts in Telegram\""],
   ];
   document.getElementById("gaps").innerHTML = GAPS.map(([text, cite]) => `<li>${esc(text)} <span class="cite">${esc(cite)}</span></li>`).join("");
 
