@@ -20,6 +20,7 @@ svc_bin() {
     instagram) echo ratatoskr-instagram-archive ;;
     threads) echo ratatoskr-threads-archive ;;
     github) echo ratatoskr-github-catalog ;;
+    notes) echo ratatoskr-notes ;;
     webhook) echo ratatoskr-telegram-webhook ;;
     dispatcher) echo ratatoskr-telegram-dispatcher ;;
     scheduler) echo ratatoskr-scheduler ;;
@@ -41,6 +42,7 @@ svc_ready_url() {
     instagram) echo 127.0.0.1:9082/health/ready ;;
     threads) echo 127.0.0.1:9084/health/ready ;;
     github) echo 127.0.0.1:9095/ready ;;
+    notes) echo 127.0.0.1:9471/health/ready ;;
     webhook) echo 127.0.0.1:9467/health/ready ;;
     dispatcher) echo 127.0.0.1:9468/health/ready ;;
     scheduler) echo 127.0.0.1:9466/health/ready ;;
@@ -273,6 +275,17 @@ conf_github() {
     "--set RATATOSKR__WATCH__OBSERVE_INTERVAL_SECONDS=${1:-10}" \
     "--set RATATOSKR__PROVIDER__TIMEOUT_MS=${2:-30000}" \
     "--add RATATOSKR__PROVIDER__BASE_URL=http://127.0.0.1:$FAKE_GITHUB_PORT"
+}
+
+# Notes. A vault that a device of the owner sends, so there is no login at Obsidian and no sync unit.
+conf_notes() {
+  (umask 027 && mkdir -p "$S/blobs/notes" && chmod 2750 "$S/blobs/notes")
+  [[ -f "$S/keys/notes-secrets.key" ]] || (umask 377 && head -c 32 /dev/urandom >"$S/keys/notes-secrets.key")
+  render_conf notes notes.conf.example notes \
+    "--set RATATOSKR__DATABASE__URL=$(db_url ratatoskr_notes)" \
+    "--set RATATOSKR__BLOBS__ROOT=$S/blobs/notes" \
+    "--set RATATOSKR__SECRETS__KEY_FILE=$S/keys/notes-secrets.key" \
+    "--set RATATOSKR__BUS__NKEY_SEED_PATH=$(nkey notes)"
 }
 
 # Telegram: webhook and dispatcher share one role and one signing key. The Bot API base URL points at the loopback fake bot, and the Platform base URL at the recording tap in front of Edge (the one deviation of flow F3, so the request the webhook sends can be read).

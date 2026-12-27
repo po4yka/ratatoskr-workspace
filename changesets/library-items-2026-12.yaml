@@ -1,0 +1,68 @@
+id: library-items-2026-12
+state: implementing
+goal: A user deletes an item of the library, has it analysed again, and brings a deleted source back.
+repositories:
+  - path: repos/knowledge
+    commit: e0d283afd592406b57048842f458f828c79eb12b
+    role: removes an item for good, refuses later facts about it, lets a source in again, and repeats an analysis on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-knowledge/pull/64", "https://github.com/po4yka/ratatoskr-knowledge/pull/65"]
+  - path: repos/extractor
+    commit: eec0b79a82783fdb0cc1d83e493601040255dcb6
+    role: removes the page or the file of an article, and remembers the addresses that a user removed
+    pull_requests: ["https://github.com/po4yka/ratatoskr-extractor/pull/40", "https://github.com/po4yka/ratatoskr-extractor/pull/41", "https://github.com/po4yka/ratatoskr-extractor/pull/42"]
+  - path: repos/github
+    commit: 5d952c41788b2b1702d4e8aa55502dc0f58ec37a
+    role: states one repository again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-github/pull/44"]
+  - path: repos/notes
+    commit: 0e8ac73e8c11d6098ceacdc54c6b9b68c299718b
+    role: states one note again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-notes/pull/24"]
+  - path: repos/social/x
+    commit: 0a8ca04326af7f0df05bf2c3b7960fe6be3ef2e9
+    role: states one post again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-x/pull/37"]
+  - path: repos/social/instagram
+    commit: 9aca35814bdae9c1a599d01b53decf04c7e3da35
+    role: states one post again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-instagram/pull/41"]
+  - path: repos/social/threads
+    commit: d26596e930fde42d8ecd32c84c9cc575f1da4c30
+    role: states one post again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-threads/pull/35"]
+  - path: repos/ai-archive/chatgpt
+    commit: e16b02edd293f52b5383a59626b77c8d84f078df
+    role: states one conversation or project again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-chatgpt/pull/37"]
+  - path: repos/ai-archive/claude
+    commit: 422127f74db0fd57614ef0411edbe34d809e8578
+    role: states one conversation or project again on request
+    pull_requests: ["https://github.com/po4yka/ratatoskr-claude/pull/39"]
+  - path: repos/platform
+    commit: 553fd7b154f5ad18ad7bef4acab11ecf29e2e0ce
+    role: has the public routes, the operations and the retries, and keeps deleted pages out of the automatic captures
+    pull_requests: ["https://github.com/po4yka/ratatoskr-platform/pull/80"]
+  - path: repos/clients/web
+    commit: b6108cea940df1c07f7af5ccadd8a00244a00cf7
+    role: offers the deletion, the new analysis and the return
+    pull_requests: ["https://github.com/po4yka/ratatoskr-web/pull/53"]
+  - path: repos/integrations/telegram
+    commit: d9b41e11942a6bda509d83de10c44053f9ecc2b8
+    role: changes the messages of a deleted item, and has the buttons for a new analysis and for the deletion
+    pull_requests: ["https://github.com/po4yka/ratatoskr-telegram/pull/43", "https://github.com/po4yka/ratatoskr-telegram/pull/44", "https://github.com/po4yka/ratatoskr-telegram/pull/45", "https://github.com/po4yka/ratatoskr-telegram/pull/46"]
+dependency_order:
+  - knowledge and extractor, whose new routes nobody calls yet
+  - the seven owner services, whose route for the return nobody calls yet
+  - platform, which calls all of them and offers the public routes
+  - the web client and the bot, which show the buttons
+compatibility:
+  strategy: No contract and no event changes. Every new route and member is an addition. Platform without the route of an owner service answers a return with when_changed, and a deletion waits for a Knowledge or an extractor without theirs.
+  storage: The schemas of platform, knowledge, extractor and telegram have new tables and columns. There are no migrations, so the database is made new (docs/FIRST_DEPLOYMENT.md, section 12). The playbook stops before the first change while the old one is there.
+rollback: Check out the earlier commit of this repository and make the database new again. A client of the earlier commit shows no button, and the earlier services have no route for them.
+evidence:
+  tested: Flows F0 to F9 of integration/native on 2026-12-27 on the commits above. F9 passed with 180 assertions, with the seven owner services and the bot. The browser profile web-operational passed with Platform and Web built outside of its containers.
+  not_covered: Telegram itself, a repository of the real GitHub, and a source of an account that was disconnected. The state when_changed, because every service of the flow has the route. The repeat of the deletions after a restore.
+open_risks:
+  - The outbox of the extractor and the bus keep the text of a deleted page for 24 hours and 7 days, and the encrypted backups for about 90 days.
+  - A return and a new analysis are paid calls that the user starts. The bot asks for no confirmation of a new analysis.
+  - When Knowledge stops between storing a repeat and answering, the same request gets a 502 until that repeat ends, at most about an hour.

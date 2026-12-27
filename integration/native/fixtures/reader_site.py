@@ -1,4 +1,4 @@
-"""The web site of flow F8, and a private service that nobody may reach. Everything on it is invented.
+"""The web site of the flows F8 and F9, and a private service that nobody may reach. Everything on it is invented.
 
 usage: reader_site.py SITE_ADDRESS PRIVATE_ADDRESS PORT LOGFILE RUNDIR
 

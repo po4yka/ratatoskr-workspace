@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034
 # Native multi-service smoke (XR-021 round 3): drives each cross-repository flow through Platform Edge's HTTP API on one machine, with the deployed NATS ACL, the checked-in PostgreSQL provisioning and services built natively from the pinned submodules. No Docker.
 #
-#   run.sh --list                 the flows F0 to F8 with their binaries, ports and evidence status
+#   run.sh --list                 the flows F0 to F9 with their binaries, ports and evidence status
 #   run.sh --dry-run FLOW         check the prerequisites of a flow; exit 0, or exit 3 with one MISSING line per missing prerequisite
 #   run.sh --prune                remove what earlier runs left under $RATATOSKR_SMOKE_DIR (nothing else)
 #   run.sh FLOW [FLOW...]         run flows one at a time, in the order given
@@ -24,6 +24,10 @@ source "$HERE/lib/postgres.sh"
 source "$HERE/lib/nats.sh"
 # shellcheck source=lib/services.sh
 source "$HERE/lib/services.sh"
+# shellcheck source=lib/reader.sh
+source "$HERE/lib/reader.sh"
+# shellcheck source=lib/bot.sh
+source "$HERE/lib/bot.sh"
 
 FLOW_FILES=("$HERE"/flows/f?-*.sh)
 MIN_FREE_GIB=12
@@ -85,7 +89,7 @@ check_prerequisites() {
       command -v "$tool" >/dev/null 2>&1 || { printf 'MISSING: command %s is not on PATH (Linux with util-linux, iproute2 and procps)\n' "$tool"; absent=1; }
     done
     [[ -n "${SMOKE_PUBLIC_SITE:-}" ]] || unshare --user --net --map-current-user true 2>/dev/null || { printf 'MISSING: a network namespace for an unprivileged user\n'; absent=1; }
-    [[ -n "$(chrome_bin)" ]] || { printf 'MISSING: Chromium 134 or later (RATATOSKR_SMOKE_CHROME, /usr/lib/chromium/chromium or chromium on PATH)\n'; absent=1; }
+    [[ "${FLOW_BINARIES[*]}" != *ratatoskr-browser-worker* || -n "$(chrome_bin)" ]] || { printf 'MISSING: Chromium 134 or later (RATATOSKR_SMOKE_CHROME, /usr/lib/chromium/chromium or chromium on PATH)\n'; absent=1; }
   fi
   local free
   free=$(free_gib "$S")
