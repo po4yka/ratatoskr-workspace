@@ -1,6 +1,7 @@
 ---
-# The first tasks on the host, and they only read. Without them a run would write to the wrong disk,
-# or mix its files with those of an installation that it does not know.
+# The first tasks on the host, and they change nothing. Without them a run would write to the wrong disk,
+# mix its files with those of an installation that it does not know, or start services on a database
+# that they cannot use.
 
 # The role `host` creates the directories of the data below /mnt/nvme. Without the disk that belongs
 # there, they would be plain directories on the boot device, and the databases would write to an SD
@@ -82,3 +83,18 @@
          + (['the browser worker may reach the ports 32768 to 60999 of 127.0.0.1, and there is '
              ~ ratatoskr_loopback_listeners.stdout_lines | join(', ') ~ '; stop it or give it a port outside of them']
             if ratatoskr_loopback_listeners.stdout_lines else []) }}
+
+# Every service would start on the old tables and fail later (ratatoskr_schema.py). The new binaries are not
+# on the host yet, so a refusal here leaves the running deployment as it is.
+- name: The database has the schemas of this commit
+  ratatoskr_schema:
+    schemas: "{{ dict(ratatoskr_schema_repositories | zip(query('ansible.builtin.file', *ratatoskr_schema_files))) }}"
+    container: "{{ ratatoskr_postgres_container }}"
+    compose: "{{ ratatoskr_postgres_compose }}"
+    data: "{{ ratatoskr_postgres_data }}"
+  vars:
+    ratatoskr_schema_repositories: "{{ ['platform'] + ratatoskr_database_roles | map(attribute='repository') | list }}"
+    ratatoskr_schema_files: >-
+      {{ [ratatoskr_workspace_root]
+         | product(ratatoskr_schema_repositories | map('extract', ratatoskr_pins, 'path'), ['schema.sql'])
+         | map('join', '/') | list }}
