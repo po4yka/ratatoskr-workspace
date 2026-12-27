@@ -1,5 +1,5 @@
 id: library-items-2026-12
-state: implementing
+state: complete
 goal: A user deletes an item of the library, has it analysed again, and brings a deleted source back.
 repositories:
   - path: repos/knowledge

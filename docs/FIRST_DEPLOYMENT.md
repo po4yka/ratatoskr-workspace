@@ -339,7 +339,8 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
   ```
 
 - Read that copy one time on the own computer, in the checkout. The first command asks for the two keys of the bucket. The
-  second must print `PASS` with the same number of files, and removes them again, because they are readable there:
+  second needs Python 3.11 or later, and the `python3` of macOS can be older. It must print `PASS` with the same number of files,
+  and removes them again, because they are readable there:
 
   ```bash
   export AWS_ENDPOINT_URL_S3=https://<endpoint> AWS_REGION=<region> RATATOSKR_OFFHOST_BUCKET=<bucket> && printf 'key id: ' && read -r AWS_ACCESS_KEY_ID && printf 'secret: ' && read -rs AWS_SECRET_ACCESS_KEY && export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
@@ -359,6 +360,19 @@ sudo sh -c 'printf "url = https://api.telegram.org/bot%s/getWebhookInfo\n" "$(ca
   | `/etc/ratatoskr/secrets/x-token-encryption-key` | X has to be connected again |
   | `/etc/ratatoskr/threads-token.key` | Threads has to be connected again |
   | `/etc/ratatoskr/notes-secrets.key` | Each Obsidian vault has to be connected again |
+
+  On the host. It encrypts the five files with the public key of the backups, so nothing readable leaves the host:
+
+  ```bash
+  sudo sh -c 'cd /etc/ratatoskr && tar -cf - secrets/vault-manifest-signing-seed secrets/github-credentials-key secrets/x-token-encryption-key threads-token.key notes-secrets.key | age -r "$(sed -n s/^RATATOSKR_OFFHOST_AGE_RECIPIENT=//p offhost-backup.env)"' > ~/ratatoskr-keys.tar.age
+  ```
+
+  On the own computer. It must print five names. Then put `ratatoskr-keys.tar.age` and `ratatoskr-backup.agekey` into the
+  password manager, because the first cannot be opened without the second:
+
+  ```bash
+  scp <host>:ratatoskr-keys.tar.age . && age -d -i ratatoskr-backup.agekey ratatoskr-keys.tar.age | tar -tf -
+  ```
 
 - Write into `docs/DEPLOYMENT_TARGET.md` what the look of section 2 found to be different, with the date.
 
