@@ -1,5 +1,5 @@
 [Unit]
-Description=Ratatoskr readiness and free space, for the metrics collector
+Description=Ratatoskr readiness, free space and backup age, for the metrics collector
 Documentation=https://github.com/po4yka/ratatoskr-workspace
 # Not a part of ratatoskr.target: a target that stopped is one of the things that it reports.
 After=network.target
@@ -15,9 +15,9 @@ RestartSec=10s
 TasksMax=64
 MemoryMax=96M
 
-# localhost has the services, and 172.16/12 the collector.
+# The services and the collector are all on localhost.
 IPAddressDeny=any
-IPAddressAllow=localhost 172.16.0.0/12
+IPAddressAllow=localhost
 RestrictAddressFamilies=AF_INET
 
 CapabilityBoundingSet=

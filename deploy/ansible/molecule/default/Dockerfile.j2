@@ -1,4 +1,4 @@
-# The Molecule stand-in for the Raspberry Pi: Debian 13, systemd as PID 1, ufw, and Docker CE with
+# The Molecule stand-in for the Raspberry Pi: Debian 13, systemd as PID 1, and Docker CE with
 # the compose plugin, which Platform's NATS compose file is started with.
 FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
@@ -7,7 +7,7 @@ ENV container=docker DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       systemd systemd-sysv dbus python3 sudo ca-certificates curl gnupg \
-      iproute2 iptables procps ufw logrotate \
+      iproute2 iptables procps logrotate \
  && install -m 0755 -d /etc/apt/keyrings \
  && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \

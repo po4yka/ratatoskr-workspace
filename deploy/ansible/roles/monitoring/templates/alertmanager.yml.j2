@@ -1,0 +1,40 @@
+# Written by ratatoskr-workspace deploy/ansible.
+
+global:
+  telegram_api_url: {{ ratatoskr_telegram_api_url }}
+
+templates: [/etc/monitoring/messages.tmpl]
+
+route:
+  receiver: telegram
+  # One message for each kind of trouble: PostgreSQL takes every service with it.
+  group_by: [alertname]
+  group_wait: 1m
+  group_interval: 5m
+  # Once a day while it lasts.
+  repeat_interval: 24h
+  routes:
+    - matchers: [alertname="RatatoskrWatchdog"]
+      receiver: watchdog
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 5m
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/monitoring/bot-token
+        chat_id: {{ ratatoskr_telegram_owner_user_id }}
+        # Plain text. Telegram refuses a message whose markup it cannot read.
+        parse_mode: ""
+        message: '{% raw %}{{ template "ratatoskr.message" . }}{% endraw %}'
+        send_resolved: true
+
+  # The program outside of the host that writes to the owner when these messages stop. Without its
+  # address in the vault file nobody gets them.
+  - name: watchdog
+{% if ratatoskr_operator_secrets.alerts_watchdog_url | default('') %}
+    webhook_configs:
+      - url_file: /etc/monitoring/watchdog-url
+        send_resolved: false
+{% endif %}

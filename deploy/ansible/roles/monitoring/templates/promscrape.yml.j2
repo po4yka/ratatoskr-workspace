@@ -1,0 +1,23 @@
+# What VictoriaMetrics reads. Written by ratatoskr-workspace deploy/ansible from services.json.
+# A service that waits for the owner does not run on purpose. The run that starts it adds it.
+
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: ratatoskr-readiness
+    static_configs:
+      - targets: ["127.0.0.1:{{ ratatoskr_readiness_port }}"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["127.0.0.1:9093"]
+
+  # A job for each service: one bus alert names the service by its job.
+{% for service in ratatoskr_probed if service.metrics %}
+  - job_name: ratatoskr-{{ service.name }}
+    static_configs:
+      - targets: ["127.0.0.1:{{ service.port }}"]
+        labels: {service: {{ service.name }}}
+{% endfor %}

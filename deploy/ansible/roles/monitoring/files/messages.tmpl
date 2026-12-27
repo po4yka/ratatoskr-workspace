@@ -1,0 +1,15 @@
+{{- /* What the owner reads in Telegram, as plain text. The alerts of one message have one name. */ -}}
+{{ define "ratatoskr.message" -}}
+{{ range .Alerts.Firing }}🔴 {{ .Annotations.summary }}
+{{ if le (len $.Alerts.Firing) 3 }}{{ .Annotations.description }}
+{{ end }}{{ end -}}
+{{ if gt (len .Alerts.Firing) 3 -}}
+{{ if eq .CommonLabels.alertname "RatatoskrServiceNotReady" -}}
+Many at once have one cause. First: sudo docker ps -a, for shared-postgres and ratatoskr-nats
+{{ else }}{{ (index .Alerts.Firing 0).Annotations.description }}
+{{ end }}{{ end -}}
+{{ if and .Alerts.Firing (eq .CommonLabels.alertgroup "ratatoskr-bus") -}}
+First: sudo systemctl status ratatoskr-knowledge, then the end of /mnt/nvme/ratatoskr/logs/knowledge.log
+{{ end -}}
+{{ range .Alerts.Resolved }}✅ Over: {{ .Annotations.summary }}
+{{ end }}{{ end }}

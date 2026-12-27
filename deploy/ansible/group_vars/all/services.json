@@ -301,6 +301,7 @@
       "database_role": "ratatoskr_channel_digests",
       "role_file": true,
       "operator_port": 9469,
+      "metrics": false,
       "ready_path": "/ready",
       "settings": {
         "RATATOSKR__AUTH__SERVICE_SECRET": "{file:/etc/ratatoskr/secrets/channel-digests-service-secret}",

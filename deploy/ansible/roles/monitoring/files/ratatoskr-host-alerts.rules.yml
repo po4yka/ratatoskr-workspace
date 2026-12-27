@@ -1,5 +1,8 @@
-# Alert rules over the series of ratatoskr-readiness.py, in the Prometheus rule-file format. The bus
-# has its own file, which Platform ships.
+# Alert rules over the series of ratatoskr-readiness.py and of the stack itself, in the Prometheus
+# rule-file format. The bus has its own file, which Platform ships.
+#
+# A description goes to Telegram as plain text. It says what to do first, and `look` is that command.
+# The unit tests are in ../tests/host-alerts.test.yml.
 
 groups:
   - name: ratatoskr-host
@@ -13,7 +16,7 @@ groups:
           severity: critical
         annotations:
           summary: "{{ $labels.service }} is not ready"
-          description: "{{ $labels.service }} has not answered its readiness check with 200 for ten minutes. Look at its journal on the host."
+          description: "It has not passed its readiness check for ten minutes. First: {{ $labels.look }}"
 
       # Without this one a program that stopped would look like services that are all fine.
       - alert: RatatoskrReadinessUnknown
@@ -22,8 +25,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Nobody checks the readiness of the services"
-          description: "ratatoskr-readiness has given no answer for ten minutes, so an outage of a service would raise no alert."
+          summary: "Nobody checks the services, the volumes and the backups"
+          description: "ratatoskr-readiness has given no answer for ten minutes, so an outage would raise no alert. First: sudo systemctl status ratatoskr-readiness"
 
       # An archive of 10 GiB needs 21 GiB while it is imported. A tenth of the NVMe is 46 GB.
       - alert: RatatoskrVolumeAlmostFull
@@ -32,5 +35,39 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "The volume {{ $labels.volume }} has less than a tenth of its space left"
-          description: "{{ $value | humanizePercentage }} of {{ $labels.volume }} is free. PostgreSQL and the bus stop when it is full."
+          summary: "{{ $labels.volume }} is almost full"
+          description: "Only {{ $value | humanizePercentage }} of it is free, and PostgreSQL and the bus stop when nothing is. First: sudo du -xhd2 {{ $labels.volume }} | sort -h | tail"
+
+      # The age of the last success, so a run that failed and a timer that never ran look the same. The
+      # hour is for a host that was off at night: it makes up for the missed run when it starts.
+      - alert: RatatoskrBackupOverdue
+        expr: time() - ratatoskr_backup_last_success_timestamp_seconds > ratatoskr_backup_max_age_seconds
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "The {{ $labels.backup }} is overdue"
+          description: "It has not succeeded for more than {{ $value | humanizeDuration }}. First: sudo journalctl -u {{ $labels.unit }} -n 30, then sudo systemctl start {{ $labels.unit }}"
+
+      # Ready, and without metrics: the alerts of the bus and of the deletions are blind for it. A
+      # service that is not ready has its own alert.
+      - alert: RatatoskrMetricsMissing
+        expr: (up{service!=""} == 0) unless on (service) (ratatoskr_service_ready == 0)
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} gives no metrics"
+          description: "It is ready, and its metrics could not be read for half an hour, so some alerts cannot see it. First: curl -sS http://{{ $labels.instance }}/metrics | head"
+
+      # Always on, and never a message in Telegram. Alertmanager passes it to the program outside of the
+      # host that says when it stops. It also stops while Telegram takes no message, because then
+      # nothing else can tell the owner.
+      - alert: RatatoskrWatchdog
+        expr: vector(1) unless on () (increase(alertmanager_notifications_failed_total{integration="telegram"}[30m]) > 0)
+        for: 0m
+        labels:
+          severity: none
+        annotations:
+          summary: "The monitoring of Ratatoskr works"
+          description: "No action. This message has to come every few minutes."

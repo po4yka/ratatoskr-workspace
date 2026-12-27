@@ -1,0 +1,25 @@
+# Each enrolled service that waits for nothing, as the readiness program and the scrape need it.
+ratatoskr_probed: "{{ ratatoskr_services | ratatoskr_probes(ratatoskr_waiting.services) }}"
+
+# What the services need and nobody else reports. The browser worker is needed only while pages are
+# rendered.
+ratatoskr_probed_besides: >-
+  {{ [{'name': 'the bus', 'port': 8222, 'path': '/healthz', 'look': 'sudo docker logs --tail 30 ratatoskr-nats'},
+      {'name': 'the web client', 'port': 8184, 'path': '/', 'look': 'sudo systemctl status nginx'},
+      {'name': 'the tunnel', 'port': ratatoskr_tunnel_port | int, 'path': '/ready', 'look': 'sudo systemctl status cloudflared'}]
+     + (ratatoskr_services | ratatoskr_bus_probes(8222) if ratatoskr_render_pages | bool else []) }}
+
+# A dump and its copy each night. The first copy of the files can take more than one night.
+ratatoskr_backups:
+  - name: dump of the database
+    unit: ratatoskr-backup.service
+    stamp: "{{ ratatoskr_backup_stamps }}/ratatoskr-backup.service"
+    max_age_seconds: 93600
+  - name: copy of the database off the host
+    unit: ratatoskr-offhost-backup.service
+    stamp: "{{ ratatoskr_backup_stamps }}/ratatoskr-offhost-backup.service"
+    max_age_seconds: 93600
+  - name: copy of the files off the host
+    unit: ratatoskr-offhost-files.service
+    stamp: "{{ ratatoskr_backup_stamps }}/ratatoskr-offhost-files.service"
+    max_age_seconds: 180000

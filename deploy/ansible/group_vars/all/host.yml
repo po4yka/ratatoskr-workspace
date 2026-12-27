@@ -32,15 +32,25 @@ ratatoskr_postgres_compose: /etc/ratatoskr/postgres/compose.yaml
 ratatoskr_postgres_data: /mnt/nvme/shared-postgres/data
 ratatoskr_nats_box_image: "natsio/nats-box:0.20.2@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f"
 
-# The monitoring bridge subnet and the operator ports opened to it (DEPLOYMENT_TARGET.md, Metrics).
-ratatoskr_monitoring_subnet: 172.19.0.0/16
-ratatoskr_monitoring_ports: ["9464:9466", "{{ ratatoskr_readiness_port }}"]
-# The listener of ratatoskr-readiness, and the volumes whose free space it reports.
+# The monitoring stack (DEPLOYMENT_TARGET.md, Metrics and alerting). It is an optional part: a run makes
+# it when the vault file has the token of the bot that sends the alerts, and leaves it out otherwise.
+ratatoskr_monitoring: "{{ ratatoskr_operator_secrets.alerts_bot_token | default('') | string | length > 0 }}"
+ratatoskr_victoriametrics_image: "victoriametrics/victoria-metrics:v1.159.0@sha256:96d3d5b7f49e031b9fab57f4972ac792486fa0efa562bcc3b3113dffb6e1ea14"
+ratatoskr_vmalert_image: "victoriametrics/vmalert:v1.159.0@sha256:def50f99c54475118ef0d03f0f06e0675fed67a90e7eb5bcf9ead2f12a0c795c"
+ratatoskr_alertmanager_image: "prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36"
+# Only the tests of the alert rules run it. Raise it together with vmalert.
+ratatoskr_vmalert_tool_image: "victoriametrics/vmalert-tool:v1.159.0@sha256:22580bb624e72c479cacf7b7bb69d416b1ee856c2a0b7e8016cd2d63168e25cf"
+ratatoskr_monitoring_config: /etc/ratatoskr/monitoring
+ratatoskr_monitoring_data: /mnt/nvme/ratatoskr/monitoring
+# Each success of a backup touches a file here.
+ratatoskr_backup_stamps: /var/lib/ratatoskr-monitoring
+# Only the Molecule target names another one.
+ratatoskr_telegram_api_url: https://api.telegram.org
+# The listener of ratatoskr-readiness, the volumes whose free space it reports, and the listener of
+# `cloudflared` that says whether the tunnel is connected.
 ratatoskr_readiness_port: "9474"
 ratatoskr_watched_volumes: [/, /mnt/nvme, /var/log]
-ratatoskr_monitoring_dir: /home/po4yka/monitoring
-ratatoskr_monitoring_compose: "{{ ratatoskr_monitoring_dir }}/docker-compose.yml"
-ratatoskr_monitoring_rules_dir: "{{ ratatoskr_monitoring_dir }}/rules"
+ratatoskr_tunnel_port: "20241"
 
 # Extra KEY=VALUE settings per service name, on top of services.json. Production sets none; the
 # Molecule target points the Telegram roles at a loopback Bot API stand-in.
