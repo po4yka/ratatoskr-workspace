@@ -93,7 +93,8 @@
       listen: ["127.0.0.1", "{{ ratatoskr_readiness_port | int }}"]
       services: "{{ ratatoskr_probed + ratatoskr_probed_besides }}"
       volumes: "{{ ratatoskr_watched_volumes }}"
-      backups: "{{ ratatoskr_backups if ratatoskr_backup_copy else ratatoskr_backups[:1] }}"
+      backups: "{{ ratatoskr_backups }}"
+      stamps: "{{ ratatoskr_backup_stamps }}"
   register: ratatoskr_readiness_config
 
 - name: systemd reads the units it was given
@@ -129,20 +130,14 @@
     - "{{ ratatoskr_workspace_root }}/{{ ratatoskr_pins.platform.path }}/deploy/monitoring/ratatoskr-bus-alerts.rules.yml"
   register: ratatoskr_vmalert_config
 
-# Alertmanager reads both files for each message, so a new value needs no reload.
-- name: The token of the bot and the address of the watchdog
+# Alertmanager reads the file for each message, so a new token needs no reload.
+- name: The token of the bot
   ansible.builtin.copy:
-    content: "{{ ratatoskr_operator_secrets[item.secret] }}"
-    dest: "{{ ratatoskr_monitoring_config }}/alertmanager/{{ item.file }}"
+    content: "{{ ratatoskr_operator_secrets.alerts_bot_token }}"
+    dest: "{{ ratatoskr_monitoring_config }}/alertmanager/bot-token"
     owner: root
     group: ratatoskr-monitoring
     mode: "0640"
-  loop:
-    - {secret: alerts_bot_token, file: bot-token}
-    - {secret: alerts_watchdog_url, file: watchdog-url}
-  loop_control:
-    label: "{{ item.file }}"
-  when: ratatoskr_operator_secrets[item.secret] | default('') | string | length > 0
   no_log: true
 
 - name: The text of the messages

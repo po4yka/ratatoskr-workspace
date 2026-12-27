@@ -13,12 +13,15 @@ route:
   group_interval: 5m
   # Once a day while it lasts.
   repeat_interval: 24h
-  routes:
-    - matchers: [alertname="RatatoskrWatchdog"]
-      receiver: watchdog
-      group_wait: 0s
-      group_interval: 1m
-      repeat_interval: 5m
+
+# One cause is one message.
+inhibit_rules:
+  # Knowledge that does not run, and a bus or an Edge that does not, make the consumers late.
+  - source_matchers: [alertname="RatatoskrServiceNotReady", service=~"knowledge|bus|edge"]
+    target_matchers: [alertname=~"RatatoskrKnowledgeConsumer(Lag|Backlog)"]
+  # Without ratatoskr-readiness nobody knows whether the others are still true, or over.
+  - source_matchers: [alertname="RatatoskrReadinessUnknown"]
+    target_matchers: [alertname=~"RatatoskrServiceNotReady|RatatoskrVolumeAlmostFull|RatatoskrBackupOverdue"]
 
 receivers:
   - name: telegram
@@ -29,12 +32,3 @@ receivers:
         parse_mode: ""
         message: '{% raw %}{{ template "ratatoskr.message" . }}{% endraw %}'
         send_resolved: true
-
-  # The program outside of the host that writes to the owner when these messages stop. Without its
-  # address in the vault file nobody gets them.
-  - name: watchdog
-{% if ratatoskr_operator_secrets.alerts_watchdog_url | default('') %}
-    webhook_configs:
-      - url_file: /etc/monitoring/watchdog-url
-        send_resolved: false
-{% endif %}

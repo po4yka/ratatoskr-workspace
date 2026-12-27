@@ -11,14 +11,12 @@ ExecStart=/usr/bin/python3 -I /usr/local/lib/ratatoskr/ratatoskr-readiness.py /e
 Restart=always
 RestartSec=10s
 
-# One thread for each service and one for each scrape.
+# Two threads for each service and one for each scrape.
 TasksMax=64
 MemoryMax=96M
 
-# The services and the collector are all on localhost.
-IPAddressDeny=any
-IPAddressAllow=localhost
-RestrictAddressFamilies=AF_INET
+# It listens on loopback only, and asks the public address of the web client through the internet.
+RestrictAddressFamilies=AF_INET AF_INET6
 
 CapabilityBoundingSet=
 LockPersonality=yes

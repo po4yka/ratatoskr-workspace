@@ -52,7 +52,7 @@ def ratatoskr_waiting(services, files):
 def ratatoskr_look(service):
     """What a person looks at first when the service is not ready."""
     log = service["unit"].removeprefix("ratatoskr-").removesuffix(".service")
-    return f"sudo systemctl status {service['unit']}, then the end of /mnt/nvme/ratatoskr/logs/{log}.log"
+    return f"sudo systemctl status {service['unit']}; sudo tail -n 20 /mnt/nvme/ratatoskr/logs/{log}.log"
 
 
 def ratatoskr_probes(services, waiting):

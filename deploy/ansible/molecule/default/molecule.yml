@@ -49,7 +49,6 @@ provisioner:
         ratatoskr_operator_secrets:
           telegram_bot_token: "123456:MOLECULE-test-token"
           alerts_bot_token: "654321:MOLECULE-alerts-token"
-          alerts_watchdog_url: http://127.0.0.1:18081/watchdog/MOLECULE-watchdog-secret
           openrouter_api_key: "sk-or-v1-MOLECULE-test-key"
           embeddings_api_key: "sk-MOLECULE-embeddings-key"
           telegram_api_id: "12345"
@@ -91,6 +90,7 @@ provisioner:
           model: example/embeddings
           input_micro_usd_per_mtoken: 33000
         ratatoskr_telegram_api_url: http://127.0.0.1:18081
+        ratatoskr_public_status_url: http://127.0.0.1:8184/v1/status
         # The webhook calls getMe at startup; here it reaches the loopback stand-in from prepare.yml.
         ratatoskr_config_overrides:
           telegram-webhook:

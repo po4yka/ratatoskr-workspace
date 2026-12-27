@@ -82,13 +82,9 @@
           {{ [ratatoskr_threads_app.app_id, ratatoskr_threads_app.redirect_uri,
               ratatoskr_operator_secrets.threads_app_secret]
              | map('default', '', true) | select | length in [0, 3] }}
-      # The monitoring stack. An address without https would show its secret to the network.
+      # The monitoring stack.
       - name: ratatoskr_operator_secrets.alerts_bot_token (the whole token from @BotFather)
         valid: "{{ ratatoskr_operator_secrets.alerts_bot_token | default('') is match('^([0-9]+:[A-Za-z0-9_-]+)?$') }}"
-      - name: ratatoskr_operator_secrets.alerts_watchdog_url (https, and only with alerts_bot_token)
-        valid: >-
-          {{ ratatoskr_operator_secrets.alerts_watchdog_url | default('') is match('^((https://|http://127\.0\.0\.1:)\S+)?$')
-             and (ratatoskr_monitoring | bool or not ratatoskr_operator_secrets.alerts_watchdog_url | default('')) }}
       # Every read at X costs money, and the limits of a day count with these prices.
       - name: >-
           ratatoskr_x_app.client_id, the two daily limits and the four prices as whole numbers, with

@@ -46,11 +46,11 @@ ratatoskr_monitoring_data: /mnt/nvme/ratatoskr/monitoring
 ratatoskr_backup_stamps: /var/lib/ratatoskr-monitoring
 # Only the Molecule target names another one.
 ratatoskr_telegram_api_url: https://api.telegram.org
-# The listener of ratatoskr-readiness, the volumes whose free space it reports, and the listener of
-# `cloudflared` that says whether the tunnel is connected.
+# The listener of ratatoskr-readiness, the volumes whose free space it reports, and the address that it
+# asks through the internet. The Molecule target names another address.
 ratatoskr_readiness_port: "9474"
 ratatoskr_watched_volumes: [/, /mnt/nvme, /var/log]
-ratatoskr_tunnel_port: "20241"
+ratatoskr_public_status_url: "https://{{ ratatoskr_web_hostname }}/v1/status"
 
 # Extra KEY=VALUE settings per service name, on top of services.json. Production sets none; the
 # Molecule target points the Telegram roles at a loopback Bot API stand-in.

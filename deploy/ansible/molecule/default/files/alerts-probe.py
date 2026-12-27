@@ -11,6 +11,7 @@ import json
 import os
 import pathlib
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -37,6 +38,35 @@ def failed_messages():
         text = answer.read().decode()
     pattern = r'^alertmanager_notifications_failed_total\{integration="telegram".*\} (\S+)$'
     return sum(float(value) for value in re.findall(pattern, text, re.M))
+
+
+def answers(path):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{path}", timeout=5) as answer:
+            return answer.status == 200
+    except OSError:
+        return False
+
+
+def process(container):
+    command = ["docker", "inspect", "-f", "{{.State.Pid}}", container]
+    return int(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
+
+
+def kill(container, health):
+    """It ends without a warning, as after a crash. Docker has to start it again."""
+    before = process(container)
+    os.kill(before, signal.SIGKILL)
+    wait_for(f"{container} comes back", lambda: process(container) not in (0, before) and answers(health))
+
+
+def send(over, *alerts):
+    """To Alertmanager itself, for alerts that take an hour to come."""
+    ends = {"endsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())} if over else {}
+    body = json.dumps([{"labels": labels, "annotations": {"summary": "late"}, **ends} for labels in alerts])
+    headers = {"Content-Type": "application/json"}
+    request = urllib.request.Request("http://127.0.0.1:9093/api/v2/alerts", body.encode(), headers)
+    urllib.request.urlopen(request, timeout=10).close()
 
 
 def messages():
@@ -94,6 +124,18 @@ def main():
         for port in ports:
             reload(port)
         expect("the short waiting times alone are no message")
+
+        kill("ratatoskr-victoriametrics", "8428/health")
+        kill("ratatoskr-vmalert", "8880/health")
+        kill("ratatoskr-alertmanager", "9093/-/healthy")
+        expect("each program that crashed comes back, without a message")
+
+        lag = {"alertname": "RatatoskrKnowledgeConsumerLag", "alertgroup": "ratatoskr-bus"}
+        stopped = {"alertname": "RatatoskrServiceNotReady", "service": "knowledge", "look": "x"}
+        send(False, stopped, lag)
+        expect("a Knowledge that is not ready and late is one message", "🔴 knowledge is not ready\n")
+        send(True, lag, stopped)
+        expect("and one more when both are over", "✅ Over: knowledge is not ready")
 
         run("systemctl", "stop", "ratatoskr-x.service")
         expect("a stopped service is one message", "🔴 x is not ready\n")

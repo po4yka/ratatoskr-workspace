@@ -1,4 +1,4 @@
-# What the playbook meets and does not make: Docker, and a tunnel that is up. Plus a loopback stand-in
+# What the playbook meets and does not make: Docker. Plus a loopback stand-in
 # for the Telegram Bot API, which the webhook calls at startup and which gets the alerts.
 - name: Prepare the stand-in host
   hosts: all
@@ -21,9 +21,8 @@
           #!/usr/bin/python3
           # Answers getMe with the fixture of ratatoskr-telegram's boot tests, and 404 for anything else
           # that a service sends. The bot of the alerts has another token: its messages go to
-          # /root/alerts.jsonl, unless /run/telegram-is-down exists. The watchdog goes to
-          # /root/watchdog.jsonl. The second listener is that of cloudflared, with a tunnel that is up.
-          import http.server, json, os, threading
+          # /root/alerts.jsonl, unless /run/telegram-is-down exists.
+          import http.server, json, os
           GET_ME = {"ok": True, "result": {"id": 700100200, "is_bot": True,
               "first_name": "Ratatoskr", "username": "ratatoskr_test_bot", "can_join_groups": True,
               "can_read_all_group_messages": False, "supports_inline_queries": False,
@@ -44,11 +43,6 @@
                       else:
                           record("/root/alerts.jsonl", body)
                           status, answer = 200, SENT
-                  elif self.path == "/watchdog/MOLECULE-watchdog-secret":
-                      record("/root/watchdog.jsonl", body)
-                      status = 200
-                  elif self.path == "/ready":
-                      status = 200
                   answer = json.dumps(answer).encode() if answer else b""
                   self.send_response(status)
                   self.send_header("Content-Type", "application/json")
@@ -58,8 +52,6 @@
               do_GET = do_POST = answer
               def log_message(self, *_):
                   pass
-          tunnel = http.server.ThreadingHTTPServer(("127.0.0.1", 20241), Handler)
-          threading.Thread(target=tunnel.serve_forever, daemon=True).start()
           http.server.ThreadingHTTPServer(("127.0.0.1", 18081), Handler).serve_forever()
 
     - name: The Bot API stand-in runs as a unit

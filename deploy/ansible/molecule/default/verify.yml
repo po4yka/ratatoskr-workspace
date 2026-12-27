@@ -1329,12 +1329,18 @@
         fail_msg: "{{ files_backup.stdout }}"
 
     # --- monitoring_stack ---------------------------------------------------------------------------
+    # Every listener of the four programs, also one that nobody knows of. Alertmanager opens 9094 for others,
+    # on TCP and UDP, unless it is told not to.
     - name: "monitoring_stack: the three containers and the readiness program listen on loopback only"
       ansible.builtin.shell:
-        cmd: ss -ltnH | awk '{print $4}' | grep -E ':(8428|8880|9093|9094|9474)$' | sort
+        cmd: |
+          pids="$(docker inspect -f '{{ '{{' }}.State.Pid{{ '}}' }}' ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager)
+          $(systemctl show -p MainPID --value ratatoskr-readiness.service)"
+          for pid in $pids; do ss -H -lntup | grep -F "pid=$pid," | awk '{print $1, $5}'; done
       register: listeners
       changed_when: false
-      failed_when: listeners.stdout_lines != ['127.0.0.1:8428', '127.0.0.1:8880', '127.0.0.1:9093', '127.0.0.1:9474']
+      failed_when: >-
+        listeners.stdout_lines != ['tcp 127.0.0.1:8428', 'tcp 127.0.0.1:8880', 'tcp 127.0.0.1:9093', 'tcp 127.0.0.1:9474']
 
     - name: "monitoring_stack: each container has a limit of memory, no capability, no right to write and a user without rights"
       ansible.builtin.command:
@@ -1369,7 +1375,7 @@
       delay: 2
       vars:
         expected: >-
-          {{ (['alertmanager', 'ratatoskr-readiness']
+          {{ (['ratatoskr-readiness']
               + services | selectattr('operator_port', 'defined') | rejectattr('metrics', 'defined')
                 | rejectattr('name', 'in', waiting) | map(attribute='name') | map('regex_replace', '^', 'ratatoskr-') | list)
              | sort }}
@@ -1415,23 +1421,18 @@
         config: /etc/ratatoskr/monitoring
       changed_when: false
 
-    - name: "monitoring_stack: the watchdog outside got its message, without a name of the host"
-      ansible.builtin.shell:
-        cmd: test -s /root/watchdog.jsonl && ! grep -F "$(hostname)" /root/watchdog.jsonl
-      changed_when: false
-
-    - name: "monitoring_stack: no process, container or log shows the token or the address of the watchdog"
+    - name: "monitoring_stack: no process, container or log shows the token, and only its user reads the state"
       ansible.builtin.shell:
         cmd: |
-          stat -c '%U:%G %a' /etc/ratatoskr/monitoring/alertmanager/bot-token /etc/ratatoskr/monitoring/alertmanager/watchdog-url
+          stat -c '%U:%G %a' /etc/ratatoskr/monitoring/alertmanager/bot-token /mnt/nvme/ratatoskr/monitoring/alertmanager
           containers="ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager"
           { ps -eo args; docker inspect $containers; for c in $containers; do docker logs $c 2>&1; done
             journalctl --no-pager -o cat; cat /etc/ratatoskr/monitoring/compose.yaml; } > /root/shown
-          grep -c -F -f /etc/ratatoskr/monitoring/alertmanager/bot-token -f /etc/ratatoskr/monitoring/alertmanager/watchdog-url /root/shown
+          grep -c -F -f /etc/ratatoskr/monitoring/alertmanager/bot-token /root/shown
           rm /root/shown
       register: shown
       changed_when: false
-      failed_when: shown.stdout_lines != ['root:ratatoskr-monitoring 640', 'root:ratatoskr-monitoring 640', '0']
+      failed_when: shown.stdout_lines != ['root:ratatoskr-monitoring 640', 'ratatoskr-monitoring:ratatoskr-monitoring 700', '0']
 
     # --- readiness_program --------------------------------------------------------------------------
     - name: "readiness_program: one scrape"
@@ -1452,6 +1453,15 @@
       loop: "{{ services }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: "readiness_program: the bus, the web client and its public address, and no browser worker while rendering is off"
+      ansible.builtin.assert:
+        that:
+          - readiness.content is search('service="bus",look="[^"]+"} 1\n')
+          - readiness.content is search('service="web-client",look="[^"]+"} 1\n')
+          - readiness.content is search('service="public-address",look="[^"]+"} 1\n')
+          - readiness.content is not search('service="browser-worker"')
+        fail_msg: "{{ readiness.content }}"
 
     - name: "readiness_program: the space of both volumes"
       ansible.builtin.assert:
@@ -1850,7 +1860,7 @@
           set -o pipefail
           cat /etc/ratatoskr/secrets/postgres/*.password /etc/ratatoskr/*.nkey /etc/ratatoskr/threads-app.secret \
               /etc/ratatoskr/x-public-capture.token \
-              /etc/ratatoskr/monitoring/alertmanager/bot-token /etc/ratatoskr/monitoring/alertmanager/watchdog-url \
+              /etc/ratatoskr/monitoring/alertmanager/bot-token \
               $(find /etc/ratatoskr/secrets -maxdepth 1 -type f ! -name channel-digests-api-id) \
             | sed '/^$/d'
         executable: /bin/bash

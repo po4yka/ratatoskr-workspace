@@ -42,7 +42,7 @@ const ANSIBLE: &str = "deploy/ansible";
 /// repository can hold it.
 const OWN_UNIT: &str = "roles/monitoring/files/ratatoskr-readiness.service";
 /// The three containers with the alerts.
-const MONITORING_COMPOSE: &str = "deploy/ansible/roles/monitoring/templates/compose.yaml.j2";
+const MONITORING_COMPOSE: &str = "roles/monitoring/templates/compose.yaml.j2";
 
 #[derive(Debug, Deserialize)]
 struct Inventory {
@@ -762,8 +762,8 @@ fn no_listener_is_open_to_the_network_of_the_host() {
 
 #[test]
 fn the_monitoring_stack_listens_on_loopback_only_and_its_images_are_pinned() {
-    let compose =
-        fs::read_to_string(workspace_root().join(MONITORING_COMPOSE)).expect("the compose file");
+    let compose = fs::read_to_string(workspace_root().join(ANSIBLE).join(MONITORING_COMPOSE))
+        .expect("the compose file");
     let opened = open_containers(&compose);
     assert!(opened.is_empty(), "{}", opened.join("\n"));
     let host = fs::read_to_string(workspace_root().join(HOST)).expect("host.yml");

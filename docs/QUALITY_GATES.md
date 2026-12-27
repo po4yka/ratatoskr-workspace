@@ -142,10 +142,10 @@ says what it cannot see.
   service that answers 503, one that refuses the connection and one that hangs are 0, several that
   hang do not add up, and the answer has the space of each volume and the last success of each backup. It also fails when an alert of
   `ratatoskr-host-alerts.rules.yml` uses a series that the program does not give, or when no alert
-  covers the absence of the series, or when one does not say what to do first.
-- `deploy/ansible/roles/monitoring/tests/run.sh`, a step of the job `molecule`, runs the unit tests of the
-  rules of this repository and of Platform with the pinned `vmalert-tool`: when each alert fires, when it does not,
-  and its text. It feeds series that are written by hand, so it does not prove that a service gives them.
+  covers the absence of the series, or when one has no text in `messages.tmpl`.
+- `tests/run.sh` of the role `monitoring`, a step of the job `molecule`, runs the unit tests of the
+  rules of this repository and of Platform with the pinned `vmalert-tool`: when each alert fires and when it does not. It
+  also renders each message with the pinned `amtool`. It feeds series that are written by hand, so it does not prove that a service gives them.
 - `base_urls.rs` fails when a key that points one fleet service at another (twenty are listed: the
   Knowledge README and digest-source origins, the channel-digests Knowledge origin, the Telegram Platform
   origin, Platform's channel-digests and route listeners, and the receivers' listeners) names a port other

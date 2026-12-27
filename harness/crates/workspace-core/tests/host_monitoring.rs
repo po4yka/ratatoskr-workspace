@@ -97,6 +97,7 @@ impl Program {
             "services": services,
             "volumes": ["/"],
             "backups": backups,
+            "stamps": std::env::temp_dir(),
         });
         fs::write(&config, document.to_string()).expect("write its configuration");
         let mut child = Command::new("python3")
@@ -245,32 +246,47 @@ fn a_service_without_a_listener_is_ready_while_it_waits_for_work_on_the_bus() {
 /// The unit of a backup touches its file after each success. No file is as bad as a very old one.
 #[test]
 fn the_last_success_of_each_backup_is_in_the_answer() {
-    let stamp = std::env::temp_dir().join(format!("ratatoskr-stamp-{}", std::process::id()));
+    let done = format!("ratatoskr-stamp-{}.service", std::process::id());
+    let stamp = std::env::temp_dir().join(&done);
     fs::File::create(&stamp)
         .and_then(|file| {
             file.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000))
         })
         .expect("write a stamp");
-    let backup = |name: &str, stamp: &std::path::Path| {
-        serde_json::json!({
-            "name": name, "unit": "some.service", "stamp": stamp, "max_age_seconds": 93_600
-        })
-    };
-    let program = Program::configured(
-        "backup",
-        &[],
-        &[
-            backup("done", &stamp),
-            backup("never", &stamp.with_extension("missing")),
-        ],
-    );
+    let backup = |unit: &str| serde_json::json!({"unit": unit, "max_age_seconds": 93_600});
+    let program = Program::configured("backup", &[], &[backup(&done), backup("never.service")]);
     let answer = program.get("/metrics");
     let _ = fs::remove_file(&stamp);
     for line in [
-        "ratatoskr_backup_last_success_timestamp_seconds{backup=\"done\",unit=\"some.service\"} 1700000000",
-        "ratatoskr_backup_last_success_timestamp_seconds{backup=\"never\",unit=\"some.service\"} 0",
-        "ratatoskr_backup_max_age_seconds{backup=\"done\",unit=\"some.service\"} 93600",
+        format!("ratatoskr_backup_last_success_timestamp_seconds{{unit=\"{done}\"}} 1700000000"),
+        "ratatoskr_backup_last_success_timestamp_seconds{unit=\"never.service\"} 0".to_owned(),
+        format!("ratatoskr_backup_max_age_seconds{{unit=\"{done}\"}} 93600"),
     ] {
+        assert!(
+            answer.lines().any(|found| found == line),
+            "no `{line}` in:\n{answer}"
+        );
+    }
+}
+
+/// The public address of the web client. A name that nobody resolves is not ready and costs no scrape.
+#[test]
+fn an_address_outside_of_the_host_is_asked_like_a_service() {
+    let service = |name: &str, url: String| serde_json::json!({"name": name, "look": "look here", "url": url});
+    let port = stand_in("200 OK");
+    let program = Program::configured(
+        "url",
+        &[
+            service("good", format!("http://127.0.0.1:{port}/ready")),
+            service("wrong", format!("http://127.0.0.1:{port}/other")),
+            service("no-name", "https://nobody.invalid/ready".to_owned()),
+        ],
+        &[],
+    );
+    let answer = program.get("/metrics");
+    for (service, ready) in [("good", 1), ("wrong", 0), ("no-name", 0)] {
+        let line =
+            format!("ratatoskr_service_ready{{service=\"{service}\",look=\"look here\"}} {ready}");
         assert!(
             answer.lines().any(|found| found == line),
             "no `{line}` in:\n{answer}"
@@ -299,7 +315,7 @@ fn the_space_of_each_volume_is_in_the_answer_and_nothing_else_is_served() {
 
 /// An alert on a series that the program does not export never fires.
 #[test]
-fn the_alerts_use_the_series_of_the_program_and_each_one_says_what_to_do_first() {
+fn the_alerts_use_the_series_of_the_program_and_each_one_has_a_text() {
     let read = |name: &str| {
         fs::read_to_string(workspace_root().join(FILES).join(name))
             .unwrap_or_else(|error| panic!("cannot read {name}: {error}"))
@@ -308,18 +324,16 @@ fn the_alerts_use_the_series_of_the_program_and_each_one_says_what_to_do_first()
         read("ratatoskr-host-alerts.rules.yml"),
         read("ratatoskr-readiness.py"),
     );
+    let messages = read("messages.tmpl");
     let blocks = rules.split("- alert:").skip(1).collect::<Vec<_>>();
-    assert_eq!(blocks.len(), 6, "{rules}");
+    assert_eq!(blocks.len(), 5, "{rules}");
     for block in &blocks {
-        // The watchdog reaches no person: its message goes to a program outside of the host.
-        let first = if block.contains("RatatoskrWatchdog") {
-            "for:"
-        } else {
-            "First: "
-        };
-        for key in ["for:", "severity:", "summary:", "description:", first] {
+        for key in ["for:", "severity:"] {
             assert!(block.contains(key), "no `{key}` in:\n{block}");
         }
+        let name = block.lines().next().unwrap_or_default().trim();
+        let texts = messages.matches(&format!("\"{name}\"")).count();
+        assert!(texts >= 2, "{name} needs a summary and a description");
         let expr = block
             .lines()
             .find_map(|line| line.trim().strip_prefix("expr:"))

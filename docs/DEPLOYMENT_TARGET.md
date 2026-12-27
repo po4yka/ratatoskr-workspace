@@ -325,9 +325,10 @@ Platform's three operator listeners bind `0.0.0.0`. Their units bound who can co
 house cannot reach them, also without a firewall. Every other operator listener is on loopback. The harness test
 `deploy_inventory.rs` fails for a listener that is open to the network.
 
-Nothing on this host can report that the host itself, its network, or one of the three containers is down.
-Alertmanager calls the address `alerts_watchdog_url` every five minutes for that, and a service outside of the
-host has to write to the owner when the calls stop.
+Nothing on this host can report that the host, its network, VictoriaMetrics, vmalert or Alertmanager is down. The
+notification of Cloudflare about the health of the tunnel covers the host and its network, and the owner sets it
+(`docs/FIRST_DEPLOYMENT.md`, section 15). For the three programs there is only the restart by Docker: one that ends comes
+back, and one that hangs only shows as `unhealthy` in `docker ps`, without a message.
 
 ## Ports
 

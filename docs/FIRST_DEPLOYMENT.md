@@ -495,28 +495,17 @@ the playbook.
 The host writes to the owner when a service is not ready, a volume is almost full, a backup is overdue or the bus is in
 trouble, and once more when it is over. Do this after the smoke test of section 9 has passed.
 
-1. Make a second bot at [@BotFather](https://t.me/BotFather) with `/newbot`, and send `/start` to it: a bot cannot write first. The bot of
-   Ratatoskr works too, but then the alerts are between the answers, and cannot be muted or kept apart.
-2. Nothing on the host can say that the host is off. A service outside can, when it misses a regular call. At
-   [healthchecks.io](https://healthchecks.io), for example, make one check with a period of 5 minutes and a grace time of 45, and
-   connect it to Telegram or e-mail. Its ping address is a secret. This step can be left out.
-3. Add both to the vault file, the second only with step 2:
+1. Make a second bot, only for the alerts, at [@BotFather](https://t.me/BotFather) with `/newbot`. Send `/start` to it once: without
+   that Telegram refuses each message.
+2. Put its token into the vault file:
 
    ```yaml
    ratatoskr_operator_secrets:
      alerts_bot_token: "<token of the second bot>"
-     alerts_watchdog_url: "<ping address, https://...>"
    ```
 
-4. Look at the tunnel on the host. It must print `200`. The playbook expects this listener of `cloudflared` on port 20241:
-
-   ```bash
-   curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:20241/ready
-   ```
-
-   For another port, put `ratatoskr_tunnel_port: "<port>"` into the vault file.
-5. Run the playbook twice (section 5). The second run must end with `changed=0`.
-6. See that every service is read. The first command must print nothing, and the second a number above 10:
+3. Run the playbook twice (section 5). The second run must end with `changed=0`.
+4. See that every service is read, on the host. The first command must print nothing, and the second a number above 10:
 
    ```bash
    curl -sS http://127.0.0.1:9474/metrics | grep '^ratatoskr_service_ready.* 0$'
@@ -526,27 +515,55 @@ trouble, and once more when it is over. Do this after the smoke test of section 
    curl -sS 'http://127.0.0.1:8428/api/v1/query?query=up' | grep -o '"service":' | wc -l
    ```
 
-7. Send one test alert, on the host:
+   A line with `public-address` means that the host does not get `200` from `https://<hostname of the web client>/v1/status`.
+5. Send one test alert, on the host:
 
    ```bash
    sudo docker exec ratatoskr-alertmanager amtool --alertmanager.url=http://127.0.0.1:9093 alert add alertname=Test --annotation='summary="A test of the alerts"' --annotation='description="Nothing is wrong."'
    ```
 
-   `🔴 A test of the alerts` comes after one minute, and `✅ Over: A test of the alerts` five to eleven minutes later. When nothing comes,
-   `sudo docker logs --tail 20 ratatoskr-alertmanager` has the reason. `chat not found` means that `/start` is missing.
-8. After a day, look at what it takes, and write it into `docs/DEPLOYMENT_TARGET.md`:
+   `🔴 A test of the alerts` comes after one minute, and `✅ Over: A test of the alerts` five to eleven minutes later. When nothing
+   comes, this has the reason. `chat not found` means that the `/start` of step 1 is missing:
+
+   ```bash
+   sudo docker logs --since 10m ratatoskr-alertmanager 2>&1 | tail -3
+   ```
+
+6. Let Cloudflare tell you when the host is off, because then nothing here can. In [the dashboard](https://dash.cloudflare.com), open
+   **Alerts > Platform Notifications**, choose **Create a Notification**, the type **Tunnel Health Alert**, and your e-mail address,
+   and then **Create**. The menu of the new notification has **Test**, which sends an example.
+
+   Its documentation names the states of a tunnel (healthy, degraded, down, inactive) and "all Cloudflare Zero Trust plans". It does not
+   say which change sends a message, after which time, whether one comes when the tunnel is back, or whether e-mail works on
+   the free plan. So try it one time. This stops the tunnel for 15 minutes, with the web client, the bot and SSH
+   through the tunnel, and starts it again by itself:
+
+   ```bash
+   sudo systemd-run --collect sh -c 'systemctl stop cloudflared; sleep 900; systemctl start cloudflared'
+   ```
+
+   The mail of Cloudflare must come, and after ten minutes the message `🔴 The public address of the web client is not ready`.
+7. After a day, look at what it takes, and write it into `docs/DEPLOYMENT_TARGET.md`:
 
    ```bash
    sudo docker stats --no-stream ratatoskr-victoriametrics ratatoskr-vmalert ratatoskr-alertmanager; sudo du -sh /mnt/nvme/ratatoskr/monitoring
    ```
 
+**What stays silent:** when VictoriaMetrics, vmalert or Alertmanager is dead and the host lives, nobody tells you. Docker starts a
+program again that ended, and nothing does that for one that hangs. This must show `(healthy)` for the three, and step 5 tests the whole
+way:
+
+```bash
+sudo docker ps --filter name='ratatoskr-(victoria|vmalert|alert)' --format '{{.Names}} {{.Status}}'
+```
+
 A planned stop of more than ten minutes is reported like a failure. This keeps the alerts silent for two hours:
 
 ```bash
-sudo docker exec ratatoskr-alertmanager amtool --alertmanager.url=http://127.0.0.1:9093 silence add 'alertname!="RatatoskrWatchdog"' --duration=2h --comment=maintenance
+sudo docker exec ratatoskr-alertmanager amtool --alertmanager.url=http://127.0.0.1:9093 silence add 'alertname=~".+"' --duration=2h --comment=maintenance
 ```
 
-To take the alerts out, remove the two lines from the vault file, and run this on the host. The history stays on the disk:
+To take the alerts out, remove the token from the vault file, and run this on the host. The history stays on the disk:
 
 ```bash
 sudo docker compose -f /etc/ratatoskr/monitoring/compose.yaml down && sudo systemctl disable --now ratatoskr-readiness

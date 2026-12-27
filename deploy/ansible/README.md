@@ -119,9 +119,8 @@ ratatoskr_operator_secrets:
   vault_s3_secret_access_key: "<secret key>"
   # Threads: the own posts of the owner, with ratatoskr_threads_app
   threads_app_secret: "<app secret>"
-  # Alerts in Telegram: a bot of its own, and optionally an address that a service outside of the host watches
+  # Alerts in Telegram: a second bot, only for them
   alerts_bot_token: "<token from @BotFather>"
-  alerts_watchdog_url: "<https address>"
   # X: the bookmarks of the owner and the posts of sent links, with ratatoskr_x_app
   x_client_secret: "<OAuth 2.0 client secret>"
   x_bearer_token: "<bearer token of the same app>"
@@ -260,7 +259,8 @@ and runs the verify cases in `molecule/default/verify.yml`:
 - the reader of feeds, which refuses a request without the secret, and Edge, which offers feeds and
   questions to a signed-in user;
 - one scrape of `ratatoskr-readiness`, and the monitoring stack: its listeners and limits, the series that the alerts
-  read, and exactly one message for a stopped service, for its return, for an old dump and after an outage of Telegram;
+  read, each program that comes back after a crash, and exactly one message for a stopped service, for its return, for an
+  old dump and after an outage of Telegram;
 - the provisioning order;
 - a role file that fails;
 - the web client: its pages and headers, `/v1/` through nginx, the listener, the kept and the removed

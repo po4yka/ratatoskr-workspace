@@ -21,9 +21,6 @@ tests:
         alertname: RatatoskrServiceNotReady
         exp_alerts:
           - exp_labels: {severity: critical, service: knowledge, look: sudo systemctl status ratatoskr-knowledge}
-            exp_annotations:
-              summary: knowledge is not ready
-              description: "It has not passed its readiness check for ten minutes. First: sudo systemctl status ratatoskr-knowledge"
       - {eval_time: 22m, alertname: RatatoskrServiceNotReady, exp_alerts: []}
 
   - name: the readiness program gives no answer
@@ -37,9 +34,19 @@ tests:
         alertname: RatatoskrReadinessUnknown
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations:
-              summary: Nobody checks the services, the volumes and the backups
-              description: "ratatoskr-readiness has given no answer for ten minutes, so an outage would raise no alert. First: sudo systemctl status ratatoskr-readiness"
+
+  # Nothing is over because nobody looks any more. The rule of Alertmanager then sends one message.
+  - name: a service that was not ready stays so when the readiness program stops
+    interval: 1m
+    input_series:
+      - {series: 'ratatoskr_service_ready{service="edge",look="x"}', values: 0x15 stale}
+      - {series: 'up{job="ratatoskr-edge",instance="127.0.0.1:9464",service="edge"}', values: 0x60}
+    metricsql_expr_test:
+      - expr: count(ALERTS{alertstate="firing"}) by (alertname)
+        eval_time: 50m
+        exp_samples:
+          - {labels: '{alertname="RatatoskrReadinessUnknown"}', value: 1}
+          - {labels: '{alertname="RatatoskrServiceNotReady"}', value: 1}
 
   - name: a volume with nine percent left, and one with eleven
     interval: 1m
@@ -54,28 +61,26 @@ tests:
         alertname: RatatoskrVolumeAlmostFull
         exp_alerts:
           - exp_labels: {severity: warning, volume: /mnt/nvme}
-            exp_annotations:
-              summary: /mnt/nvme is almost full
-              description: "Only 9% of it is free, and PostgreSQL and the bus stop when nothing is. First: sudo du -xhd2 /mnt/nvme | sort -h | tail"
+            exp_annotations: {value: 9%}
 
   # 26 hours are 93600 seconds. The dump last worked at the start, and the copy never did.
   - name: a backup is overdue an hour after its longest age, also when it never worked
     interval: 1m
     input_series:
-      - series: 'ratatoskr_backup_last_success_timestamp_seconds{backup="dump",unit="d.service"}'
+      - series: 'ratatoskr_backup_last_success_timestamp_seconds{unit="d.service"}'
         values: 946684800x1700
-      - {series: 'ratatoskr_backup_max_age_seconds{backup="dump",unit="d.service"}', values: 93600x1700}
-      - series: 'ratatoskr_backup_last_success_timestamp_seconds{backup="copy",unit="c.service"}'
+      - {series: 'ratatoskr_backup_max_age_seconds{unit="d.service"}', values: 93600x1700}
+      - series: 'ratatoskr_backup_last_success_timestamp_seconds{unit="c.service"}'
         values: 0x1700
-      - {series: 'ratatoskr_backup_max_age_seconds{backup="copy",unit="c.service"}', values: 93600x1700}
+      - {series: 'ratatoskr_backup_max_age_seconds{unit="c.service"}', values: 93600x1700}
     metricsql_expr_test:
-      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",backup="copy"})
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="c.service"})
         eval_time: 2h
         exp_samples: [{labels: "{}", value: 1}]
-      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",backup="dump"})
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="d.service"})
         eval_time: 26h50m
         exp_samples: []
-      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",backup="dump"})
+      - expr: count(ALERTS{alertname="RatatoskrBackupOverdue",alertstate="firing",unit="d.service"})
         eval_time: 27h20m
         exp_samples: [{labels: "{}", value: 1}]
 
@@ -91,18 +96,3 @@ tests:
         alertname: RatatoskrMetricsMissing
         exp_alerts:
           - exp_labels: {severity: warning, job: ratatoskr-x, instance: "127.0.0.1:9087", service: x}
-            exp_annotations:
-              summary: x gives no metrics
-              description: "It is ready, and its metrics could not be read for half an hour, so some alerts cannot see it. First: curl -sS http://127.0.0.1:9087/metrics | head"
-
-  - name: the watchdog stops while Telegram takes no message
-    interval: 1m
-    input_series:
-      - series: 'alertmanager_notifications_failed_total{integration="telegram",reason="other"}'
-        values: 0x10 1x60
-      - series: 'alertmanager_notifications_failed_total{integration="webhook",reason="other"}'
-        values: 0+1x70
-    metricsql_expr_test:
-      - {expr: 'count(ALERTS{alertname="RatatoskrWatchdog"})', eval_time: 5m, exp_samples: [{labels: "{}", value: 1}]}
-      - {expr: 'count(ALERTS{alertname="RatatoskrWatchdog"})', eval_time: 20m, exp_samples: []}
-      - {expr: 'count(ALERTS{alertname="RatatoskrWatchdog"})', eval_time: 60m, exp_samples: [{labels: "{}", value: 1}]}
