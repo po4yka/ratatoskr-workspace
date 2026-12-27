@@ -31,7 +31,9 @@ Instagram, Threads, X, ChatGPT, Claude and Vault. The records of each service ar
   identity of Knowledge.
 - `GET /v1/library/sources/{family}/{source_id}/analysis` leads from it to the analysis that search shows now. The families are `repository`,
   `social`, `ai_archive_conversation`, `ai_archive_project` and `note`.
-- `404` means that there is no finished analysis: the record waits, it failed, or it has no text. While a newer version of the source is
+- `404 platform.library.source_removed` means that the user deleted the source from the library.
+  [library-item-lifecycle.md](library-item-lifecycle.md) says how it comes back.
+- Every other `404` means that there is no finished analysis: the record waits, it failed, or it has no text. While a newer version of the source is
   analysed, the answer is the older analysis. After the privacy deletion of an archive the older analysis can hold deleted text, so
   the answer is `404` until the new one is there.
 

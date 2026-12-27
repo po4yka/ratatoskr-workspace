@@ -211,7 +211,7 @@ Each profile of today covers one flow, and [`integration/README.md`](integration
 - `run-telegram-notification.sh` and `run-telegram-library.sh`: notifications, and the library in the bot;
 - `run-export-agent-product.sh`: the upload of an archive by the macOS app. It has never passed as a whole
   ([plan](docs/plans/assemble-export-agent-product.md)); and
-- `integration/native/`: the flows F0 to F7 between real services without Docker.
+- `integration/native/`: the flows F0 to F9 between real services without Docker.
 
 This is not the planned general integration harness. The broader target remains:
 

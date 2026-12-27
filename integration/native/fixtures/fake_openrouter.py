@@ -2,7 +2,7 @@
 
 usage: fake_openrouter.py PORT LOGFILE RUNDIR
 
-It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs) a question about the library (see answer_question) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
+It answers schema-valid, evidence-grounded JSON for the families Knowledge asks about: an article paragraph, an AI-archive conversation, an AI-archive project, a social source (the post text the prompt carries after post_text:), a repository (the README the prompt carries between README_BEGIN and README_END, or the full name when there is none; the body is the RepositoryAnalysis schema of knowledge/crates/knowledge/src/family_analysis.rs), a note (its last line), a question about the library (see answer_question) and a channel-digest recap (which cites each revision reference found in the request). Every request is appended to LOGFILE as one JSON line (path, model, family, answered; never a credential). When the file RUNDIR/fake-fail exists it answers 401 to everything, which is how a flow makes the provider fail permanently. When RUNDIR/fake-status exists it holds a schedule, one "STATUS SECONDS" pair per line (for example "401 60", "402 30", "404 30"), counted from the file's modification time: the fake answers each STATUS for its SECONDS and 200 again after the last stage, which is how a flow makes the provider's credential or account fail for a while and then recover (R5-03)."""
 import http.server
 import json
 import os
@@ -53,6 +53,10 @@ def answer(user: str, whole: str):
     lines = json_lines(user)
     if any("question" in line for line in lines):
         return answer_question(lines), "question"
+    note = next((line for line in lines if line.get("family") == "note"), None)
+    if note:
+        excerpt = note["note_text"].strip().splitlines()[-1][:200]
+        return {"summary": "Scripted note summary: " + ended(excerpt, 200), "topics": ["scripted"], "evidence_excerpt": excerpt}, "note"
     refs = list(dict.fromkeys(re.findall(r"channel-post-revision:[0-9a-f-]{36}", whole)))
     if refs:
         # Knowledge refuses a recap in the wrong script, and the command says the language.

@@ -32,18 +32,18 @@ py_select || fail "no python on this machine serves HTTP and imports cryptograph
 
 # --- the flow list --------------------------------------------------------------------------------------------
 listing=$("$run" --list)
-for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8; do
+for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8 F9; do
   rg --quiet "^$flow  " <<<"$listing" || fail "--list does not print flow $flow"
 done
-[[ "$(rg -c '^  binaries: ' <<<"$listing")" == 9 ]] || fail "--list does not print the binaries of every flow"
-[[ "$(rg -c '^  ports free: ' <<<"$listing")" == 9 ]] || fail "--list does not print the ports of every flow"
+[[ "$(rg -c '^  binaries: ' <<<"$listing")" == 10 ]] || fail "--list does not print the binaries of every flow"
+[[ "$(rg -c '^  ports free: ' <<<"$listing")" == 10 ]] || fail "--list does not print the ports of every flow"
 rg --quiet 'Common prerequisites: nats-server 2.10' <<<"$listing" || fail "--list does not print the prerequisites"
-for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8; do
+for flow in F0 F1 F2 F3 F4 F5 F6 F7 F8 F9; do
   rg --quiet "^\\| $flow \\| " "$native/README.md" || fail "the flow table of the README has no row for $flow"
 done
 
 # --- --dry-run: exit 0 when satisfied, exit 3 with one explicit line per missing prerequisite --------------------
-for flow in f0 f1 f2 f3 f4 f5 f6 f7 f8; do
+for flow in f0 f1 f2 f3 f4 f5 f6 f7 f8 f9; do
   status=0
   output=$(RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run "$flow" 2>&1) || status=$?
   case $status in
@@ -55,6 +55,9 @@ for flow in f0 f1 f2 f3 f4 f5 f6 f7 f8; do
     ! rg --quiet --invert-match '^MISSING: ' <<<"$output" || fail "dry-run $flow printed a line that is not a MISSING line: $output"
   fi
 done
+# Only a flow that starts the browser worker needs a browser.
+output=$(RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run f9 2>&1) || true
+! rg --quiet 'Chromium' <<<"$output" || fail "F9 starts no browser worker and asks for Chromium"
 # The bare PATH links the system tools except the five under test: a distribution package puts psql or cargo into /usr/bin.
 absent_tools=(nats-server initdb pg_ctl psql cargo)
 bare="$scratch/bare-bin"
@@ -69,7 +72,7 @@ for tool in "${absent_tools[@]}"; do
   rg --quiet --fixed-strings "MISSING: command $tool " <<<"$output" || fail "a bare PATH did not report $tool"
 done
 status=0
-RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run f9 >/dev/null 2>&1 || status=$?
+RATATOSKR_SMOKE_DIR="$scratch/state" "$run" --dry-run fx >/dev/null 2>&1 || status=$?
 [[ $status == 2 ]] || fail "an unknown flow must exit 2, got $status"
 
 # --- a busy port is reported with its holder and is never killed ---------------------------------------------------
@@ -424,6 +427,10 @@ It indexes synthetic documents.")
 [[ "$(post "$port" "$repository_prompt" /api/v1/chat/completions)" == 200 ]] || fail "the fake OpenRouter did not answer a repository-analysis prompt"
 jq -e '.choices[0].message.content | fromjson | (keys == ["evidence_excerpt","readme_evidence","summary","topics"]) and (.readme_evidence == "present") and (.summary | length > 0 and length <= 2000) and (.evidence_excerpt | length > 0 and length <= 500) and (.topics | length <= 12)' "$scratch/body" >/dev/null || fail "the fake repository analysis is not schema-valid"
 jq -e '.choices[0].message.content | fromjson | .evidence_excerpt | . as $e | "# Fixture repository\nIt indexes synthetic documents.\n" | contains($e)' "$scratch/body" >/dev/null || fail "the fake repository analysis cites text the README does not hold"
+
+note_prompt=$(jq -nc '{model:"m",messages:[{role:"user",content:("Summarize the note.\n" + ({family:"note",title:"herbs",note_text:"# Herb garden\n\nThe saffron beds need sand.\n"} | tojson))}]}')
+[[ "$(post "$port" "$note_prompt" /api/v1/chat/completions)" == 200 ]] || fail "the fake OpenRouter did not answer a note prompt"
+jq -e '.choices[0].message.content | fromjson | (keys == ["evidence_excerpt","summary","topics"]) and .evidence_excerpt == "The saffron beds need sand."' "$scratch/body" >/dev/null || fail "the fake note analysis is not schema-valid"
 
 : >"$scratch/run/fake-fail"
 [[ "$(post "$port" "$recap" /api/v1/chat/completions)" == 401 ]] || fail "the fake OpenRouter ignored its failure switch"

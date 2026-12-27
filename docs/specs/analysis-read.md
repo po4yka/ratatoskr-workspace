@@ -25,6 +25,8 @@ How a client reads one accepted analysis and the text that it was made from. Kno
 - A citation is `{path, block_id}`: `path` is a JSON Pointer into `result`, and `block_id` names a block of the
   document.
 - `tags`, `read_state` and `favorite` are what the user set on this analysis.
+- `newer_analysis_id` names the analysis that took the place of this one. It is missing on the newest one.
+  [library-item-lifecycle.md](library-item-lifecycle.md) says how a user asks for a new analysis or deletes an item.
 - `source_url` is the address of the source. Edge passes only an `http` or `https` address, and leaves the member out
   otherwise.
 - Edge leaves out the owner context and the versions of the prompt and of the context builder.
