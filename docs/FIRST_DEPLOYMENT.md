@@ -516,6 +516,14 @@ trouble, and once more when it is over. Do this after the smoke test of section 
    ```
 
    A line with `public-address` means that the host does not get `200` from `https://<hostname of the web client>/v1/status`.
+   This prints what it gets, on the host, with the name that the program gives itself:
+
+   ```bash
+   curl -sS -o /dev/null -w '%{http_code}\n' -A ratatoskr-readiness https://<hostname of the web client>/v1/status
+   ```
+
+   A `403` comes from a rule of the zone at Cloudflare, for example against bots, and not from the host: let this path through
+   there. `000` with an error means that no answer came at all.
 5. Send one test alert, on the host:
 
    ```bash
