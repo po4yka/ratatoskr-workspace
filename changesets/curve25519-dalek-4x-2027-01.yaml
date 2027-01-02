@@ -1,0 +1,108 @@
+id: curve25519-dalek-4x-2027-01
+state: implementing
+goal: Update each reachable transitive curve25519-dalek 4.1.3 dependency to the 4.1.4 backport for RUSTSEC-2026-0620, starting with the verified Claude canary.
+non_goals:
+  - No contract, schema, feature, runtime or toolchain changes.
+  - No change to curve25519-dalek 5.1.0, nkeys, async-nats or ed25519-dalek.
+  - No exception removal, shared policy or workspace pin advance in this changeset's initial PR.
+  - No release, deployment, live-host action or automatic merge.
+repositories:
+  - path: repos/integrations/channel-digests
+    base_commit: c5d51482d63bdbe1d7ebb9c869ce906b1d7e2079
+    proposed_commit: 4ea4275bce97fe1d7d366d84916cd25ed4227ab8
+    pull_request: "#30"
+    ci: https://github.com/po4yka/ratatoskr-channel-digests/actions/runs/53256924953
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/ai-archive/chatgpt
+    base_commit: 40913b71f8d5066e545d1336d007af8215a291ca
+    proposed_commit: f13a6c523709832fe9e4d1d20c8413c789abc2fd
+    pull_request: "#39"
+    ci: https://github.com/po4yka/ratatoskr-chatgpt/actions/runs/53256933276
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/ai-archive/claude
+    base_commit: 422127f74db0fd57614ef0411edbe34d809e8578
+    proposed_commit: 0f69298678b24ead32f41b060accc84440b90940
+    pull_request: "#40"
+    ci: https://github.com/po4yka/ratatoskr-claude/actions/runs/53094659079
+    status: canary-ci-passed
+  - path: repos/extractor
+    base_commit: bcf2f43703e17119cd5c1692068eedcb2d4304da
+    proposed_commit: b6cc7118ce6e4bc7ed4bbc0968fb6c0bc9718778
+    pull_request: "#44"
+    ci: https://github.com/po4yka/ratatoskr-extractor/actions/runs/53256939393
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/github
+    base_commit: 884c94f61447fb24162acc91226694a827063d37
+    proposed_commit: 47ff7ad6813957aee0dbf12495847e3ebefd393e
+    pull_request: "#46"
+    ci: https://github.com/po4yka/ratatoskr-github/actions/runs/53256945025
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/social/instagram
+    base_commit: 3aa0f3983390ba3324316390a366bde2b709f56f
+    proposed_commit: f52514634f17320d12fe5f692c9e97cd90ef6be0
+    pull_request: "#43"
+    ci: https://github.com/po4yka/ratatoskr-instagram/actions/runs/53256831431
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/knowledge
+    base_commit: e0d283afd592406b57048842f458f828c79eb12b
+    proposed_commit: 749722e4b65fb723ee35b7202ac74c1d8e15214c
+    pull_request: "#66"
+    ci: https://github.com/po4yka/ratatoskr-knowledge/actions/runs/53256984264
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/platform
+    base_commit: 85173a1284283bcfacb714dba4fb7460137dd95f
+    proposed_commit: e0179df9c1560f4d13f39d570b0b712973ebb712
+    pull_request: "#82"
+    ci: https://github.com/po4yka/ratatoskr-platform/actions/runs/53256991060
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/sites
+    base_commit: 9474a668f3af2e14a6ee8686b08103f021877cbe
+    proposed_commit: 56fce78241ecbef376fa021074ff0e40ab477626
+    pull_request: "#25"
+    ci: https://github.com/po4yka/ratatoskr-sites/actions/runs/53256998233
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/integrations/telegram
+    base_commit: b5c3b84e57f5e2d3c8042108797ed389680fee17
+    proposed_commit: dcdb3c743bd575adc08e120c35ad009d6a612a6f
+    pull_request: "#48"
+    ci: https://github.com/po4yka/ratatoskr-telegram/actions/runs/53257009697
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/social/threads
+    base_commit: 76669c2aeadbdd6415e7f2e258b5e4d5b7104c70
+    proposed_commit: f8dfe78a95d9c3fcf7c6f615747215eef6042e2f
+    pull_request: "#37"
+    ci: https://github.com/po4yka/ratatoskr-threads/actions/runs/53257015878
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/vault
+    base_commit: 066717854e6142622c77865422e61b47834ddda8
+    proposed_commit: 3c9731b2de575064c3141b6408aeefa598318b5b
+    pull_request: "#34"
+    ci: https://github.com/po4yka/ratatoskr-vault/actions/runs/53257028443
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/social/x
+    base_commit: f1358a87a95c720e7fbab0dc95814c14d490971c
+    proposed_commit: 1b5d7ba348c9e4c18b56b900dfeb4d598b234ee0
+    pull_request: "#39"
+    ci: https://github.com/po4yka/ratatoskr-x/actions/runs/53257034300
+    status: local-metadata-and-deny-passed-hosted-ci-pending
+  - path: repos/notes
+    base_commit: 0e8ac73e8c11d6098ceacdc54c6b9b68c299718b
+    status: deferred-until-zbus-update-is-on-main
+    blocker: The exact main lock still has zbus 6.8.0 and cargo-deny fails independently of the curve25519 change. Notes PR 25 is independently green and remains unchanged; re-resolve from main after that prerequisite lands.
+dependency_order:
+  - The Claude canary passed green hosted CI first.
+  - Twelve remaining independent service lockfiles can be reviewed separately; no contract producer or consumer ordering is required.
+  - Notes follows its independent zbus remediation.
+  - Verify each merged main lock and CI, then advance workspace pins only through a verified compatible snapshot in a separate explicitly authorized action.
+compatibility: The official 4.1.4 backport preserves the dependency and feature shape of 4.1.3. Each affected incoming ed25519-dalek 2.2.0 dependency accepts curve25519-dalek 4.x. RUSTSEC-2026-0620 affects the nightly-only AVX-512 backend in 4.x, and the fleet pins stable Rust 1.100.1; this is defense in depth, not proof of current stable exposure.
+advisories:
+  - https://rustsec.org/advisories/RUSTSEC-2026-0620.html
+  - The 4.1.4 crate SHA-256 is 00ec63202285a38b173f6a32e4d8accb41002d00329bffad4e59b9f2741dc8e2.
+  - Keep the existing exceptions until every reachable and pinned consumer is verified patched; then retire them in a separately verified coordinated strengthening.
+rollout: Open independent normal PRs, require the applicable local and hosted gates plus owner approval before merging, and record the exact resulting main commits. No branch protection override.
+rollback: Each lock-only child change can be reverted independently if an actual incompatibility is found. No workspace pin or host state has changed.
+verification:
+  - Claude exact-head CI passed deny, complete gate (including disposable PostgreSQL and JetStream, tests, docs, Clippy and release build), linux/arm64 artifact, fleet and zizmor.
+  - Each of the twelve new PRs is one Cargo.lock diff with three deleted and three added lines; pinned Cargo 1.100.1 precise regeneration, complete locked Cargo metadata and all four cargo-deny categories passed locally; official archive checksum and GitHub blob parity verified.
+  - Notes exact main precise update resolves and passes locked metadata, but preexisting zbus advisories block deny; no curve PR or change to Notes PR 25 yet.
+  - Full hosted child CI is pending for the twelve new PRs; no workspace integration profile or snapshot advancement has occurred. Keep state implementing until verified pins are on main.
